@@ -1,0 +1,5 @@
+Aventuras de G
+Guerreiro e tiles: pixel art original do projeto.
+Sprites organizados no layout de quadros LPC.
+Fonte bitmap gerada a partir de DejaVu Sans Mono.
+Áudio sintetizado para este projeto.

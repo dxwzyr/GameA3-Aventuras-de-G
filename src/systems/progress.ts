@@ -1,0 +1,85 @@
+import { getItem, slots, type Slot } from '../config/items';
+
+export const saveKey = 'aventuras-de-g:1';
+export const bagSize = 20;
+export type MapId = 'cidade' | 'ruinas';
+export interface Tile { x: number; y: number }
+
+export interface Progress {
+  mapa: MapId;
+  posicao: Tile | null;
+  nivel: number;
+  xp: number;
+  vida: number;
+  mana: number;
+  ouro: number;
+  mochila: (string | null)[];
+  equipamento: Partial<Record<Slot, string>>;
+}
+
+export const maxVida = (nivel: number) => 48 + (nivel - 1) * 12;
+export const maxMana = 24;
+export const requiredXp = (nivel: number) => 60 + (nivel - 1) * 30;
+
+export function newProgress(): Progress {
+  return {
+    mapa: 'cidade', posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 15,
+    mochila: Array.from({ length: bagSize }, () => null),
+    equipamento: { arma: 'espada' }
+  };
+}
+
+function numberBetween(value: unknown, fallback: number, min: number, max: number): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max ? value : fallback;
+}
+
+export function loadProgress(): Progress | null {
+  try {
+    const raw = localStorage.getItem(saveKey);
+    if (raw === null) return null;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== 'object' || saved.version !== 1) return null;
+    const progress = newProgress();
+    progress.mapa = saved.mapa === 'ruinas' ? 'ruinas' : 'cidade';
+    if (Number.isSafeInteger(saved.posicao?.x) && Number.isSafeInteger(saved.posicao?.y)) {
+      progress.posicao = { x: saved.posicao.x, y: saved.posicao.y };
+    }
+    progress.nivel = numberBetween(saved.nivel, 1, 1, 10000);
+    progress.xp = numberBetween(saved.xp, 0, 0, requiredXp(progress.nivel) - 1);
+    progress.vida = numberBetween(saved.vida, maxVida(progress.nivel), 1, maxVida(progress.nivel));
+    progress.mana = numberBetween(saved.mana, maxMana, 0, maxMana);
+    progress.ouro = numberBetween(saved.ouro, 15, 0, Number.MAX_SAFE_INTEGER);
+    const valid = (id: unknown) => typeof id === 'string' && getItem(id) ? id : null;
+    if (Array.isArray(saved.mochila)) {
+      progress.mochila = Array.from({ length: bagSize }, (_, index) => valid(saved.mochila[index]));
+    }
+    if (saved.equipamento && typeof saved.equipamento === 'object') {
+      progress.equipamento = {};
+      for (const slot of slots) {
+        const id = valid(saved.equipamento[slot]);
+        if (id && getItem(id)?.tipo === slot) progress.equipamento[slot] = id;
+      }
+    }
+    return progress;
+  } catch {
+    return null;
+  }
+}
+
+export function storeProgress(progress: Progress): boolean {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify({ ...progress, version: 1 }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearProgress(): boolean {
+  try {
+    localStorage.removeItem(saveKey);
+    return true;
+  } catch {
+    return false;
+  }
+}

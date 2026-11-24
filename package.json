@@ -1,0 +1,28 @@
+{
+  "name": "aventuras-de-g",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && node --check server/index.mjs && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "online": "node server/index.mjs"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.29",
+    "@colyseus/schema": "^5.0.51",
+    "@colyseus/sdk": "^0.18.10",
+    "@colyseus/ws-transport": "^0.18.5",
+    "grid-engine": "2.48.2",
+    "phaser": "3.90.0",
+    "phaser3-rex-plugins": "1.80.20"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  }
+}
