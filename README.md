@@ -2,7 +2,15 @@
 
 RPG 2D em pixel art com combate e movimento por tiles. Explore o Vale do Carvalho, negocie com Alda e siga pela estrada para encontrar as Ruínas do Vigia.
 
-## Rodar o jogo
+## Iniciar pela Área de Trabalho do Windows
+
+1. Instale o Node.js 22.12+ (ou Node.js 24) com npm.
+2. Atualize sua cópia do repositório e dê dois cliques em `Criar-Atalho.cmd`, na raiz do projeto.
+3. Abra **Aventuras de G** na Área de Trabalho. O launcher instala as dependências na primeira abertura e quando o arquivo de dependências muda, depois abre o jogo no navegador padrão.
+
+Mantenha a janela do launcher aberta enquanto joga. Use sempre o mesmo navegador e endereço para acessar seu progresso local. Se mover a pasta do jogo, crie o atalho novamente após excluir o atalho antigo.
+
+## Rodar o jogo no terminal
 
 Com Node.js 22.12+ (ou Node.js 24) e npm instalados:
 

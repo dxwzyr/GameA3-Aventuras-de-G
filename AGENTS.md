@@ -7,4 +7,5 @@
 - Organize o código em `src/`, com os diretórios `scenes/`, `entities/`, `systems/`, `ui/` e `config/`.
 - Use apenas assets de `public/assets/`. Não use assets, nomes ou mapas do jogo Tibia.
 - Finalize toda tarefa com `npm run build` passando sem erros.
+- A cada atualização, faça um commit descritivo das alterações da tarefa, envie-o ao GitHub e confirme que o remoto recebeu o commit. Preserve alterações alheias à tarefa. Se o push falhar, informe o commit local e o motivo do bloqueio.
 - Escreva os comentários do código e os textos do jogo em português.

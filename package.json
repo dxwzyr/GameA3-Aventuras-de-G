@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && node --check server/index.mjs && vite build",
+    "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "online": "node server/index.mjs"
   },
