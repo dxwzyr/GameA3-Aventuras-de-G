@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
 import { createStatusBar } from '../ui/statusBar';
-import { getItem, stock, slots, type Item, type Slot, type Shop } from '../config/items';
+import { getItem, items, stock, slots, type Item, type Slot, type Shop } from '../config/items';
 import { bagSize, clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
 import { VelakHud } from '../ui/VelakHud';
 import { mapIds, maps } from '../config/world';
@@ -13,13 +13,15 @@ const muted = 0xa0ad97;
 const panel = 0x251b18;
 const edge = 0x806244;
 
+type DevTab = 'armas' | 'equipamentos' | 'municao';
+
 type Label = Phaser.GameObjects.BitmapText;
 type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image };
 
 export class UIScene extends Phaser.Scene {
   private world!: GameScene;
   private modal?: Phaser.GameObjects.Container;
-  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'map' | 'pause' | null = null;
+  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | null = null;
   private bars: ReturnType<typeof createStatusBar>[] = [];
   private stats: Label[] = [];
   private statFills: Phaser.GameObjects.Image[] = [];
@@ -110,8 +112,8 @@ export class UIScene extends Phaser.Scene {
     return this.add.container(x, y, [background, text]);
   }
 
-  private closeModal(): void {
-    if (this.mode === 'pause') this.scene.resume('Game');
+  private closeModal(keepPaused = false): void {
+    if (!keepPaused && (this.mode === 'pause' || this.mode === 'dev-items')) this.scene.resume('Game');
     this.hideTooltip();
     this.dragIcon?.destroy();
     this.dragIcon = undefined;
@@ -125,8 +127,10 @@ export class UIScene extends Phaser.Scene {
   }
 
   private open(mode: typeof this.mode): Phaser.GameObjects.Container {
-    this.closeModal();
+    const keepPaused = mode === 'dev-items' && this.mode === 'dev-items';
+    this.closeModal(keepPaused);
     this.mode = mode;
+    if (mode === 'dev-items' && !keepPaused) this.scene.pause('Game');
     const veil = this.add.rectangle(0, 0, 480, 270, 0x120c0b, mode === 'menu' ? 0.51 : 0.68)
       .setOrigin(0).setInteractive();
     this.modal = this.add.container(0, 0, [veil]).setDepth(20);
@@ -341,9 +345,9 @@ export class UIScene extends Phaser.Scene {
   }
 
   private toggleDev(): void {
-    if (!this.world.devMode || (this.mode && this.mode !== 'dev')) return;
+    if (!this.world.devMode) return;
     if (this.mode === 'dev') this.closeModal();
-    else this.devPanel();
+    else if (!this.mode || this.mode === 'dev-items') this.devPanel();
   }
 
   private devPanel(): void {
@@ -353,6 +357,7 @@ export class UIScene extends Phaser.Scene {
       this.label(81, 54, 'MODO DEV', 14, gold),
       this.label(81, 76, 'Sessão separada do seu progresso normal.', 9, ivory),
       this.label(81, 95, 'TELEPORTE', 9, gold),
+      this.button(279, 51, 93, 'Itens de teste', () => this.devCatalog('armas'), true),
       this.button(380, 51, 23, 'X', () => this.closeModal())
     ]);
     const destinations = { cidade: 'Vila', ruinas: 'Cripta', cume: 'Pico', sonho: 'Covil' };
@@ -381,6 +386,57 @@ export class UIScene extends Phaser.Scene {
         this.closeModal();
       })] : [])
     ]);
+  }
+
+  private devCatalog(tab: DevTab, selectedId?: string, feedback = ''): void {
+    if (!this.world.playing || !this.world.devMode) return;
+    const entries = tab === 'municao'
+      ? ammoIds.map(id => ({ id, label: ammunition[id].name, icon: ammunition[id].frame }))
+      : Object.values(items).filter(item => tab === 'armas' ? item.tipo === 'arma' : item.tipo !== 'arma')
+        .map(item => ({ id: item.id, label: item.nome, icon: item.icone }));
+    const layer = this.open('dev-items');
+    const selected = entries.find(entry => entry.id === selectedId) ?? entries[0];
+    const tabs = [['armas', 'Armas'], ['equipamentos', 'Equipamentos'], ['municao', 'Munição']] as const;
+    layer.add([
+      this.box(49, 17, 382, 235),
+      this.label(66, 25, 'ITENS DE TESTE', 14, gold),
+      this.button(345, 23, 69, 'Voltar', () => this.devPanel()),
+      ...tabs.map(([id, label], index) => this.button(66 + index * 109, 50, 102, label,
+        () => this.devCatalog(id), tab === id))
+    ]);
+    entries.forEach(({ id, label, icon }, index) => {
+      const x = 66 + (index % 2) * 178;
+      const y = 83 + Math.floor(index / 2) * 27;
+      const active = id === selected.id;
+      const item = getItem(id);
+      const equipped = item && this.world.progress.equipamento[item.tipo] === id;
+      const hit = this.box(x, y, 170, 23, active ? 0x55402d : 0x2d211b, active ? gold : edge)
+        .setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        if (pointer.leftButtonDown()) this.devCatalog(tab, id);
+      });
+      layer.add([
+        hit,
+        this.add.image(x + 14, y + 11, tab === 'municao' ? 'municao' : 'items', icon).setDisplaySize(16, 16),
+        this.label(x + 29, y + 4, label, 8, equipped ? gold : ivory)
+      ]);
+    });
+    const item = getItem(selected.id);
+    const details = item
+      ? `ATQ +${item.ataque}   DEF +${item.defesa}${item.disparo ? `   ALCANCE ${item.disparo.range}` : ''}`
+      : `ESTOQUE ${this.world.progress.municao[selected.id as AmmoId] ?? 0}`;
+    layer.add([
+      this.label(67, 195, feedback || details, 8, feedback ? gold : muted),
+      this.button(67, 215, 151, item ? 'Equipar' : 'Carregar +30', () => {
+        const result = item ? this.world.devItem(item.id, true) : this.world.devAmmo(selected.id);
+        this.devCatalog(tab, selected.id, result);
+      }, true)
+    ]);
+    if (item) {
+      layer.add(this.button(228, 215, 185, 'Adicionar à mochila', () => {
+        this.devCatalog(tab, item.id, this.world.devItem(item.id, false));
+      }));
+    }
   }
 
   private updateMinimap(): void {

@@ -78,6 +78,7 @@ A trilha fornecida usa três loops com sobreposição nas emendas. A fase do dra
 Escolha **Modo dev** no menu inicial. A sessão tem sua própria mochila, ouro para testar compras e ferramentas que ficam disponíveis apenas enquanto você está nesse modo.
 
 - **F8** abre o painel para teleportar entre os quatro mapas, restaurar vida e mana, testar ou reiniciar Varkhaz e Velak ou sair da arena.
+- **F8 → Itens de teste** abre um catálogo com todas as armas, equipamentos e munições. Escolha um item para equipá-lo direto ou adicionar uma cópia à mochila. Armas à distância recebem 30 unidades de cada munição compatível se o estoque for menor. Na aba **Munição**, você também pode carregar lotes de 30.
 - **F9** liga ou desliga o voo. Use WASD ou as setas para atravessar o cenário. Ao desligar, o guerreiro pousa em um tile livre.
 - **Voltar ao menu** encerra a sessão de teste. Use **Continuar** para retomar o progresso normal.
 

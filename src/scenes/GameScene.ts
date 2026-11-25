@@ -7,7 +7,7 @@ import { getItem, items, stock, type Item, type Slot, type Shop } from '../confi
 import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress, type Tile } from '../systems/progress';
 
 import { isEnemy, isMap, maps, type MapId } from '../config/world';
-import { ammoIds, ammoLimit, ammunition, type AmmoId } from '../config/ranged';
+import { ammoIds, ammoLimit, ammunition, isAmmo, type AmmoId } from '../config/ranged';
 import { readSoundMuted, saveSoundMuted } from '../systems/settings';
 import { clearShot } from '../systems/lineOfSight';
 import { VelakFight } from '../systems/VelakFight';
@@ -318,6 +318,49 @@ export class GameScene extends Phaser.Scene {
     this.restoreHero();
     const entrance = destination === 'sonho' ? { x: 21, y: 15 } : destination === 'cume' ? { x: 22, y: 15 } : null;
     this.travel(destination, entrance);
+  }
+
+  devItem(id: string, equipNow: boolean): string {
+    if (!this.playing || !this.devMode || this.transitioning) return '';
+    const item = getItem(id);
+    if (!item) return '';
+    const bag = this.progress.mochila;
+    if (equipNow) {
+      const previous = this.progress.equipamento[item.tipo];
+      if (previous !== id) {
+        const owned = bag.indexOf(id);
+        const slot = owned >= 0 ? owned : bag.indexOf(null);
+        if (slot >= 0) bag[slot] = previous ?? null;
+        this.progress.equipamento[item.tipo] = id;
+      }
+      this.attackFeedback = '';
+      if (item.disparo) {
+        const compatible = ammoIds.filter(ammo => ammunition[ammo].family === item.disparo?.family);
+        for (const ammo of compatible) this.progress.municao[ammo] = Math.max(this.progress.municao[ammo] ?? 0, 30);
+        this.progress.municaoAtiva = this.selectedAmmo;
+      }
+      this.playSound('item');
+      return item.disparo ? 'Equipado. Munições compatíveis carregadas.' : 'Equipado.';
+    }
+    const slot = bag.indexOf(null);
+    if (slot < 0) return 'A mochila está cheia.';
+    bag[slot] = id;
+    this.playSound('item');
+    return 'Adicionado à mochila.';
+  }
+
+  devAmmo(id: string): string {
+    if (!this.playing || !this.devMode || this.transitioning || !isAmmo(id)) return '';
+    const current = this.progress.municao[id] ?? 0;
+    const added = Math.min(30, ammoLimit - current);
+    this.progress.municao[id] = current + added;
+    if (this.rangedWeapon?.family === ammunition[id].family) {
+      this.progress.municaoAtiva = id;
+      this.attackFeedback = '';
+    }
+    if (added === 0) return 'A munição já está no limite.';
+    this.playSound('item');
+    return `+${added} munições no estoque de teste.`;
   }
 
   restoreHero(): void {
