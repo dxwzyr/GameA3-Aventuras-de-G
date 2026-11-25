@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { velakTracks } from '../systems/VelakMusic';
-import { enemies, mapIds } from '../config/world';
+import { mapIds } from '../config/world';
+import texturas from '../config/texturas.json';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -8,34 +9,12 @@ export class BootScene extends Phaser.Scene {
   preload(): void {
     this.load.setPath(`${import.meta.env.BASE_URL}assets/`);
     this.load.image('vale', 'tiles/vale.png');
-    this.load.spritesheet('efeito-golpe', 'pacotes/golpe.png', { frameWidth: 64, frameHeight: 64 });
-    this.load.spritesheet('municao', 'pacotes/municao.png', { frameWidth: 24, frameHeight: 24 });
-    this.load.spritesheet('projeteis', 'pacotes/projeteis.png', { frameWidth: 48, frameHeight: 24 });
-    this.load.spritesheet('items', 'pacotes/armas.png', { frameWidth: 16, frameHeight: 16 });
-    for (const key of ['corpo', 'espirito', 'despertar', 'dissolver']) {
-      this.load.spritesheet(`velak-${key}`, `velak/${key}.png`, { frameWidth: 160, frameHeight: 128 });
-    }
-    for (const key of ['rosto', 'adaga-ataque']) {
-      this.load.spritesheet(`velak-${key}`, `velak/${key}.png`, { frameWidth: 64, frameHeight: 64 });
-    }
-    for (const key of ['chamas', 'adaga-drop']) {
-      this.load.spritesheet(`velak-${key}`, `velak/${key}.png`, { frameWidth: 48, frameHeight: 48 });
-    }
-    this.load.spritesheet('cavaleiro-sem-arma', 'pacotes/cavaleiro-sem-arma.png', { frameWidth: 64, frameHeight: 64 });
-    for (const skin of ['cavaleiro', 'ferreiro', 'guarda', ...Object.keys(enemies).filter(id => id !== 'velak')]) {
-      this.load.spritesheet(skin, `pacotes/${skin}.png`, skin === 'dragao'
-        ? { frameWidth: 160, frameHeight: 112 }
-        : { frameWidth: 64, frameHeight: 64 });
-    }
+    this.load.multiatlas('arte-atlas', 'atlas/arte.json', `${import.meta.env.BASE_URL}assets/atlas/`);
     for (const map of mapIds) {
       this.load.tilemapTiledJSON(map, `maps/${map}.json`);
       this.load.audio(`tema-${map}`, `audio/tema-${map}.ogg`);
-      this.load.image(`fundo-${map}`, map === 'sonho' ? 'velak/arena.jpg' : `pacotes/${map}.jpg`);
-      this.load.image(`mini-${map}`, map === 'sonho' ? 'velak/minimapa.png' : `pacotes/${map}-mini.png`);
-    }
-    for (const key of ['menu', 'bussola', 'barra-boss', 'lava', 'impacto', 'registro', 'loja', 'equipamento',
-      'mochila', 'status', 'atalhos', 'mana', 'vida', 'icone-dragao']) {
-      this.load.image(`arte-${key}`, `pacotes/${key}.png`);
+      this.load.image(`fundo-${map}`, `arte/${map}.png`);
+      this.load.image(`mini-${map}`, `arte/${map}-mini.png`);
     }
     this.load.bitmapFont('pixel', 'ui/pixel.png', 'ui/pixel.xml');
     for (const size of [8, 9]) this.load.bitmapFont(`pixel-${size}`, `ui/pixel-${size}.png`, `ui/pixel-${size}.xml`);
@@ -45,6 +24,23 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    for (const [key, [, width, height]] of Object.entries(texturas)) {
+      const atlas = this.textures.getFrame('arte-atlas', key);
+      if (!atlas) throw new Error(`Textura ausente no atlas: ${key}`);
+      // Cada chave fica com sua fatia do atlas, sem replicar a página inteira na GPU.
+      const sheet = document.createElement('canvas');
+      sheet.width = atlas.cutWidth;
+      sheet.height = atlas.cutHeight;
+      const ctx = sheet.getContext('2d')!;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(atlas.source.image as HTMLImageElement, atlas.cutX, atlas.cutY,
+        sheet.width, sheet.height, 0, 0, sheet.width, sheet.height);
+      const texture = this.textures.addCanvas(key, sheet);
+      if (!texture) throw new Error(`Não foi possível criar a textura ${key}`);
+      if (typeof width === 'number' && typeof height === 'number') {
+        this.textures.addSpriteSheet('', texture, { frameWidth: width, frameHeight: height });
+      }
+    }
     this.scene.start('Game');
   }
 }

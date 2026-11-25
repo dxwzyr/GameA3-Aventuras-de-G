@@ -78,14 +78,6 @@ export class UIScene extends Phaser.Scene {
     this.lastMessage = '';
     this.logExpanded = false;
     this.logPanel = undefined;
-    const fitInterface = ({ width, height }: Phaser.Structs.Size) => {
-      const zoom = Math.min(width / 480, height / 270);
-      this.cameras.main.setOrigin(0, 0).setZoom(zoom)
-        .setScroll((480 - width / zoom) / 2, (270 - height / zoom) / 2);
-    };
-    fitInterface(this.scale.gameSize);
-    this.scale.on(Phaser.Scale.Events.RESIZE, fitInterface);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitInterface));
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.mode && pointer.rightButtonDown()) this.world.targetAtPointer(pointer);
     });
@@ -155,17 +147,6 @@ export class UIScene extends Phaser.Scene {
     if (mode === 'dev-items' && !keepPaused) this.scene.pause('Game');
     const veil = this.add.rectangle(0, 0, 480, 270, 0x120c0b, mode === 'menu' ? 0.51 : 0.68)
       .setOrigin(0).setInteractive();
-    const fitVeil = ({ width, height }: Phaser.Structs.Size) => {
-      const zoom = Math.min(width / 480, height / 270);
-      const w = Math.ceil(width / zoom);
-      const h = Math.ceil(height / zoom);
-      veil.setPosition((480 - w) / 2, (270 - h) / 2).setSize(w, h);
-      const hitArea = veil.input?.hitArea as Phaser.Geom.Rectangle | undefined;
-      hitArea?.setSize(w, h);
-    };
-    fitVeil(this.scale.gameSize);
-    this.scale.on(Phaser.Scale.Events.RESIZE, fitVeil);
-    veil.once(Phaser.GameObjects.Events.DESTROY, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitVeil));
     this.modal = this.add.container(0, 0, [veil]).setDepth(20);
     return this.modal;
   }
