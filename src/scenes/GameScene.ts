@@ -29,6 +29,7 @@ import { EnemyCombat } from '../systems/EnemyCombat';
 import { GuestMotion } from '../systems/GuestMotion';
 import { getGameEventBus } from '../systems/GameEventBus';
 import { WorldSceneSetup } from '../systems/WorldSceneSetup';
+import { SceneAudio } from '../systems/SceneAudio';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -92,6 +93,7 @@ export class GameScene extends Phaser.Scene {
   private playerCombat!: PlayerCombat;
   private enemyCombat!: EnemyCombat;
   private music?: Phaser.Sound.BaseSound;
+  private sceneAudio!: SceneAudio;
   private tileAnimation!: TileAnimation;
   readonly graphics = readGraphics();
   private lastBossPhase = 0;
@@ -111,6 +113,21 @@ export class GameScene extends Phaser.Scene {
     this.playTime = 0;
     this.lastBossPhase = 0;
     this.combatAudio = new CombatAudio(this);
+    this.sceneAudio = new SceneAudio({
+      muted: this.muted,
+      setMuted: muted => { this.muted = muted; },
+      playing: this.playing,
+      transitioning: this.transitioning,
+      velakFight: this.velakFight,
+      varkhazMusic: this.varkhazMusic,
+      velakMusic: this.velakMusic,
+      combatAudio: this.combatAudio,
+      getMusic: () => this.music,
+      setMusic: music => { this.music = music; },
+      sound: this.sound,
+      saveSoundMuted: muted => saveSoundMuted(muted),
+      progress: this.progress
+    });
     this.transitioning = false;
     this.sprites.clear();
     this.guests.clear();
@@ -143,7 +160,7 @@ export class GameScene extends Phaser.Scene {
       gridEngine: this.gridEngine,
       hurtPlayer: amount => this.hurtPlayer(amount),
       say: text => this.say(text),
-      playCombat: cue => this.playCombat(cue),
+      playCombat: cue => this.sceneAudio.playCombat(cue),
       musicPhase: phase => {
         this.music?.destroy();
         this.music = undefined;
@@ -189,7 +206,7 @@ export class GameScene extends Phaser.Scene {
       selectedAmmo: () => this.selectedAmmo,
       merchantTile: shop => this.merchants.get(shop),
       say: message => this.say(message),
-      sound: () => this.playSound('item'),
+      sound: () => this.sceneAudio.playSound('item'),
       save: () => this.save()
     });
     this.playerCombat = new PlayerCombat({
@@ -218,7 +235,7 @@ export class GameScene extends Phaser.Scene {
       tileInDirection: direction => this.stepInDirection(direction),
       setMonsterSpeed: (monster, speed) => this.gridEngine.setSpeed(monster.id, speed),
       hand: (player, weapon, direction, frame) => this.heroEquipment.hand(player, weapon, direction, frame),
-      playCombat: (cue) => this.playCombat(cue),
+      playCombat: (cue) => this.sceneAudio.playCombat(cue),
       say: message => this.say(message),
       save: () => this.save(),
       damageMonster: (monster, amount, cue) => this.damageMonster(monster, amount, cue),
@@ -236,7 +253,7 @@ export class GameScene extends Phaser.Scene {
       turnTowards: (monster, direction) => this.gridEngine.turnTowards(monster.id, direction),
       pose: (monster, name, duration) => this.pose(monster.id, name, duration),
       hurtPlayer: amount => this.hurtPlayer(amount),
-      playCombat: cue => this.playCombat(cue),
+      playCombat: cue => this.sceneAudio.playCombat(cue),
       hasMonster: monster => this.monsters.has(monster.id),
       transitioning: () => this.transitioning,
       warning: tile => this.add.rectangle(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 27, 0xb74c38, 0.28)
@@ -275,7 +292,7 @@ export class GameScene extends Phaser.Scene {
       interact: () => this.interact(),
       useAbility: index => this.playerCombat.useAbility(index),
       onDodge: () => {
-        this.playCombat('esquiva');
+        this.sceneAudio.playCombat('esquiva');
         const trace = this.add.sprite(this.player.x, this.player.y, this.player.texture.key, this.player.frame.name)
           .setOrigin(0).setDepth(this.player.depth - 1).setTint(0xbedfff).setAlpha(0.55);
         this.tweens.add({ targets: trace, alpha: 0, duration: 180, onComplete: () => trace.destroy() });
@@ -323,7 +340,7 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch('UI', { world: this });
     if (this.playing) {
       this.cameras.main.fadeIn(240, 12, 13, 19);
-      this.startMusic();
+      this.sceneAudio.startMusic();
       const endpoint = import.meta.env.VITE_ONLINE_URL;
       if (endpoint && !this.devMode) {
         this.online = new OnlineSession(players => this.showGuests(players), status => { this.onlineStatus = status; });
@@ -381,13 +398,13 @@ export class GameScene extends Phaser.Scene {
         for (const ammo of compatible) this.progress.municao[ammo] = Math.max(this.progress.municao[ammo] ?? 0, 30);
         this.progress.municaoAtiva = this.selectedAmmo;
       }
-      this.playSound('item');
+      this.sceneAudio.playSound('item');
       return item.disparo ? 'Equipado. Munições compatíveis carregadas.' : 'Equipado.';
     }
     const slot = bag.indexOf(null);
     if (slot < 0) return 'A mochila está cheia.';
     bag[slot] = id;
-    this.playSound('item');
+    this.sceneAudio.playSound('item');
     return 'Adicionado à mochila.';
   }
 
@@ -400,7 +417,7 @@ export class GameScene extends Phaser.Scene {
       this.progress.municaoAtiva = id;
     }
     if (added === 0) return 'A munição já está no limite.';
-    this.playSound('item');
+    this.sceneAudio.playSound('item');
     return `+${added} munições no estoque de teste.`;
   }
 
@@ -473,7 +490,7 @@ export class GameScene extends Phaser.Scene {
         this.atmosphere.footstep(this, this.position);
       }
       if (contact && this.playTime >= this.heroMovement.invulnerableUntil) {
-        this.playCombat(ground ? 'passo-terra' : 'passo-pedra', contact < 0 ? -65 : 35, contact * movimento.footstepPan);
+        this.sceneAudio.playCombat(ground ? 'passo-terra' : 'passo-pedra', contact < 0 ? -65 : 35, contact * movimento.footstepPan);
       }
     }
     const now = performance.now();
@@ -550,31 +567,8 @@ export class GameScene extends Phaser.Scene {
     this.scene.restart({ progress, messages, muted: this.muted, dev });
   }
 
-  private startMusic(): void {
-    if (!this.muted && !this.music && !this.velakFight?.active && !this.varkhazMusic?.active) {
-      this.music = this.sound.add(`tema-${this.progress.mapa}`, { loop: true, volume: 0.24 });
-      this.music.play();
-    }
-  }
-
   toggleAudio(): void {
-    this.muted = !this.muted;
-    saveSoundMuted(this.muted);
-    this.velakMusic?.setMuted(this.muted);
-    this.varkhazMusic?.setMuted(this.muted);
-    if (this.muted) {
-      this.combatAudio.stop();
-      this.music?.destroy();
-      this.music = undefined;
-    } else if (this.playing) this.startMusic();
-  }
-
-  private playCombat(cue: CombatCue, detune = 0, pan = 0): void {
-    if (this.playing && !this.transitioning && !this.muted) this.combatAudio.play(cue, detune, pan);
-  }
-
-  private playSound(key: string): void {
-    if (!this.muted) this.sound.play(key, { volume: 0.35 });
+    this.sceneAudio.toggleAudio();
   }
 
   private markTrail(edge: Tile, start: number, label: string): void {
@@ -647,7 +641,7 @@ export class GameScene extends Phaser.Scene {
     this.progress.vida = Math.max(0, this.progress.vida - damage);
     this.float(this.player, `-${damage}`, 0xfd9497);
     this.hitSparks(this.player, 0xff9d83);
-    this.playCombat('dano-heroi');
+    this.sceneAudio.playCombat('dano-heroi');
     if (!this.playerCombat.attack && !this.performing.has(hero)) this.pose(hero, 'hurt', 210);
     if (this.progress.vida > 0) return;
     this.progress.vida = maxVida(this.progress.nivel);
@@ -762,7 +756,7 @@ export class GameScene extends Phaser.Scene {
     amount = finalFight?.limitDamage(amount) ?? amount;
     if (amount <= 0) return;
     monster.vida -= amount;
-    this.playCombat(cue);
+    this.sceneAudio.playCombat(cue);
     this.float(monster.sprite, `-${amount}`, 0xffdc94);
     this.hitSparks(monster.sprite, 0xffd88e);
     if (amount >= 12) {
@@ -779,7 +773,7 @@ export class GameScene extends Phaser.Scene {
     this.pose(monster.id, 'hurt', 210);
     finalFight?.onDamage(this.playTime);
     if (monster.vida > 0) return;
-    this.playCombat(this.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
+    this.sceneAudio.playCombat(this.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
 
     const tile = this.gridEngine.getPosition(monster.id);
     this.gridEngine.removeCharacter(monster.id);
@@ -797,12 +791,12 @@ export class GameScene extends Phaser.Scene {
       monster.sprite.play('dragao-fall');
       this.varkhazMusic?.stop(0.7);
       this.varkhazMusic = undefined;
-      this.time.delayedCall(700, () => this.startMusic());
+      this.time.delayedCall(700, () => this.sceneAudio.startMusic());
     }
     if (finalFight) {
       finalFight.defeat();
       this.velakMusic?.stop(0.7);
-      this.time.delayedCall(700, () => this.startMusic());
+      this.time.delayedCall(700, () => this.sceneAudio.startMusic());
       this.velakFight = undefined;
       this.velak = undefined;
       this.progress.velakDerrotado = true;
