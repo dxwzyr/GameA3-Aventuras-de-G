@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { colisao, lerMapa, mapas } from './mapas.mjs';
 
 const url = process.argv[2] ?? 'http://127.0.0.1:5173';
 const browser = await chromium.launch({
@@ -60,7 +61,7 @@ try {
   await botao(299, 146);
   await page.keyboard.press('Escape');
   console.log('Buffer 480×270 com zoom inteiro 1×/2×, opções gráficas persistidas.');
-  for (const mapa of ['cidade', 'ruinas', 'cume', 'sonho']) {
+  for (const mapa of mapas) {
     await page.evaluate(mapa => {
       const world = window.__arte.scene.getScene('Game');
       if (world.progress.mapa !== mapa) world.devTravel(mapa);
@@ -71,6 +72,25 @@ try {
       return world.scene.isActive() && world.devMode && !world.transitioning &&
         world.progress.mapa === mapa && game.scene.getScene('UI').mode === null;
     }, mapa);
+    const estrutura = lerMapa(mapa);
+    const { width, height } = estrutura;
+    const bloqueios = await page.evaluate(({ width, height }) => {
+      const { gridEngine } = window.__arte.scene.getScene('Game');
+      return Array.from({ length: width * height }, (_, i) =>
+        gridEngine.isTileBlocked({ x: i % width, y: Math.floor(i / width) }));
+    }, { width, height });
+    assert.deepEqual(bloqueios, colisao(estrutura), `Colisão real fora da máscara em ${mapa}`);
+    if (mapa === 'cidade') {
+      for (const [key, x] of [['ArrowLeft', 21], ['KeyD', 22]]) {
+        await page.keyboard.press(key);
+        await page.waitForFunction(x => {
+          const world = window.__arte.scene.getScene('Game');
+          return world.position.x === x && world.position.y === 14 &&
+            !world.gridEngine.isMoving('player');
+        }, x);
+      }
+      console.log('Setas e WASD moveram o cavaleiro pela Vila.');
+    }
     await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F10', key: 'F10' })));
     await page.locator('[data-arte-stats]').waitFor({ state: 'visible' });
     const resultado = await page.evaluate(async () => {

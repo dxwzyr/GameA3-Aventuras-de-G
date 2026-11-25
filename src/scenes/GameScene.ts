@@ -153,6 +153,8 @@ export class GameScene extends Phaser.Scene {
     this.add.image(0, 0, `fundo-${this.progress.mapa}`).setOrigin(0).setDepth(-100);
     const vale = map.addTilesetImage('vale')!;
     const cenarios = map.addTilesetImage('cenarios')!;
+    // O Grid Engine bloqueia posições sem tile. A base invisível cobre as lacunas da decoração.
+    map.createBlankLayer('base-logica', vale)!.fill(vale.firstgid).setVisible(false);
     const chao = map.createLayer('chao', [vale, cenarios])!.setDepth(-90);
     map.createLayer('objetos', vale)!.setVisible(false);
     const acima = map.createLayer('acima', cenarios)!.setDepth(1300);
