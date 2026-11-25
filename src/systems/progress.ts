@@ -16,6 +16,7 @@ export interface Progress {
   mana: number;
   ouro: number;
   dragaoDerrotado: boolean;
+  brasaPendente: boolean;
   velakDerrotado: boolean;
   sonhoPendente: boolean;
   mochila: (string | null)[];
@@ -30,7 +31,7 @@ export const requiredXp = (nivel: number) => 60 + (nivel - 1) * 30;
 
 export function newProgress(): Progress {
   return {
-    mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false,
+    mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false, brasaPendente: false,
     velakDerrotado: false, sonhoPendente: false,
     mochila: Array.from({ length: bagSize }, () => null),
     equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null
@@ -83,6 +84,9 @@ export function loadProgress(): Progress | null {
         if (id && getItem(id)?.tipo === slot) progress.equipamento[slot] = id;
       }
     }
+    const hasLance = progress.equipamento.arma === 'brasa' || progress.mochila.includes('brasa');
+    // Saves antigos não tinham como registrar a lança deixada no chão.
+    progress.brasaPendente = progress.dragaoDerrotado && !hasLance && saved.brasaPendente !== false;
     if (progress.mapa === 'cume' && !progress.dragaoDerrotado) {
       progress.mapa = 'ruinas';
       progress.posicao = null;

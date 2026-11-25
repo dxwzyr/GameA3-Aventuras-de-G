@@ -70,6 +70,9 @@ export class UIScene extends Phaser.Scene {
     this.message = undefined;
     this.connection = undefined;
     this.lastMessage = '';
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (!this.mode && pointer.rightButtonDown()) this.world.targetAtPointer(pointer);
+    });
     this.input.keyboard!.addKey('I').on('down', () => {
       if (this.world.playing && (!this.mode || this.mode === 'bag')) this.toggleBag();
     });

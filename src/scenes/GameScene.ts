@@ -74,7 +74,6 @@ export class GameScene extends Phaser.Scene {
   private target?: Monster;
   private merchants = new Map<Shop, Tile>();
   private portals: Destination[] = [];
-  private spawn!: Tile;
   private board!: Phaser.Tilemaps.Tilemap;
   private dragon?: Monster;
   private dragonFight?: DragonFight;
@@ -150,7 +149,6 @@ export class GameScene extends Phaser.Scene {
     for (const layer of ['chao', 'objetos', 'acima']) map.createLayer(layer, tiles)!.setVisible(false);
 
     const spawn = this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
-    this.spawn = spawn;
     const saved = this.progress.posicao;
     const occupied = (layer: string, position: Tile) => map.getObjectLayer(layer)?.objects
       .some(object => distance(position, this.objectTile(object)) === 0);
@@ -171,7 +169,10 @@ export class GameScene extends Phaser.Scene {
       const species = object.name;
       if (!isEnemy(species)) continue;
       const tile = this.objectTile(object);
-      if (species === 'dragao' && this.progress.dragaoDerrotado) continue;
+      if (species === 'dragao' && this.progress.dragaoDerrotado) {
+        if (this.progress.brasaPendente) this.drop(items.brasa, tile);
+        continue;
+      }
       if (species === 'velak' && this.progress.velakDerrotado) {
         if (this.progress.sonhoPendente) this.drop(items['adaga-sonho'], tile);
         continue;
@@ -217,12 +218,6 @@ export class GameScene extends Phaser.Scene {
       sprite.setInteractive(boss
         ? new Phaser.Geom.Rectangle(10, 4, 140, sprite.height - 16)
         : new Phaser.Geom.Rectangle(9, 4, 46, 48), Phaser.Geom.Rectangle.Contains);
-      sprite.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        if (this.playing && !this.flying && pointer.rightButtonDown()) {
-          this.selectTarget(this.target === monster ? undefined : monster);
-          if (this.target) this.say(`Alvo: ${monster.stats.name}.`);
-        }
-      });
     }
 
     for (const object of map.getObjectLayer('npcs')?.objects ?? []) {
@@ -370,7 +365,10 @@ export class GameScene extends Phaser.Scene {
 
   devTravel(destination: MapId): void {
     if (!this.devMode || this.transitioning) return;
-    if (destination === 'cume') this.progress.dragaoDerrotado = false;
+    if (destination === 'cume') {
+      this.progress.dragaoDerrotado = false;
+      this.progress.brasaPendente = false;
+    }
     if (destination === 'sonho') {
       this.progress.velakDerrotado = false;
       this.progress.sonhoPendente = false;
@@ -431,23 +429,32 @@ export class GameScene extends Phaser.Scene {
 
   toggleFlight(): boolean {
     if (!this.devMode || this.transitioning) return false;
+    if (this.flying && !this.isLandingTile(this.position)) {
+      const landing = this.findLandingTile(this.position);
+      if (!landing) return true;
+      this.gridEngine.setPosition(hero, landing);
+    }
     this.flying = !this.flying;
     this.selectTarget();
     this.gridEngine.stopMovement(hero);
-    if (!this.flying && !this.isLandingTile(this.position)) {
-      const position = this.position;
-      let landing = this.spawn;
-      for (let y = 0; y < this.board.height; y++) {
-        for (let x = 0; x < this.board.width; x++) {
-          const tile = { x, y };
-          if (distance(position, tile) < distance(position, landing) && this.isLandingTile(tile)) landing = tile;
-        }
-      }
-      this.gridEngine.setPosition(hero, landing);
-    }
     this.player.setTint(this.flying ? 0xc3f6ff : 0xffffff);
     this.gridEngine.setOffsetY(hero, this.flying ? -17 : 1);
     return this.flying;
+  }
+
+  private findLandingTile(position: Tile): Tile | undefined {
+    let nearest: Tile | undefined;
+    let bestDistance = Infinity;
+    for (let y = 0; y < this.board.height; y++) {
+      for (let x = 0; x < this.board.width; x++) {
+        const tile = { x, y };
+        const gap = distance(position, tile);
+        if (gap >= bestDistance || !this.isLandingTile(tile)) continue;
+        nearest = tile;
+        bestDistance = gap;
+      }
+    }
+    return nearest;
   }
 
   private isWalkable(tile: Tile): boolean {
@@ -705,6 +712,23 @@ export class GameScene extends Phaser.Scene {
     if (!this.target) this.progress.vida = Math.min(maxVida(this.progress.nivel), this.progress.vida + 1);
   }
 
+  targetAtPointer(pointer: Phaser.Input.Pointer): void {
+    if (!this.playing || this.flying || this.transitioning || this.uiBlocksMovement()) return;
+    const camera = this.cameras.main;
+    const monsters = [...this.monsters.values()];
+    const hits: Phaser.GameObjects.Sprite[] = [];
+    const { worldX, worldY } = pointer;
+    // Mantém os resultados de seleção do mundo separados do teste de clique do HUD.
+    this.input.manager.hitTest(pointer, monsters.map(monster => monster.sprite), camera, hits);
+    pointer.worldX = worldX;
+    pointer.worldY = worldY;
+    const top = hits.sort((a, b) => camera.renderList.indexOf(b) - camera.renderList.indexOf(a))[0];
+    const monster = monsters.find(entry => entry.sprite === top);
+    if (!monster) return;
+    this.selectTarget(this.target === monster ? undefined : monster);
+    if (this.target) this.say(`Alvo: ${monster.stats.name}.`);
+  }
+
   private selectTarget(monster?: Monster): void {
     this.target = monster;
     this.attackFeedback = '';
@@ -929,13 +953,15 @@ export class GameScene extends Phaser.Scene {
       this.say('Velak caiu! Recolha a Adaga do Sonho.');
     } else if (dragon) {
       const free = this.progress.mochila.indexOf(null);
+      this.progress.brasaPendente = free < 0;
       if (free >= 0) {
         this.progress.mochila[free] = 'brasa';
         this.say('Lança de Varkhaz recebida.');
       } else {
         this.drop(items.brasa, tile);
+        this.say('Mochila cheia. A lança fica guardada no pico até ser recolhida.');
       }
-      this.say('Varkhaz caiu! Volte pela saída da cripta.');
+      this.say('Varkhaz caiu! O caminho para o Covil do Sonho está aberto.');
     } else if (Math.random() < 0.65) {
       this.drop(Phaser.Utils.Array.GetRandom(stock('mercador')), tile);
     }
@@ -971,6 +997,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.progress.mochila[index] = drop.id;
+    if (drop.id === 'brasa') this.progress.brasaPendente = false;
     if (drop.id === 'adaga-sonho') this.progress.sonhoPendente = false;
     drop.marker.destroy();
     this.drops.delete(drop);
@@ -1024,8 +1051,8 @@ export class GameScene extends Phaser.Scene {
     const id = this.progress.mochila[index];
     const item = id && getItem(id);
     if (!item || !this.canTrade(shop)) return;
-    if (item.id === 'adaga-sonho') {
-      this.say('A Adaga do Sonho é uma relíquia única.');
+    if (item.id === 'adaga-sonho' || item.id === 'brasa') {
+      this.say(`${item.nome} é uma relíquia única.`);
       return;
     }
     this.progress.ouro += Math.floor(item.preco / 2);

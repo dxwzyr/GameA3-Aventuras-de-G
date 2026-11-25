@@ -45,7 +45,7 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | M ou clique no minimapa | Abrir o mapa geral e ver as regiões descobertas |
 | Esc | Pausar o jogo ou fechar o painel atual |
 
-O progresso normal é salvo a cada dez segundos, ao sair e após ações como comprar ou equipar itens. Ao cair, você acorda na vila com seu equipamento e progresso. Se fechar o jogo durante uma luta com Varkhaz, **Continuar** começa na cripta. A vitória dá XP, ouro e uma lança exclusiva.
+O progresso normal é salvo a cada dez segundos, ao sair e após ações como comprar ou equipar itens. Ao cair, você acorda na vila com seu equipamento e progresso. Se fechar o jogo durante uma luta com Varkhaz, **Continuar** começa na cripta. A vitória dá XP, ouro e a Lança de Varkhaz. Se a mochila estiver cheia, a lança fica no Pico das Cinzas e reaparece ao voltar até ser recolhida.
 
 O minimapa mostra o jogador em branco, lojas em verde, inimigos em vermelho e saídas em dourado. Na arena, saia dos tiles marcados antes do impacto. A segunda fase alterna o sopro com ondas de brasas ao redor do dragão.
 
