@@ -9,3 +9,4 @@ Velak, Covil do Sonho, efeitos e Adaga do Sonho: pacote Velak boss final esboco.
 Trilha do Velak: Velak boss battlew.mp3 fornecido pelo usuário.
 O projeto produziu a paleta de 58 cores, o retoque das texturas, os tiles animados, as luzes e a moldura em pixel art.
 Efeitos de combate: síntese original do projeto com jsfxr e ZzFX.
+Armas em mão, ícones, escudo, variações de projétil e poses de ataque desenhados para Aventuras de G. Corpo retocado a partir do cavaleiro fornecido pelo usuário.

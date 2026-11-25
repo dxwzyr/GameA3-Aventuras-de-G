@@ -17,7 +17,9 @@
     "arte:mapas": "node scripts/arte/cenarios.mjs",
     "arte:check": "node scripts/arte/check.mjs",
     "arte:efeitos": "node scripts/arte/efeitos.mjs",
-    "arte:fps": "node scripts/arte/desempenho.mjs"
+    "arte:fps": "node scripts/arte/desempenho.mjs",
+    "arte:armas": "node scripts/arte/armas.mjs",
+    "arte:desenhar-armas": "node scripts/arte/desenhar-armas.mjs"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",

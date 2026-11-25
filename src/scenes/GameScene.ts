@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import GridEngine, { Direction, NumberOfDirections, directionFromPos } from 'grid-engine';
 import { OnlineSession, type OnlinePlayer } from '../systems/online';
-import { HeroEquipment, heroBaseSkin } from '../entities/HeroEquipment';
+import { HeroEquipment } from '../entities/HeroEquipment';
+import { attackBodyFrame, localHeroSkin, visualWeapon, weaponArt, type WeaponArtId } from '../config/weaponArt';
 import { Monster } from '../entities/Monster';
 import { directions, idleFrame, registerAnimations } from '../entities/warrior';
 import { getItem, items, stock, type Item, type Slot, type Shop } from '../config/items';
@@ -35,6 +36,15 @@ const walkSpeed = 5;
 const controlBuffer = 235;
 const attackInterval = 500;
 const slashAngles: Partial<Record<Direction, number>> = { down: 90, up: -90, right: 0, left: 180 };
+interface HeroAttack {
+  direction: Direction;
+  weapon?: WeaponArtId;
+  art: WeaponArtId;
+  start: number;
+  phase: number;
+  impact?: (art: WeaponArtId) => void;
+}
+
 interface Destination {
   tile: Tile;
   destination: MapId;
@@ -100,6 +110,7 @@ export class GameScene extends Phaser.Scene {
   private lastPlayerY = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nextAttack = 0;
+  private heroAttack?: HeroAttack;
   private music?: Phaser.Sound.BaseSound;
   private tileAnimation!: TileAnimation;
   readonly graphics = readGraphics();
@@ -145,6 +156,7 @@ export class GameScene extends Phaser.Scene {
     this.evadeUntil = 0;
     this.gait = 0;
     this.nextAttack = 0;
+    this.heroAttack = undefined;
     this.location = maps[this.progress.mapa];
 
     registerAnimations(this);
@@ -171,7 +183,7 @@ export class GameScene extends Phaser.Scene {
       && !map.getTileAt(saved.x, saved.y, false, 'objetos')?.properties.ge_collide
       && !occupied('npcs', saved) && !occupied('monstros', saved) && !occupied('portais', saved);
 
-    this.player = this.actor(hero, heroBaseSkin(this.progress.equipamento.arma));
+    this.player = this.actor(hero, localHeroSkin);
     this.heroEquipment = new HeroEquipment(this);
     this.gridEngine.create(map, {
       numberOfDirections: NumberOfDirections.FOUR,
@@ -526,7 +538,7 @@ export class GameScene extends Phaser.Scene {
       if (sprite.depth !== depth) sprite.setDepth(depth);
     }
     this.updateHeroFrame();
-    this.heroEquipment.update(this.player, this.progress.equipamento, this.gridEngine.getFacingDirection(hero));
+    this.heroEquipment.update(this.player, this.progress.equipamento, this.gridEngine.getFacingDirection(hero), this.heroAttack);
   }
 
   private updateHeroFrame(): void {
@@ -535,16 +547,23 @@ export class GameScene extends Phaser.Scene {
     this.lastPlayerX = sprite.x;
     this.lastPlayerY = sprite.y;
     const moving = this.gridEngine.isMoving(hero);
+    if (moving && travelled <= tileSize) this.gait = (this.gait + travelled) % (tileSize * 2);
+    const attack = this.heroAttack;
+    if (attack) {
+      const frame = attackBodyFrame(attack.art, attack.direction, attack.phase);
+      if (sprite.texture.key !== 'cavaleiro-ataques') sprite.setTexture('cavaleiro-ataques', frame).setOrigin(0, 0);
+      else if (Number(sprite.frame.name) !== frame) sprite.setFrame(frame);
+      return;
+    }
     if (this.performing.has(hero) && !moving) return;
 
     const direction = this.gridEngine.getFacingDirection(hero);
     const idle = idleFrame(direction);
     if (moving) {
-      if (travelled <= tileSize) this.gait = (this.gait + travelled) % (tileSize * 2);
       const step = Math.floor(this.gait * 6 / (tileSize * 2));
       const frame = idle + step;
       if (sprite.anims.isPlaying) sprite.stop();
-      const skin = heroBaseSkin(this.progress.equipamento.arma);
+      const skin = localHeroSkin;
       if (sprite.texture.key !== skin) sprite.setTexture(skin, frame).setOrigin(0, 0);
       else if (Number(sprite.frame.name) !== frame) sprite.setFrame(frame);
     } else if (!this.movementDirection() || this.flying) {
@@ -711,9 +730,7 @@ export class GameScene extends Phaser.Scene {
   private animate(id: string, action: string): void {
     const sprite = this.sprites.get(id);
     if (!sprite) return;
-    const skin = id === hero
-      ? (action.startsWith('slash-') && this.progress.equipamento.arma === 'adaga-sonho' ? 'adaga-sonho' : heroBaseSkin(this.progress.equipamento.arma))
-      : sprite.texture.key;
+    const skin = sprite.texture.key;
     const key = `${skin}-${action}`;
     if (this.anims.exists(key)) sprite.play(key, true);
   }
@@ -721,7 +738,7 @@ export class GameScene extends Phaser.Scene {
   private stand(id: string, direction: Direction): void {
     const sprite = this.sprites.get(id);
     if (!sprite || sprite.texture.key === 'dragao' || sprite.texture.key.startsWith('velak-') && id !== hero) return;
-    const skin = id === hero ? heroBaseSkin(this.progress.equipamento.arma) : sprite.texture.key;
+    const skin = id === hero ? localHeroSkin : sprite.texture.key;
     const frame = idleFrame(direction, skin);
     if (sprite.anims.isPlaying) sprite.stop();
     if (sprite.texture.key !== skin) sprite.setTexture(skin, frame).setOrigin(0, 0);
@@ -756,7 +773,7 @@ export class GameScene extends Phaser.Scene {
     this.float(this.player, `-${damage}`, 0xfd9497);
     this.hitSparks(this.player, 0xff9d83);
     this.playCombat('dano-heroi');
-    if (!this.performing.has(hero)) this.pose(hero, 'hurt', 210);
+    if (!this.heroAttack && !this.performing.has(hero)) this.pose(hero, 'hurt', 210);
     if (this.progress.vida > 0) return;
     this.progress.vida = maxVida(this.progress.nivel);
     this.progress.mana = maxMana;
@@ -873,25 +890,57 @@ export class GameScene extends Phaser.Scene {
     return null;
   }
 
+  private beginHeroAttack(direction: Direction, impact: (art: WeaponArtId) => void): void {
+    const weapon = visualWeapon(this.progress.equipamento.arma ?? undefined);
+    this.gridEngine.turnTowards(hero, direction);
+    this.player.clearTint();
+    this.heroAttack = { direction, weapon, art: weapon ?? 'espada', start: this.playTime, phase: 0, impact };
+  }
+
+  private updateHeroAttack(): void {
+    const attack = this.heroAttack;
+    if (!attack) return;
+    const elapsed = this.playTime - attack.start;
+    const times = weaponArt[attack.art].tempos;
+    if (elapsed >= times[2] && attack.impact) {
+      const impact = attack.impact;
+      attack.impact = undefined;
+      attack.phase = 2;
+      if (!this.transitioning && !this.flying && this.playTime >= this.evadeUntil) impact(attack.art);
+      return;
+    }
+    if (elapsed >= times[4]) {
+      this.heroAttack = undefined;
+      return;
+    }
+    attack.phase = elapsed >= times[3] ? 3 : elapsed >= times[2] ? 2 : elapsed >= times[1] ? 1 : 0;
+  }
+
   private shoot(targetTile: Tile, amount: number, id: AmmoId, monster?: Monster): void {
-    const ammo = ammunition[id];
     const start = this.position;
     const facing = faceTile(start, targetTile);
-    this.gridEngine.turnTowards(hero, facing);
-    this.pose(hero, `slash-${facing}`, 220);
+    this.beginHeroAttack(facing, art => {
+      const origin = this.heroEquipment.hand(this.player, art, facing, 8);
+      this.releaseShot(start, targetTile, origin, amount, id, monster);
+    });
+  }
+
+  private releaseShot(start: Tile, targetTile: Tile, origin: Tile, amount: number, id: AmmoId, monster?: Monster): void {
+    const ammo = ammunition[id];
+    if (!(this.progress.municao[id] ?? 0)) return;
     this.playCombat(ammo.family === 'flecha' ? 'arco' : ammo.family === 'virote' ? 'besta' : 'arremesso');
     this.progress.municao[id] = (this.progress.municao[id] ?? 0) - 1;
     this.save();
 
-    const x = this.player.x + this.player.width / 2;
-    const y = this.player.y + this.player.height - 29;
+    const { x, y } = origin;
     const endX = monster ? monster.sprite.x + monster.sprite.width / 2 : targetTile.x * tileSize + 16;
     const endY = monster
       ? monster.sprite.y + monster.sprite.height - (this.isBoss(monster) ? 37 : 28)
       : targetTile.y * tileSize + 4;
     let trailAt = -Infinity;
-    const projectile = this.add.sprite(x, y, 'projeteis', ammo.frame)
-      .setRotation(Math.atan2(endY - y, endX - x)).setDepth(1520);
+    const angle = Math.atan2(endY - y, endX - x);
+    const octant = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+    const projectile = this.add.sprite(x, y, 'projeteis-voo', ammo.frame * 8 + octant).setDepth(1520);
     this.tweens.add({
       targets: projectile,
       x: endX,
@@ -937,22 +986,23 @@ export class GameScene extends Phaser.Scene {
   }
 
   private strike(direction: Direction, amount: number, reach: number, monster?: Monster): void {
-    this.gridEngine.turnTowards(hero, direction);
-    this.pose(hero, `slash-${direction}`, 400);
     const weapon = this.progress.equipamento.arma;
-    this.playCombat(weapon === 'adaga-sonho' ? 'adaga' :
-      weapon === 'lanca' || weapon === 'brasa' || weapon === 'alabarda' ? 'estocada' : 'corte');
-    this.time.delayedCall(115, () => {
-      if (this.transitioning || this.flying || this.playTime < this.evadeUntil) return;
+    this.beginHeroAttack(direction, () => {
+      this.playCombat(weapon === 'adaga-sonho' ? 'adaga' :
+        weapon === 'lanca' || weapon === 'brasa' || weapon === 'alabarda' ? 'estocada' : 'corte');
       const targetTile = monster && this.monsters.has(monster.id) ? this.gridEngine.getPosition(monster.id) : undefined;
       const hit = targetTile && distance(this.position, targetTile) <= reach &&
         clearShot(this.position, targetTile, tile => !this.isWalkable(tile));
-      const tileCenter = hit ? targetTile : this.stepInDirection(direction) ?? this.position;
+      const tileCenter = hit ? targetTile : this.freeShotTile(undefined, direction, reach) ?? this.position;
       const angle = slashAngles[direction] ?? 0;
       const slash = this.add.sprite(tileCenter.x * tileSize + 16, tileCenter.y * tileSize + 4, 'efeito-golpe')
         .setScale(0.8).setAngle(angle).setDepth(1510);
       slash.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => slash.destroy());
       slash.play('efeito-golpe');
+      if (weapon === 'adaga-sonho') {
+        slash.setTint(0xa6f5ff);
+        this.hitSparks(slash, 0xa6f5ff);
+      }
       if (hit && monster) this.damageMonster(monster, amount);
     });
   }
@@ -1062,13 +1112,19 @@ export class GameScene extends Phaser.Scene {
   private drop(item: Item, tile: Tile): void {
     const x = tile.x * tileSize + 16;
     const y = tile.y * tileSize + 17;
-    const box = this.add.rectangle(0, 0, 16, 16, 0x211f21).setStrokeStyle(1, item.cor);
+    const box = this.add.rectangle(0, 0, 20, 20, 0x211f21).setStrokeStyle(1, item.cor);
     const symbol = this.add.image(0, -1, 'items', item.icone);
     const relic = item.id === 'adaga-sonho'
       ? this.add.sprite(0, -4, 'velak-adaga-drop').play('velak-adaga-brilho')
       : undefined;
     const marker = this.add.container(x, y, relic ? [box, relic, symbol.setPosition(0, -19)] : [box, symbol])
       .setSize(relic ? 42 : 20, relic ? 48 : 20).setDepth(1450);
+    if (item.tipo === 'arma') {
+      const glow = this.add.rectangle(0, 0, 22, 22).setStrokeStyle(1, item.cor).setAlpha(0.25);
+      marker.addAt(glow, 0);
+      const pulse = this.tweens.add({ targets: glow, alpha: 0.65, duration: 630, yoyo: true, repeat: -1 });
+      glow.once(Phaser.GameObjects.Events.DESTROY, () => pulse.stop());
+    }
     const drop = { id: item.id, tile, marker };
     this.drops.add(drop);
     marker.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -1413,6 +1469,7 @@ export class GameScene extends Phaser.Scene {
     this.atmosphere.draw(time, this.cameras.main.worldView, this.sprites, this.graphics.quality);
     if (!this.playing || this.transitioning) return;
     this.playTime += delta;
+    this.updateHeroAttack();
     const now = this.playTime;
     const position = this.gridEngine.getPosition(hero);
     this.online?.send(position, this.gridEngine.getFacingDirection(hero));

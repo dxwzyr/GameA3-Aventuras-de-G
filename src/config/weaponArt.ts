@@ -1,0 +1,31 @@
+import { Direction } from 'grid-engine';
+import dados from './armas-visuais.json';
+
+export type WeaponArtId = keyof typeof dados.armas;
+export const weaponArt = dados.armas;
+export const localHeroSkin = 'cavaleiro-sem-arma';
+
+const rows: Partial<Record<Direction, number>> = {
+  [Direction.DOWN]: 0, [Direction.LEFT]: 1, [Direction.RIGHT]: 2, [Direction.UP]: 3
+};
+
+export function directionRow(direction: Direction): number {
+  return rows[direction] ?? 0;
+}
+
+export function visualWeapon(id?: string): WeaponArtId | undefined {
+  return id && Object.hasOwn(weaponArt, id) ? id as WeaponArtId : undefined;
+}
+
+export function attackBodyFrame(id: WeaponArtId, direction: Direction, phase: number): number {
+  return dados.ordem.indexOf(id) * 16 + directionRow(direction) * 4 + phase;
+}
+
+export function weaponPose(id: WeaponArtId, direction: Direction, frame: number) {
+  return weaponArt[id].poses[directionRow(direction)][frame];
+}
+
+export function shieldPose(direction: Direction) {
+  const [x, y, behind] = dados.escudo[directionRow(direction)];
+  return { x: Number(x), y: Number(y), behind: Boolean(behind) };
+}

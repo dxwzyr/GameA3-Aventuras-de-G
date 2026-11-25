@@ -236,7 +236,7 @@ export class UIScene extends Phaser.Scene {
 
     this.cooldownLabel = this.label(15, 46, 'ATAQUE PRONTO', 8, gold);
     this.cooldownFill = this.add.rectangle(9, 55, 119, 2, gold).setOrigin(0);
-    this.ammoIcon = this.add.image(14, 65, 'municao').setDisplaySize(12, 12).setVisible(false);
+    this.ammoIcon = this.add.image(14, 65, 'municao-ui').setVisible(false);
     this.ammoHud = this.label(23, 59, '', 8, ivory).setInteractive({ useHandCursor: true });
     this.ammoHud.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (pointer.leftButtonDown() && !this.blocksMovement) this.world.cycleAmmo();
@@ -442,7 +442,7 @@ export class UIScene extends Phaser.Scene {
       });
       layer.add([
         hit,
-        this.add.image(x + 14, y + 11, tab === 'municao' ? 'municao' : 'items', icon).setDisplaySize(16, 16),
+        this.add.image(x + 14, y + 11, tab === 'municao' ? 'municao-ui' : 'items', icon),
         this.label(x + 29, y + 4, label, 8, equipped ? gold : ivory)
       ]);
     });
@@ -553,7 +553,7 @@ export class UIScene extends Phaser.Scene {
         const ammo = ammunition[id];
         const y = 100 + index * 17;
         const hit = this.box(215, y, 168, 16, 0x362922, 0x795c40).setInteractive({ useHandCursor: true });
-        const icon = this.add.image(224, y + 8, 'municao', ammo.frame).setDisplaySize(15, 15);
+        const icon = this.add.image(224, y + 8, 'municao-ui', ammo.frame);
         const label = this.label(235, y + 1, '', 8);
         this.ammoRows.set(id, label);
         hit.on('pointerover', () => hit.setFillStyle(0x614531));
@@ -570,7 +570,7 @@ export class UIScene extends Phaser.Scene {
       stock(shop).forEach((item, index) => {
         const y = 99 + index * 17;
         const hit = this.box(215, y, 168, 16, 0x362922, 0x795c40).setInteractive({ useHandCursor: true });
-        const icon = this.add.image(225, y + 8, 'items', item.icone).setDisplaySize(14, 14);
+        const icon = this.add.image(225, y + 8, 'items', item.icone);
         const label = this.label(235, y + 1, `${item.nome}  ${item.preco} ou.`, 8);
         hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.leftButtonDown()) this.world.buy(item.id, shop); });
         hit.on('pointerover', () => hit.setFillStyle(0x614531));

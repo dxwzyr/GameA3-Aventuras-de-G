@@ -26,13 +26,6 @@ export function registerAnimations(scene: Phaser.Scene): void {
     }
   }
 
-  for (const [index, direction] of directions.entries()) {
-    scene.anims.create({
-      key: `adaga-sonho-slash-${direction}`,
-      frames: scene.anims.generateFrameNumbers('velak-adaga-ataque', { start: index * 3, end: index * 3 + 2 }),
-      frameRate: 14
-    });
-  }
   scene.anims.create({
     key: 'efeito-golpe',
     frames: scene.anims.generateFrameNumbers('efeito-golpe', { start: 0, end: 3 }),

@@ -1,22 +1,7 @@
 import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
-import { getItem } from '../config/items';
+import { directionRow, shieldPose, visualWeapon, weaponPose, type WeaponArtId } from '../config/weaponArt';
 import type { Progress } from '../systems/progress';
-
-const handPositions = [
-  [25, 32], [25, 31], [19, 33], [25, 32], [24, 29], [22, 34],
-  [27, 33], [27, 33], [30, 36], [28, 33], [28, 35], [30, 36],
-  [29, 35], [30, 35], [30, 35], [29, 35], [32, 35], [31, 36],
-  [42, 33], [38, 34], [38, 35], [42, 33], [36, 36], [37, 35]
-] as const;
-
-const weaponSizes: Record<string, number> = {
-  arco: 29, besta: 27, azagaia: 30, lanca: 31, alabarda: 34, brasa: 35, 'adaga-sonho': 20
-};
-
-export function heroBaseSkin(weapon?: string): string {
-  return weapon === 'espada' ? 'cavaleiro' : 'cavaleiro-sem-arma';
-}
 
 export class HeroEquipment {
   private readonly armor: Phaser.GameObjects.Graphics;
@@ -25,43 +10,47 @@ export class HeroEquipment {
 
   constructor(scene: Phaser.Scene) {
     this.armor = scene.add.graphics();
-    this.shield = scene.add.image(0, 0, 'items').setVisible(false);
-    this.weapon = scene.add.image(0, 0, 'items').setVisible(false);
+    this.shield = scene.add.image(0, 0, 'mao-escudo').setVisible(false);
+    this.weapon = scene.add.image(0, 0, 'mao-espada', 0).setOrigin(0).setVisible(false);
   }
 
-  update(player: Phaser.GameObjects.Sprite, equipment: Progress['equipamento'], direction: Direction): void {
+  hand(player: Phaser.GameObjects.Sprite, id: WeaponArtId, direction: Direction, frame: number) {
+    const pose = weaponPose(id, direction, frame);
+    return {
+      x: Math.round(player.x - player.displayOriginX) + pose.x,
+      y: Math.round(player.y - player.displayOriginY) + pose.y
+    };
+  }
+
+  update(player: Phaser.GameObjects.Sprite, equipment: Progress['equipamento'], direction: Direction,
+    attack?: { weapon?: WeaponArtId; direction: Direction; phase: number }): void {
     const x = Math.round(player.x - player.displayOriginX);
     const y = Math.round(player.y - player.displayOriginY);
-    const angle = player.anims.isPlaying ? player.anims.currentFrame?.index ?? 1 : 1;
-    const daggerSwing = player.texture.key === 'velak-adaga-ataque';
-    const back = direction === Direction.UP;
-    const left = direction === Direction.LEFT;
-    const front = direction === Direction.DOWN;
-    const row = front ? 0 : left ? 1 : back ? 3 : 2;
-    const step = Number(player.frame.name) % (daggerSwing ? 3 : 6);
-    const [handX, handY] = handPositions[row * 6 + step];
-    const depth = player.depth + 0.01;
-    const weapon = equipment.arma ? getItem(equipment.arma) : undefined;
-    const showWeapon = Boolean(weapon && weapon.id !== 'espada' && !daggerSwing);
+    const facing = attack?.direction ?? direction;
+    const back = facing === Direction.UP;
+    const left = facing === Direction.LEFT;
+    const front = facing === Direction.DOWN;
+    const step = attack ? 0 : Number(player.frame.name) % 6;
+    const depth = player.depth;
+    const id = attack ? attack.weapon : visualWeapon(equipment.arma ?? undefined);
+    const frame = attack ? 6 + attack.phase : step;
 
-    this.armor.setPosition(x, y).setDepth(depth).setAlpha(player.alpha).clear();
+    this.armor.setPosition(x, y).setDepth(depth + 0.01).setAlpha(player.alpha).clear();
     this.drawArmor(equipment, front, left, back, step);
 
+    const showWeapon = Boolean(id && !(id === 'azagaia' && attack?.phase === 2));
     this.weapon.setVisible(showWeapon);
-    if (weapon && showWeapon) {
-      const side = left || front ? -1 : 1;
-      const size = weaponSizes[weapon.id] ?? 25;
-      this.weapon.setFrame(weapon.icone).setDisplaySize(size, size)
-        .setPosition(x + handX + side * 6, y + handY - 4)
-        .setFlipX(side < 0).setRotation(side * (angle - 1) * 0.15).setDepth(depth + 0.02).setAlpha(player.alpha);
+    if (id && showWeapon) {
+      const pose = weaponPose(id, facing, frame);
+      this.weapon.setTexture(`mao-${id}`, directionRow(facing) * 10 + frame)
+        .setPosition(x, y).setDepth(depth + (pose.atras ? -0.04 : 0.03)).setAlpha(player.alpha);
     }
 
-    const shield = equipment.escudo ? getItem(equipment.escudo) : undefined;
-    this.shield.setVisible(Boolean(shield));
-    if (shield) {
-      const shieldX = front ? 45 : left ? 40 : back ? 22 : 36;
-      this.shield.setFrame(shield.icone).setDisplaySize(18, 18)
-        .setPosition(x + shieldX, y + 30 + (step % 3 === 1 ? 1 : 0)).setDepth(depth + 0.01).setAlpha(player.alpha);
+    this.shield.setVisible(Boolean(equipment.escudo));
+    if (equipment.escudo) {
+      const pose = shieldPose(facing);
+      this.shield.setPosition(x + pose.x, y + pose.y + (step % 3 === 1 ? 1 : 0))
+        .setDepth(depth + (pose.behind ? -0.02 : 0.02)).setAlpha(player.alpha);
     }
   }
 
