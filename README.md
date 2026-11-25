@@ -130,3 +130,5 @@ O jogo e o instalador usam os WAVs já versionados. As dependências de geraçã
 Abra `cidade.json`, `ruinas.json`, `cume.json` ou `sonho.json` em `public/assets/maps/` no Tiled. Cada cenário usa uma imagem do pacote fornecido e uma grade de colisão invisível de 32×32. Ajuste `ge_collide` na camada `objetos` para alinhar os caminhos à arte. As camadas de objetos registram `spawns`, `monstros`, `npcs` e `portais`. Use um ponto chamado `player` para o nascimento e a propriedade textual `destino` nos portais de borda. `chegadaX` e `chegadaY` indicam o tile de chegada na outra região, e `trilhaInicio` marca o início da trilha até a borda.
 
 Os cenários, personagens, ornamentos e efeitos ativos vêm dos pacotes fornecidos e ficam em `public/assets/pacotes/`. As folhas JPEG foram recortadas em quadros e tiveram o fundo magenta removido para transparência. O dragão usa quadros maiores que os personagens comuns. A tela **Créditos** lê `public/assets/characters/CREDITS.txt`.
+
+Para executar os testes automatizados de compatibilidade do save, use `npm test`.
