@@ -101,10 +101,12 @@ function closeGame(executable) {
     "Get-Process -Name 'Aventuras de G' -ErrorAction SilentlyContinue |",
     'Where-Object { $_.Path -eq $env:AVENTURAS_EXE -and $_.MainWindowHandle -ne 0 } |',
     'ForEach-Object {',
-    '  if (-not $_.CloseMainWindow() -or -not $_.WaitForExit(3000)) {',
+    '  if (-not $_.CloseMainWindow() -or -not $_.WaitForExit(15000)) {',
     "    throw 'Feche Aventuras de G antes de atualizar.'",
     '  }',
-    '}'
+    '};',
+    // Sem o jogo aberto, o Get-Process vazio deixa $? falso e o PowerShell 5.1 sairia com código 1.
+    'exit 0'
   ].join(' ');
   run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], [0],
     { ...process.env, AVENTURAS_EXE: executable });
