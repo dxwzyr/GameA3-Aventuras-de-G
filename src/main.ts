@@ -35,3 +35,7 @@ game.events.once(Phaser.Core.Events.DESTROY, () => {
   window.removeEventListener('resize', ajustar);
   document.removeEventListener('fullscreenchange', ajustar);
 });
+
+if (import.meta.env.DEV) {
+  void import('./systems/debugVisual').then(({ enableVisualDebug }) => enableVisualDebug(game));
+}

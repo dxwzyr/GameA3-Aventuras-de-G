@@ -12,11 +12,12 @@
     "app:instalador": "vite build && electron-builder --win nsis",
     "arte:capturas": "node scripts/arte/capturas.mjs",
     "arte:diff": "node scripts/arte/diff.mjs",
-    "arte:check": "node scripts/arte/check.mjs",
     "arte:paleta": "node scripts/arte/paleta.mjs",
     "arte:atlas": "node scripts/arte/atlas.mjs",
     "arte:mapas": "node scripts/arte/cenarios.mjs",
-    "arte:efeitos": "node scripts/arte/efeitos.mjs"
+    "arte:check": "node scripts/arte/check.mjs",
+    "arte:efeitos": "node scripts/arte/efeitos.mjs",
+    "arte:fps": "node scripts/arte/desempenho.mjs"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",

@@ -9,6 +9,7 @@ import type { GameScene } from './GameScene';
 
 const ivory = 0xf3e5c3;
 import { pixelFrame } from '../ui/PixelFrame';
+import { qualities, saveGraphics } from '../systems/settings';
 
 const gold = 0xd9ad66;
 const muted = 0xa0ad97;
@@ -341,12 +342,24 @@ export class UIScene extends Phaser.Scene {
         if (this.modal === layer) (display.getAt(1) as Label).setText(displayLabel());
       }).catch(() => this.world.say('O modo de tela cheia não está disponível.'));
     });
+    const options = this.world.graphics;
+    const quality = this.button(119, 135, 116, `Gráficos: ${options.quality}`, () => {
+      options.quality = qualities[(qualities.indexOf(options.quality) + 1) % qualities.length];
+      saveGraphics(options);
+      (quality.getAt(1) as Label).setText(`Gráficos: ${options.quality}`);
+    });
+    const shakeLabel = () => options.shake ? 'Tremor: ligado' : 'Tremor: desligado';
+    const shake = this.button(245, 135, 116, shakeLabel(), () => {
+      options.shake = !options.shake;
+      saveGraphics(options);
+      (shake.getAt(1) as Label).setText(shakeLabel());
+    });
     layer.add([
       this.add.image(240, 135, 'arte-menu').setDisplaySize(307, 196),
       pixelFrame(this, 102, 56, 276, 161).setAlpha(0.98),
       this.label(119, 73, 'JOGO PAUSADO', 15, gold),
       this.label(119, 94, 'CONFIGURAÇÕES', 8, muted),
-      sound, display,
+      sound, display, quality, shake,
       this.button(119, 167, 116, 'Continuar', () => this.closeModal(), true),
       this.button(245, 167, 116, 'Menu inicial', () => {
         this.closeModal();
