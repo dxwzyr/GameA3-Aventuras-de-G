@@ -19,9 +19,11 @@ import { DragonFight } from '../systems/DragonFight';
 import { WorldAtmosphere } from '../systems/WorldAtmosphere';
 import { TileAnimation } from '../systems/TileAnimation';
 import { visual } from '../config/visual';
+import { movimento, tileSize } from '../config/movimento';
+import { WalkAnimator } from '../systems/WalkAnimator';
+import { GuestMotion } from '../systems/GuestMotion';
 
 const hero = 'player';
-const tileSize = 32;
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const faceTile = (from: Tile, to: Tile) => Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)
   ? to.x >= from.x ? Direction.RIGHT : Direction.LEFT
@@ -32,8 +34,7 @@ const movementKeys = {
   DOWN: Direction.DOWN, S: Direction.DOWN, RIGHT: Direction.RIGHT, D: Direction.RIGHT
 };
 const movementEntries = Object.entries(movementKeys);
-const walkSpeed = 5;
-const controlBuffer = 235;
+const { walkSpeed, controlBuffer } = movimento;
 const attackInterval = 500;
 const slashAngles: Partial<Record<Direction, number>> = { down: 90, up: -90, right: 0, left: 180 };
 interface HeroAttack {
@@ -78,7 +79,8 @@ export class GameScene extends Phaser.Scene {
   muted = false;
   onlineStatus = '';
   private online?: OnlineSession;
-  private guests = new Map<string, Phaser.GameObjects.Sprite>();
+  private guests = new Map<string, GuestMotion>();
+  private walks = new Map<string, WalkAnimator>();
   messages: string[] = [];
   private sprites = new Map<string, Phaser.GameObjects.Sprite>();
   private monsters = new Map<string, Monster>();
@@ -104,10 +106,10 @@ export class GameScene extends Phaser.Scene {
   private pendingDodge = 0;
   private pendingAttack?: AttackInput;
   private nextDodge = 0;
+  private dashing = false;
   private evadeUntil = 0;
-  private gait = 0;
-  private lastPlayerX = 0;
-  private lastPlayerY = 0;
+  private stepEndsAtPortal = false;
+  private walkingOnDirt = false;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nextAttack = 0;
   private heroAttack?: HeroAttack;
@@ -153,8 +155,11 @@ export class GameScene extends Phaser.Scene {
     this.pendingDodge = 0;
     this.pendingAttack = undefined;
     this.nextDodge = 0;
+    this.dashing = false;
     this.evadeUntil = 0;
-    this.gait = 0;
+    this.walks.clear();
+    this.stepEndsAtPortal = false;
+    this.walkingOnDirt = false;
     this.nextAttack = 0;
     this.heroAttack = undefined;
     this.location = maps[this.progress.mapa];
@@ -190,8 +195,6 @@ export class GameScene extends Phaser.Scene {
       characters: [{ id: hero, sprite: this.player, startPosition: canResume ? saved : spawn, speed: walkSpeed, offsetY: 1 }]
     });
     this.gridEngine.turnTowards(hero, Direction.DOWN);
-    this.lastPlayerX = this.player.x;
-    this.lastPlayerY = this.player.y;
 
     for (const object of map.getObjectLayer('monstros')?.objects ?? []) {
       const species = object.name;
@@ -303,30 +306,23 @@ export class GameScene extends Phaser.Scene {
     const fitWorld = ({ width, height }: Phaser.Structs.Size) => {
       const view = Math.min(width / 540, height / 304);
       const cover = Math.max(width / map.widthInPixels, height / map.heightInPixels);
-      this.cameras.main.setZoom(Math.max(view, cover));
+      this.cameras.main.setZoom(Math.max(1, Math.floor(view), Math.ceil(cover)));
     };
     fitWorld(this.scale.gameSize);
     this.scale.on(Phaser.Scale.Events.RESIZE, fitWorld);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitWorld));
 
-    const started = this.gridEngine.movementStarted().subscribe(({ charId, direction }) => {
-      if (charId !== hero && !this.performing.has(charId)) this.animate(charId, `walk-${direction}`);
+    for (const [id, sprite] of this.sprites) this.walks.set(id, new WalkAnimator(sprite));
+    const step = this.gridEngine.positionChangeStarted().subscribe(({ charId, enterTile }) => {
+      if (charId !== hero) return;
+      if (this.pendingMove?.direction === this.gridEngine.getFacingDirection(hero)) this.pendingMove = undefined;
+      this.stepEndsAtPortal = this.portals.some(({ tile, destination }) =>
+        tile.x === enterTile.x && tile.y === enterTile.y &&
+        (destination !== 'sonho' || this.progress.dragaoDerrotado || this.devMode));
     });
-    const stopped = this.gridEngine.movementStopped().subscribe(({ charId, direction }) => {
-      if (charId === hero) {
-        if (!this.flying && !this.transitioning) {
-          this.atmosphere.footstep(this, this.position);
-          if (this.playTime >= this.evadeUntil) {
-            const cue = this.progress.mapa === 'cidade' ? 'passo-terra' : 'passo-pedra';
-            this.playCombat(cue, (this.position.x + this.position.y) % 2 === 0 ? -65 : 35);
-          }
-        }
-      } else if (!this.performing.has(charId)) {
-        this.stand(charId, direction);
-      }
-    });
-    const turned = this.gridEngine.directionChanged().subscribe(({ charId, direction }) => {
-      if (charId !== hero && !this.performing.has(charId) && !this.gridEngine.isMoving(charId)) this.stand(charId, direction);
+
+    const finished = this.gridEngine.positionChangeFinished().subscribe(({ charId }) => {
+      if (charId === hero && this.dashing) this.finishDodge();
     });
 
     this.keys = this.input.keyboard!.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,E,F1,F2,F3,F4,T,SPACE,SHIFT', true) as typeof this.keys;
@@ -371,17 +367,18 @@ export class GameScene extends Phaser.Scene {
       this.pendingAttack = undefined;
       this.pendingDodge = 0;
     };
-    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.updateHeroVisuals, this);
+    this.events.on(Phaser.Scenes.Events.PRE_UPDATE, this.continueHeroStep, this);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.updateMovementVisuals, this);
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('blur', hide);
     this.events.on(Phaser.Scenes.Events.PAUSE, hide);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateHeroVisuals, this);
-      started.unsubscribe();
-      stopped.unsubscribe();
-      turned.unsubscribe();
+      this.events.off(Phaser.Scenes.Events.PRE_UPDATE, this.continueHeroStep, this);
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateMovementVisuals, this);
+      step.unsubscribe();
+      finished.unsubscribe();
       window.removeEventListener('pagehide', save);
       window.removeEventListener('beforeunload', save);
       document.removeEventListener('visibilitychange', visibility);
@@ -493,9 +490,12 @@ export class GameScene extends Phaser.Scene {
       this.gridEngine.setPosition(hero, landing);
     }
     this.flying = !this.flying;
-    if (!this.flying) this.atmosphere.footstep(this, this.position);
+    if (!this.flying && this.progress.mapa === 'cidade') this.atmosphere.footstep(this, this.position);
+    this.walkingOnDirt = false;
+    this.walks.get(hero)?.reset();
     this.selectTarget();
     this.gridEngine.stopMovement(hero);
+    if (this.dashing) this.finishDodge();
     this.player.setTint(this.flying ? 0xc3f6ff : 0xffffff);
     this.gridEngine.setOffsetY(hero, this.flying ? -17 : 1);
     return this.flying;
@@ -532,46 +532,52 @@ export class GameScene extends Phaser.Scene {
     return key && this.keys[key].isDown ? movementKeys[key as keyof typeof movementKeys] : undefined;
   }
 
-  private updateHeroVisuals(): void {
-    for (const sprite of this.sprites.values()) {
-      const depth = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
-      if (sprite.depth !== depth) sprite.setDepth(depth);
-    }
-    this.updateHeroFrame();
-    this.heroEquipment.update(this.player, this.progress.equipamento, this.gridEngine.getFacingDirection(hero), this.heroAttack);
+  private continueHeroStep(): void {
+    if (!this.playing || this.transitioning || this.flying || this.stepEndsAtPortal ||
+        !this.gridEngine.isMoving(hero) || this.uiBlocksMovement()) return;
+    const now = this.playTime;
+    const attack = this.pendingAttack;
+    if (this.pendingDodge > now ||
+        (attack && attack.expires >= now && now >= this.nextAttack)) return;
+    const direction = this.movementDirection();
+    // O Grid Engine usa este impulso na divisa e aplica o delta restante ao próximo tile.
+    if (direction) this.gridEngine.move(hero, direction);
   }
 
-  private updateHeroFrame(): void {
-    const sprite = this.player;
-    const travelled = Math.abs(sprite.x - this.lastPlayerX) + Math.abs(sprite.y - this.lastPlayerY);
-    this.lastPlayerX = sprite.x;
-    this.lastPlayerY = sprite.y;
-    const moving = this.gridEngine.isMoving(hero);
-    if (moving && travelled <= tileSize) this.gait = (this.gait + travelled) % (tileSize * 2);
-    const attack = this.heroAttack;
-    if (attack) {
-      const frame = attackBodyFrame(attack.art, attack.direction, attack.phase);
-      if (sprite.texture.key !== 'cavaleiro-ataques') sprite.setTexture('cavaleiro-ataques', frame).setOrigin(0, 0);
-      else if (Number(sprite.frame.name) !== frame) sprite.setFrame(frame);
-      return;
+  private updateMovementVisuals(time: number, delta: number): void {
+    for (const [id, sprite] of this.sprites) {
+      const depth = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
+      if (sprite.depth !== depth) sprite.setDepth(depth);
+      const direction = this.gridEngine.getFacingDirection(id);
+      const isHero = id === hero;
+      const walk = this.walks.get(id);
+      if (isHero && this.flying) walk?.reset();
+      const moving = this.gridEngine.isMoving(id);
+      const contact = walk?.update(delta, moving, direction,
+        isHero ? localHeroSkin : sprite.texture.key, this.performing.has(id) || (isHero && Boolean(this.heroAttack)));
+      if (isHero) this.applyHeroAttackBody();
+      if (!isHero || !this.playing || this.transitioning || this.flying) continue;
+      const ground = this.progress.mapa === 'cidade';
+      if (ground && this.walkingOnDirt !== moving) {
+        this.walkingOnDirt = moving;
+        this.atmosphere.footstep(this, this.position);
+      }
+      if (contact && this.playTime >= this.evadeUntil) {
+        this.playCombat(ground ? 'passo-terra' : 'passo-pedra', contact < 0 ? -65 : 35, contact * movimento.footstepPan);
+      }
     }
-    if (this.performing.has(hero) && !moving) return;
+    const now = performance.now();
+    for (const guest of this.guests.values()) guest.update(now, delta);
+    this.heroEquipment.update(this.player, this.progress.equipamento, this.gridEngine.getFacingDirection(hero), this.heroAttack);
+    this.atmosphere.draw(time, this.cameras.main.worldView, this.sprites, this.graphics.quality);
+  }
 
-    const direction = this.gridEngine.getFacingDirection(hero);
-    const idle = idleFrame(direction);
-    if (moving) {
-      const step = Math.floor(this.gait * 6 / (tileSize * 2));
-      const frame = idle + step;
-      if (sprite.anims.isPlaying) sprite.stop();
-      const skin = localHeroSkin;
-      if (sprite.texture.key !== skin) sprite.setTexture(skin, frame).setOrigin(0, 0);
-      else if (Number(sprite.frame.name) !== frame) sprite.setFrame(frame);
-    } else if (!this.movementDirection() || this.flying) {
-      this.gait = 0;
-      this.stand(hero, direction);
-    } else if (!travelled) {
-      this.stand(hero, direction);
-    }
+  private applyHeroAttackBody(): void {
+    const attack = this.heroAttack;
+    if (!attack) return;
+    const frame = attackBodyFrame(attack.art, attack.direction, attack.phase);
+    if (this.player.texture.key !== 'cavaleiro-ataques') this.player.setTexture('cavaleiro-ataques', frame).setOrigin(0);
+    else if (Number(this.player.frame.name) !== frame) this.player.setFrame(frame);
   }
 
   private dodge(direction: Direction): boolean {
@@ -579,15 +585,21 @@ export class GameScene extends Phaser.Scene {
     const target = this.stepInDirection(direction);
     if (!target || !this.isWalkable(target) || this.gridEngine.isBlocked(target)) return false;
     this.nextDodge = this.playTime + 650;
-    this.evadeUntil = this.playTime + 145;
-    this.gridEngine.setSpeed(hero, 10);
+    this.evadeUntil = this.playTime + movimento.dodgeInvulnerability;
+    this.dashing = true;
+    this.gridEngine.setSpeed(hero, movimento.dodgeSpeed);
     this.gridEngine.move(hero, direction);
     this.playCombat('esquiva');
     const trace = this.add.sprite(this.player.x, this.player.y, this.player.texture.key, this.player.frame.name)
       .setOrigin(0).setDepth(this.player.depth - 1).setTint(0xbedfff).setAlpha(0.55);
     this.tweens.add({ targets: trace, alpha: 0, duration: 180, onComplete: () => trace.destroy() });
-    this.time.delayedCall(145, () => this.gridEngine.setSpeed(hero, walkSpeed));
     return true;
+  }
+
+  private finishDodge(): void {
+    // Só o primeiro tile usa a velocidade de esquiva, inclusive se o movimento continuar.
+    this.dashing = false;
+    this.gridEngine.setSpeed(hero, walkSpeed);
   }
 
   private stepInDirection(direction: Direction): Tile | undefined {
@@ -680,8 +692,8 @@ export class GameScene extends Phaser.Scene {
     } else if (this.playing) this.startMusic();
   }
 
-  private playCombat(cue: CombatCue, detune = 0): void {
-    if (this.playing && !this.transitioning && !this.muted) this.combatAudio.play(cue, detune);
+  private playCombat(cue: CombatCue, detune = 0, pan = 0): void {
+    if (this.playing && !this.transitioning && !this.muted) this.combatAudio.play(cue, detune, pan);
   }
 
   private playSound(key: string): void {
@@ -735,16 +747,6 @@ export class GameScene extends Phaser.Scene {
     if (this.anims.exists(key)) sprite.play(key, true);
   }
 
-  private stand(id: string, direction: Direction): void {
-    const sprite = this.sprites.get(id);
-    if (!sprite || sprite.texture.key === 'dragao' || sprite.texture.key.startsWith('velak-') && id !== hero) return;
-    const skin = id === hero ? localHeroSkin : sprite.texture.key;
-    const frame = idleFrame(direction, skin);
-    if (sprite.anims.isPlaying) sprite.stop();
-    if (sprite.texture.key !== skin) sprite.setTexture(skin, frame).setOrigin(0, 0);
-    else if (Number(sprite.frame.name) !== frame) sprite.setFrame(frame);
-  }
-
   private pose(id: string, key: string, duration: number): void {
     const until = this.playTime + duration;
     const sprite = this.sprites.get(id);
@@ -759,10 +761,6 @@ export class GameScene extends Phaser.Scene {
       if (this.performing.get(id) !== until) return;
       this.performing.delete(id);
       if (key === 'hurt') sprite?.clearTint();
-      const direction = this.gridEngine.getFacingDirection(id);
-      if (id === hero) return;
-      if (this.gridEngine.isMoving(id)) this.animate(id, `walk-${direction}`);
-      else this.stand(id, direction);
     });
   }
 
@@ -1056,6 +1054,7 @@ export class GameScene extends Phaser.Scene {
     const tile = this.gridEngine.getPosition(monster.id);
     this.gridEngine.removeCharacter(monster.id);
     this.sprites.delete(monster.id);
+    this.walks.delete(monster.id);
     this.performing.delete(monster.id);
     this.monsters.delete(monster.id);
     monster.sprite.clearTint().disableInteractive();
@@ -1307,29 +1306,22 @@ export class GameScene extends Phaser.Scene {
 
   private showGuests(players: OnlinePlayer[]): void {
     const present = new Set<string>();
+    const now = performance.now();
     for (const player of players) {
       present.add(player.id);
       const x = player.x * tileSize + 16;
       const y = player.y * tileSize + 1;
       const existing = this.guests.get(player.id);
-      if (existing && (existing.x !== x || existing.y !== y)) {
-        this.tweens.killTweensOf(existing);
-        existing.play(`cavaleiro-walk-${player.direcao}`, true);
-        this.tweens.add({
-          targets: existing, x, y, duration: 145,
-          onComplete: () => existing.stop().setFrame(idleFrame(player.direcao))
-        });
-      } else if (existing) {
-        existing.stop().setFrame(idleFrame(player.direcao));
-      } else {
-        this.guests.set(player.id, this.add.sprite(x, y, 'cavaleiro', idleFrame(player.direcao))
-          .setTint(0x9ed9e5).setAlpha(0.83).setDepth(1400));
+      if (existing) existing.receive(x, y, player.direcao, now);
+      else {
+        const sprite = this.add.sprite(x, y, 'cavaleiro', idleFrame(player.direcao))
+          .setTint(0x9ed9e5).setAlpha(0.83).setDepth(1400);
+        this.guests.set(player.id, new GuestMotion(sprite, x, y, player.direcao, now));
       }
     }
-    for (const [id, sprite] of this.guests) {
+    for (const [id, guest] of this.guests) {
       if (present.has(id)) continue;
-      this.tweens.killTweensOf(sprite);
-      sprite.destroy();
+      guest.sprite.destroy();
       this.guests.delete(id);
     }
   }
@@ -1466,15 +1458,14 @@ export class GameScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     this.tileAnimation.update(delta);
-    this.atmosphere.draw(time, this.cameras.main.worldView, this.sprites, this.graphics.quality);
     if (!this.playing || this.transitioning) return;
     this.playTime += delta;
     this.updateHeroAttack();
     const now = this.playTime;
     const position = this.gridEngine.getPosition(hero);
     this.online?.send(position, this.gridEngine.getFacingDirection(hero));
-    const portal = !this.flying && this.portals.find(entry => distance(position, entry.tile) === 0);
-    if (portal && !this.gridEngine.isMoving(hero)) {
+    const portal = !this.flying && !this.gridEngine.isMoving(hero) && this.portals.find(entry => distance(position, entry.tile) === 0);
+    if (portal) {
       if (portal.destination !== 'sonho' || this.progress.dragaoDerrotado || this.devMode) {
         this.travel(portal.destination, portal.arrival ?? null);
         return;

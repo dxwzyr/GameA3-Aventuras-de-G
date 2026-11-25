@@ -95,15 +95,19 @@ try {
       for (const [d,direction] of direcoes.entries()) {
         world.heroAttack = undefined;
         world.gridEngine.turnTowards('player', direction);
-        world.stand('player', direction);
+        const stand = () => {
+          if (depois) player.setTexture('cavaleiro-sem-arma', d * 6).setOrigin(0);
+          else world.stand('player', direction);
+        };
+        stand();
         const draw = (j, pose) => {
           equipment.update(player, progress.equipamento, direction, world.heroAttack);
           if (depois) {
             const weapon = equipment.weapon;
             if (weapon.visible) {
               assert(weapon.scaleX === 1 && weapon.scaleY === 1 && weapon.rotation === 0, `Escala ou rotação em ${id}`);
-              assert(weapon.x === Math.round(player.x - player.displayOriginX) &&
-                weapon.y === Math.round(player.y - player.displayOriginY), `Camada fora da grade em ${id}`);
+              assert(weapon.x === (Math.floor(player.x) - player.displayOriginX) &&
+                weapon.y === (Math.floor(player.y) - player.displayOriginY), `Camada fora da grade em ${id}`);
               assert((weapon.depth < player.depth) === pose.atras, `Profundidade em ${id}`);
             }
             const shields = world.children.list.filter(obj => obj.texture?.key === 'mao-escudo' && obj.visible);
@@ -127,7 +131,7 @@ try {
           for (let fase = 0; fase < 4; fase++) {
             world.playTime = at + ficha.armas[id].tempos[fase] + 1;
             world.updateHeroAttack();
-            world.updateHeroFrame();
+            world.applyHeroAttackBody();
             assert(player.texture.key === 'cavaleiro-ataques' &&
               Number(player.frame.name) === ids.indexOf(id)*16+d*4+fase, `Corpo de ataque em ${id}`);
             draw(fase + 3, ficha.armas[id].poses[d][6 + fase]);
@@ -143,7 +147,7 @@ try {
           player.stop();
         }
         world.playTime = at;
-        world.stand('player', direction);
+        stand();
         world.devItem('escudo',true);
         draw(7, depois && ficha.armas[id].poses[d][0]);
         delete progress.equipamento.escudo;

@@ -4,7 +4,7 @@ import { enemies } from '../config/world';
 
 export const directions = [Direction.DOWN, Direction.LEFT, Direction.RIGHT, Direction.UP];
 const row = (direction: Direction) => Math.max(0, directions.indexOf(direction));
-const framesPerDirection = (skin: string) => skin.startsWith('cavaleiro') ? 6 : 4;
+export const framesPerDirection = (skin: string) => skin.startsWith('cavaleiro') ? 6 : 4;
 
 export function idleFrame(direction: Direction, skin = 'cavaleiro'): number {
   return skin === 'dragao' || skin.startsWith('velak-') ? 0 : framesPerDirection(skin) * row(direction);

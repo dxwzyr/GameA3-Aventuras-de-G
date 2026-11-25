@@ -17,15 +17,15 @@ export class HeroEquipment {
   hand(player: Phaser.GameObjects.Sprite, id: WeaponArtId, direction: Direction, frame: number) {
     const pose = weaponPose(id, direction, frame);
     return {
-      x: Math.round(player.x - player.displayOriginX) + pose.x,
-      y: Math.round(player.y - player.displayOriginY) + pose.y
+      x: Math.floor(player.x) - player.displayOriginX + pose.x,
+      y: Math.floor(player.y) - player.displayOriginY + pose.y
     };
   }
 
   update(player: Phaser.GameObjects.Sprite, equipment: Progress['equipamento'], direction: Direction,
     attack?: { weapon?: WeaponArtId; direction: Direction; phase: number }): void {
-    const x = Math.round(player.x - player.displayOriginX);
-    const y = Math.round(player.y - player.displayOriginY);
+    const x = Math.floor(player.x) - player.displayOriginX;
+    const y = Math.floor(player.y) - player.displayOriginY;
     const facing = attack?.direction ?? direction;
     const back = facing === Direction.UP;
     const left = facing === Direction.LEFT;

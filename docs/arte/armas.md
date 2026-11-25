@@ -50,9 +50,11 @@ Para gerar a arte, rode `npm run arte:desenhar-armas`, `npm run arte:paleta`, `n
 
 | Região | FPS antes | FPS depois |
 | --- | ---: | ---: |
-| Vila | 44,7 | 47,8 |
-| Cripta | 47,3 | 48,6 |
-| Pico | 48,7 | 49,6 |
-| Covil | 48,8 | 49,1 |
+| Vila | 44,7 | 42,6 |
+| Cripta | 47,3 | 45,3 |
+| Pico | 48,7 | 46,8 |
+| Covil | 48,8 | 47,3 |
 
 O teste no computador Windows do jogador permanece pendente.
+
+O resultado final incorpora a caminhada fluida da main. A camada lê o quadro que o WalkAnimator acabou de aplicar ao corpo. Durante o ataque, a fase visual avança junto com a distância percorrida para que a caminhada volte à posição certa. `arte:movimento` passou com as quatro setas e nas simulações de 30, 60, 120 e 144 FPS.
