@@ -3,11 +3,13 @@ import GridEngine from 'grid-engine';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
+import { GameEventBus } from './systems/GameEventBus';
 import './style.css';
 
 const width = 480;
 const height = 270;
 const parent = document.getElementById('game')!;
+const eventBus = new GameEventBus();
 
 function escalaInteira(): number {
   return Math.max(1, Math.floor(Math.min(window.innerWidth / width, window.innerHeight / height)));
@@ -27,6 +29,7 @@ const game = new Phaser.Game({
   plugins: { scene: [{ key: 'gridEngine', plugin: GridEngine, mapping: 'gridEngine' }] },
   scene: [BootScene, GameScene, UIScene]
 });
+game.registry.set('gameEventBus', eventBus);
 
 const ajustar = () => game.scale.setZoom(escalaInteira());
 window.addEventListener('resize', ajustar);

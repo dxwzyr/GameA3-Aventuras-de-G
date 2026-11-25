@@ -24,6 +24,7 @@ import { visual } from '../config/visual';
 import { movimento, tileSize } from '../config/movimento';
 import { WalkAnimator } from '../systems/WalkAnimator';
 import { GuestMotion } from '../systems/GuestMotion';
+import type { GameEventBus } from '../systems/GameEventBus';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -1254,7 +1255,9 @@ export class GameScene extends Phaser.Scene {
   private interact(preferred?: Shop): void {
     if (!this.playing || this.transitioning) return;
     const shop = preferred ?? [...this.merchants.keys()].find(option => this.canTrade(option));
-    if (shop && this.canTrade(shop)) this.scene.get('UI').events.emit('trade', shop);
+    if (shop && this.canTrade(shop)) {
+      (this.game.registry.get('gameEventBus') as GameEventBus).emit('trade:request', { shop });
+    }
     else this.say('Fique ao lado de Alda ou de Bram para negociar.');
   }
 
