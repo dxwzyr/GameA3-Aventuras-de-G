@@ -9,3 +9,8 @@
 - Finalize toda tarefa com `npm run build` passando sem erros.
 - A cada atualização, faça um commit descritivo das alterações da tarefa, envie-o ao GitHub e confirme que o remoto recebeu o commit. Preserve alterações alheias à tarefa. Se o push falhar, informe o commit local e o motivo do bloqueio.
 - Escreva os comentários do código e os textos do jogo em português.
+
+## Responsabilidades
+
+- O Codex é responsável pelo desenvolvimento do jogo, incluindo implementação, correções, testes e publicação das atualizações no GitHub.
+- O Claude é responsável apenas por instalar no PC do usuário a versão publicada pelo Codex no GitHub. Qualquer problema que exija alterar o código deve ser encaminhado ao Codex.
