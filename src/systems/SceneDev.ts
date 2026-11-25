@@ -1,0 +1,156 @@
+import type { MapId } from '../config/world';
+import { getItem, type Item } from '../config/items';
+import { ammoIds, ammoLimit, ammunition, isAmmo, type AmmoId } from '../config/ranged';
+import { maxMana, maxVida, type Progress, type Tile } from '../systems/progress';
+
+const hero = 'player';
+const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+export interface SceneDevHost {
+  devMode: boolean;
+  transitioning: boolean;
+  playing: boolean;
+  progress: Progress;
+  travel(destination: MapId, entrance: Tile | null): void;
+  getItem(id: string): Item | undefined;
+  ammoIds: string[];
+  ammunition: Record<string, { family: string }>;
+  isAmmo(id: string): boolean;
+  ammoLimit: number;
+  getRangedWeapon(): { family: string } | undefined;
+  getSelectedAmmo(): AmmoId | null;
+  playSound(key: string): void;
+  getDevMode(): boolean;
+  getPlaying(): boolean;
+  getTransitioning(): boolean;
+  getFlying(): boolean;
+  setFlying(value: boolean): void;
+  getPosition(): Tile;
+  getBoard(): { width: number; height: number };
+  isLandingTile(tile: Tile): boolean;
+  setWalkingOnDirt(value: boolean): void;
+  gridEngine: {
+    setPosition(id: string, tile: Tile): void;
+    stopMovement(id: string): void;
+    setOffsetY(id: string, offset: number): void;
+    getPosition(id: string): Tile;
+  };
+  atmosphere: { footstep(scene: import('phaser').Scene, tile: Tile): void };
+  walks: Map<string, { reset(): void }>;
+  selectTarget(): void;
+  heroMovement: { finishDodge(): void };
+  player: { setTint(color: number): void };
+  scene: import('phaser').Scene;
+  maxVida(nivel: number): number;
+  maxMana: number;
+}
+
+/** Comandos de desenvolvedor (viagem, itens, munição, voo, cura). */
+export class SceneDev {
+  constructor(private readonly host: SceneDevHost) {}
+
+  devTravel(destination: MapId): void {
+    const { host } = this;
+    if (!host.getDevMode() || host.getTransitioning()) return;
+    if (destination === 'cume') {
+      host.progress.dragaoDerrotado = false;
+      host.progress.brasaPendente = false;
+    }
+    if (destination === 'sonho') {
+      host.progress.velakDerrotado = false;
+      host.progress.sonhoPendente = false;
+    }
+    if (host.getDevMode()) {
+      host.progress.vida = host.maxVida(host.progress.nivel);
+      host.progress.mana = host.maxMana;
+    }
+    const entrance = destination === 'sonho' ? { x: 21, y: 15 } : destination === 'cume' ? { x: 22, y: 15 } : null;
+    host.travel(destination, entrance);
+  }
+
+  devItem(id: string, equipNow: boolean): string {
+    const { host } = this;
+    if (!host.getPlaying() || !host.getDevMode() || host.getTransitioning()) return '';
+    const item = host.getItem(id);
+    if (!item) return '';
+    const bag = host.progress.mochila;
+    if (equipNow) {
+      const previous = host.progress.equipamento[item.tipo];
+      if (previous !== id) {
+        const owned = bag.indexOf(id);
+        const slot = owned >= 0 ? owned : bag.indexOf(null);
+        if (slot >= 0) bag[slot] = previous ?? null;
+        host.progress.equipamento[item.tipo] = id;
+      }
+      if (item.disparo) {
+        const compatible = host.ammoIds.filter(ammo => host.ammunition[ammo as AmmoId].family === item.disparo?.family);
+        for (const ammo of compatible) host.progress.municao[ammo as AmmoId] = Math.max(host.progress.municao[ammo as AmmoId] ?? 0, 30);
+        host.progress.municaoAtiva = host.getSelectedAmmo();
+      }
+      host.playSound('item');
+      return item.disparo ? 'Equipado. Munições compatíveis carregadas.' : 'Equipado.';
+    }
+    const slot = bag.indexOf(null);
+    if (slot < 0) return 'A mochila está cheia.';
+    bag[slot] = id;
+    host.playSound('item');
+    return 'Adicionado à mochila.';
+  }
+
+  devAmmo(id: string): string {
+    const { host } = this;
+    if (!host.getPlaying() || !host.getDevMode() || host.getTransitioning() || !host.isAmmo(id)) return '';
+    const current = host.progress.municao[id as AmmoId] ?? 0;
+    const added = Math.min(30, host.ammoLimit - current);
+    host.progress.municao[id as AmmoId] = current + added;
+    if (host.getRangedWeapon()?.family === host.ammunition[id as AmmoId].family) {
+      host.progress.municaoAtiva = id as AmmoId;
+    }
+    if (added === 0) return 'A munição já está no limite.';
+    host.playSound('item');
+    return `+${added} munições no estoque de teste.`;
+  }
+
+  restoreHero(): void {
+    const { host } = this;
+    if (!host.getDevMode()) return;
+    host.progress.vida = host.maxVida(host.progress.nivel);
+    host.progress.mana = host.maxMana;
+  }
+
+  toggleFlight(): boolean {
+    const { host } = this;
+    if (!host.getDevMode() || host.getTransitioning()) return false;
+    if (host.getFlying() && !host.isLandingTile(host.getPosition())) {
+      const landing = this.findLandingTile(host.getPosition());
+      if (!landing) return true;
+      host.gridEngine.setPosition(hero, landing);
+    }
+    host.setFlying(!host.getFlying());
+    if (!host.getFlying() && host.progress.mapa === 'cidade') host.atmosphere.footstep(host.scene, host.getPosition());
+    host.setWalkingOnDirt(false);
+    host.walks.get(hero)?.reset();
+    host.selectTarget();
+    host.gridEngine.stopMovement(hero);
+    host.heroMovement.finishDodge();
+    host.player.setTint(host.getFlying() ? 0xc3f6ff : 0xffffff);
+    host.gridEngine.setOffsetY(hero, host.getFlying() ? -17 : 1);
+    return host.getFlying();
+  }
+
+  private findLandingTile(position: Tile): Tile | undefined {
+    const { host } = this;
+    let nearest: Tile | undefined;
+    let bestDistance = Infinity;
+    for (let y = 0; y < host.getBoard().height; y++) {
+      for (let x = 0; x < host.getBoard().width; x++) {
+        const tile: Tile = { x, y };
+        const gap = distance(position, tile);
+        if (gap >= bestDistance || !host.isLandingTile(tile)) continue;
+        nearest = tile;
+        bestDistance = gap;
+      }
+    }
+    return nearest;
+  }
+}

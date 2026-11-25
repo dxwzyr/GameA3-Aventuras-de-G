@@ -30,6 +30,7 @@ import { GuestMotion } from '../systems/GuestMotion';
 import { getGameEventBus } from '../systems/GameEventBus';
 import { WorldSceneSetup } from '../systems/WorldSceneSetup';
 import { SceneAudio } from '../systems/SceneAudio';
+import { SceneDev } from '../systems/SceneDev';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -94,6 +95,7 @@ export class GameScene extends Phaser.Scene {
   private enemyCombat!: EnemyCombat;
   private music?: Phaser.Sound.BaseSound;
   private sceneAudio!: SceneAudio;
+  private sceneDev!: SceneDev;
   private tileAnimation!: TileAnimation;
   readonly graphics = readGraphics();
   private lastBossPhase = 0;
@@ -194,6 +196,51 @@ export class GameScene extends Phaser.Scene {
     this.velak = world.velak;
     this.velakFight = world.velakFight;
     this.velakMusic = world.velakMusic;
+
+    this.sceneDev = new SceneDev({
+      devMode: this.devMode,
+      transitioning: this.transitioning,
+      playing: this.playing,
+      progress: this.progress,
+      travel: (destination, entrance) => this.travel(destination, entrance),
+      getItem: id => getItem(id),
+      ammoIds,
+      ammunition,
+      isAmmo,
+      ammoLimit,
+      getRangedWeapon: () => this.rangedWeapon,
+      getSelectedAmmo: () => this.selectedAmmo,
+      playSound: key => this.sceneAudio.playSound(key),
+      getDevMode: () => this.devMode,
+      getPlaying: () => this.playing,
+      getTransitioning: () => this.transitioning,
+      getFlying: () => this.flying,
+      setFlying: value => { this.flying = value; },
+      getPosition: () => this.position,
+      getBoard: () => ({ width: this.board.width, height: this.board.height }),
+      isLandingTile: tile => this.isLandingTile(tile),
+      setWalkingOnDirt: value => { this.walkingOnDirt = value; },
+      gridEngine: {
+        setPosition: (id, tile) => this.gridEngine.setPosition(id, tile),
+        stopMovement: id => this.gridEngine.stopMovement(id),
+        setOffsetY: (id, offset) => this.gridEngine.setOffsetY(id, offset),
+        getPosition: id => this.gridEngine.getPosition(id)
+      },
+      atmosphere: {
+        footstep: (scene, tile) => this.atmosphere.footstep(scene, tile)
+      },
+      walks: this.walks,
+      selectTarget: () => this.selectTarget(),
+      heroMovement: {
+        finishDodge: () => this.heroMovement.finishDodge()
+      },
+      player: {
+        setTint: color => this.player.setTint(color)
+      },
+      scene: this,
+      maxVida: nivel => maxVida(nivel),
+      maxMana
+    });
 
     for (const [id, sprite] of this.sprites) this.walks.set(id, new WalkAnimator(sprite));
     this.inventoryActions = new InventoryActions({
@@ -366,99 +413,23 @@ export class GameScene extends Phaser.Scene {
   }
 
   devTravel(destination: MapId): void {
-    if (!this.devMode || this.transitioning) return;
-    if (destination === 'cume') {
-      this.progress.dragaoDerrotado = false;
-      this.progress.brasaPendente = false;
-    }
-    if (destination === 'sonho') {
-      this.progress.velakDerrotado = false;
-      this.progress.sonhoPendente = false;
-    }
-    this.restoreHero();
-    const entrance = destination === 'sonho' ? { x: 21, y: 15 } : destination === 'cume' ? { x: 22, y: 15 } : null;
-    this.travel(destination, entrance);
+    this.sceneDev.devTravel(destination);
   }
 
   devItem(id: string, equipNow: boolean): string {
-    if (!this.playing || !this.devMode || this.transitioning) return '';
-    const item = getItem(id);
-    if (!item) return '';
-    const bag = this.progress.mochila;
-    if (equipNow) {
-      const previous = this.progress.equipamento[item.tipo];
-      if (previous !== id) {
-        const owned = bag.indexOf(id);
-        const slot = owned >= 0 ? owned : bag.indexOf(null);
-        if (slot >= 0) bag[slot] = previous ?? null;
-        this.progress.equipamento[item.tipo] = id;
-      }
-      if (item.disparo) {
-        const compatible = ammoIds.filter(ammo => ammunition[ammo].family === item.disparo?.family);
-        for (const ammo of compatible) this.progress.municao[ammo] = Math.max(this.progress.municao[ammo] ?? 0, 30);
-        this.progress.municaoAtiva = this.selectedAmmo;
-      }
-      this.sceneAudio.playSound('item');
-      return item.disparo ? 'Equipado. Munições compatíveis carregadas.' : 'Equipado.';
-    }
-    const slot = bag.indexOf(null);
-    if (slot < 0) return 'A mochila está cheia.';
-    bag[slot] = id;
-    this.sceneAudio.playSound('item');
-    return 'Adicionado à mochila.';
+    return this.sceneDev.devItem(id, equipNow);
   }
 
   devAmmo(id: string): string {
-    if (!this.playing || !this.devMode || this.transitioning || !isAmmo(id)) return '';
-    const current = this.progress.municao[id] ?? 0;
-    const added = Math.min(30, ammoLimit - current);
-    this.progress.municao[id] = current + added;
-    if (this.rangedWeapon?.family === ammunition[id].family) {
-      this.progress.municaoAtiva = id;
-    }
-    if (added === 0) return 'A munição já está no limite.';
-    this.sceneAudio.playSound('item');
-    return `+${added} munições no estoque de teste.`;
+    return this.sceneDev.devAmmo(id);
   }
 
   restoreHero(): void {
-    if (!this.devMode) return;
-    this.progress.vida = maxVida(this.progress.nivel);
-    this.progress.mana = maxMana;
+    this.sceneDev.restoreHero();
   }
 
   toggleFlight(): boolean {
-    if (!this.devMode || this.transitioning) return false;
-    if (this.flying && !this.isLandingTile(this.position)) {
-      const landing = this.findLandingTile(this.position);
-      if (!landing) return true;
-      this.gridEngine.setPosition(hero, landing);
-    }
-    this.flying = !this.flying;
-    if (!this.flying && this.progress.mapa === 'cidade') this.atmosphere.footstep(this, this.position);
-    this.walkingOnDirt = false;
-    this.walks.get(hero)?.reset();
-    this.selectTarget();
-    this.gridEngine.stopMovement(hero);
-    this.heroMovement.finishDodge();
-    this.player.setTint(this.flying ? 0xc3f6ff : 0xffffff);
-    this.gridEngine.setOffsetY(hero, this.flying ? -17 : 1);
-    return this.flying;
-  }
-
-  private findLandingTile(position: Tile): Tile | undefined {
-    let nearest: Tile | undefined;
-    let bestDistance = Infinity;
-    for (let y = 0; y < this.board.height; y++) {
-      for (let x = 0; x < this.board.width; x++) {
-        const tile = { x, y };
-        const gap = distance(position, tile);
-        if (gap >= bestDistance || !this.isLandingTile(tile)) continue;
-        nearest = tile;
-        bestDistance = gap;
-      }
-    }
-    return nearest;
+    return this.sceneDev.toggleFlight();
   }
 
   private isWalkable(tile: Tile): boolean {
