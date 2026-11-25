@@ -11,7 +11,7 @@ const ivory = 0xf3e5c3;
 import { pixelFrame } from '../ui/PixelFrame';
 import { showItemIcon, tickItemIcons } from '../systems/SwordAura';
 import { qualities, saveGraphics } from '../systems/settings';
-import type { GameEventBus } from '../systems/GameEventBus';
+import { getGameEventBus } from '../systems/GameEventBus';
 
 const gold = 0xd9ad66;
 const muted = 0xa0ad97;
@@ -109,7 +109,7 @@ export class UIScene extends Phaser.Scene {
         if (this.mode === 'dev') this.devPanel();
       });
     }
-    const eventBus = this.game.registry.get('gameEventBus') as GameEventBus;
+    const eventBus = getGameEventBus(this.game);
     const onTradeRequest = ({ shop }: { shop: Shop }) => this.openTrade(shop);
     eventBus.on('trade:request', onTradeRequest, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => eventBus.off('trade:request', onTradeRequest, this));

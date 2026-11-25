@@ -23,3 +23,11 @@ export class GameEventBus {
     return this.emitter.emit(event, payload);
   }
 }
+
+export function getGameEventBus(game: Phaser.Game): GameEventBus {
+  const eventBus = game.registry.get('gameEventBus');
+  if (!(eventBus instanceof GameEventBus)) {
+    throw new Error('GameEventBus não foi inicializado antes das cenas.');
+  }
+  return eventBus;
+}
