@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SceneAudio, type SceneAudioHost } from './SceneAudio';
+import type { CombatCue } from './CombatAudio';
 
 function makeHost(overrides: Partial<SceneAudioHost> = {}) {
   let muted = false;
   let playing = false;
   let transitioning = false;
-  let music: { destroy: () => void } | undefined;
+  let music: { destroy: () => void; play: () => void } | undefined;
   const calls: string[] = [];
   const host: SceneAudioHost = {
     get muted() { return muted; },
@@ -19,8 +20,8 @@ function makeHost(overrides: Partial<SceneAudioHost> = {}) {
       play: () => calls.push('combatAudio.play'),
       stop: () => calls.push('combatAudio.stop')
     } as any,
-    getMusic: () => music,
-    setMusic: (value: { destroy: () => void } | undefined) => { music = value; },
+    getMusic: () => music as any,
+    setMusic: (value: { destroy: () => void; play: () => void } | undefined) => { music = value; },
     sound: {
       play: () => calls.push('sound.play'),
       add: () => ({ destroy: () => calls.push('music.destroy'), play: () => {} }) as any
@@ -35,7 +36,7 @@ function makeHost(overrides: Partial<SceneAudioHost> = {}) {
     setMuted: (value: boolean) => { muted = value; },
     setPlaying: (value: boolean) => { playing = value; },
     setTransitioning: (value: boolean) => { transitioning = value; },
-    setMusic: (value: { destroy: () => void } | undefined) => { music = value; },
+    setMusic: (value: { destroy: () => void; play: () => void } | undefined) => { music = value; },
     getMusic: () => music
   };
 }
@@ -86,7 +87,7 @@ describe('SceneAudio', () => {
     const { audio, setPlaying, setTransitioning, calls } = makeHost();
     setPlaying(true);
     setTransitioning(true);
-    audio.playCombat('ataque');
+    audio.playCombat('impacto-fisico' as CombatCue);
     expect(calls).not.toContain('combatAudio.play');
   });
 

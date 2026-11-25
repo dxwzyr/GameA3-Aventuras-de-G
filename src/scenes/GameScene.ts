@@ -31,6 +31,8 @@ import { getGameEventBus } from '../systems/GameEventBus';
 import { WorldSceneSetup } from '../systems/WorldSceneSetup';
 import { SceneAudio } from '../systems/SceneAudio';
 import { SceneDev } from '../systems/SceneDev';
+import { SceneVisuals } from '../systems/SceneVisuals';
+import { SceneCombat } from '../systems/SceneCombat';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -96,6 +98,8 @@ export class GameScene extends Phaser.Scene {
   private music?: Phaser.Sound.BaseSound;
   private sceneAudio!: SceneAudio;
   private sceneDev!: SceneDev;
+  private sceneVisuals!: SceneVisuals;
+  private sceneCombat!: SceneCombat;
   private tileAnimation!: TileAnimation;
   readonly graphics = readGraphics();
   private lastBossPhase = 0;
@@ -242,6 +246,87 @@ export class GameScene extends Phaser.Scene {
       maxMana
     });
 
+    this.sceneVisuals = new SceneVisuals({
+      scene: this,
+      sprites: this.sprites,
+      gridEngine: {
+        getFacingDirection: id => this.gridEngine.getFacingDirection(id),
+        isMoving: id => this.gridEngine.isMoving(id),
+        getPosition: id => this.gridEngine.getPosition(id)
+      },
+      walks: this.walks,
+      performing: this.performing,
+      heroMovement: { invulnerableUntil: this.heroMovement.invulnerableUntil },
+      playerCombat: { attack: this.playerCombat.attack },
+      player: this.player,
+      progress: { mapa: this.progress.mapa, equipamento: this.progress.equipamento },
+      atmosphere: {
+        footstep: (scene, tile) => this.atmosphere.footstep(scene, tile),
+        draw: (time, worldView, sprites, quality) => this.atmosphere.draw(time, worldView, sprites, quality)
+      },
+      cameras: { main: { worldView: this.cameras.main.worldView } },
+      graphics: { quality: this.graphics.quality },
+      playTime: this.playTime,
+      flying: this.flying,
+      transitioning: this.transitioning,
+      playing: this.playing,
+      walkingOnDirt: this.walkingOnDirt,
+      setWalkingOnDirt: value => { this.walkingOnDirt = value; },
+      heroEquipment: {
+        update: (player, equipamento, direction, attack) =>
+          this.heroEquipment.update(player, equipamento, direction, attack)
+      },
+      sceneAudio: {
+        playCombat: (cue, detune, pan) => this.sceneAudio.playCombat(cue, detune, pan)
+      },
+      movimento: { footstepPan: movimento.footstepPan },
+      guests: this.guests
+    });
+
+    this.sceneCombat = new SceneCombat({
+      progress: this.progress,
+      gridEngine: {
+        getPosition: id => this.gridEngine.getPosition(id),
+        removeCharacter: id => this.gridEngine.removeCharacter(id)
+      },
+      sprites: this.sprites,
+      walks: this.walks,
+      performing: this.performing,
+      monsters: this.monsters,
+      target: this.target,
+      marker: { setVisible: visible => this.marker.setVisible(visible) },
+      velak: this.velak,
+      velakFight: this.velakFight,
+      dragon: this.dragon,
+      dragonFight: this.dragonFight,
+      varkhazMusic: this.varkhazMusic,
+      velakMusic: this.velakMusic,
+      sceneAudio: {
+        playCombat: (cue, detune, pan) => this.sceneAudio.playCombat(cue, detune, pan)
+      },
+      hurtPlayer: amount => this.hurtPlayer(amount),
+      isBoss: monster => this.isBoss(monster),
+      selectTarget: monster => this.selectTarget(monster),
+      startMusic: () => this.sceneAudio.startMusic(),
+      getMusic: () => this.music,
+      setMusic: music => { this.music = music; },
+      drop: (item, tile) => this.drop(item, tile),
+      say: text => this.say(text),
+      pose: (id, key, duration) => this.pose(id, key, duration),
+      float: (sprite, text, color) => this.float(sprite, text, color),
+      hitSparks: (sprite, color) => this.hitSparks(sprite, color),
+      playTime: this.playTime,
+      requiredXp: nivel => requiredXp(nivel),
+      maxVida: nivel => maxVida(nivel),
+      tweens: this.tweens,
+      time: { delayedCall: (delay, callback) => this.time.delayedCall(delay, callback) },
+      save: () => this.save(),
+      items,
+      visual,
+      swordLoot,
+      stock: (shopId: string) => stock(shopId as Shop)
+    });
+
     for (const [id, sprite] of this.sprites) this.walks.set(id, new WalkAnimator(sprite));
     this.inventoryActions = new InventoryActions({
       progress: this.progress,
@@ -285,7 +370,7 @@ export class GameScene extends Phaser.Scene {
       playCombat: (cue) => this.sceneAudio.playCombat(cue),
       say: message => this.say(message),
       save: () => this.save(),
-      damageMonster: (monster, amount, cue) => this.damageMonster(monster, amount, cue),
+      damageMonster: (monster, amount, cue) => this.sceneCombat.damageMonster(monster, amount, cue),
       hitSparks: (sprite, color) => this.hitSparks(sprite, color)
     });
     this.enemyCombat = new EnemyCombat({
@@ -362,14 +447,15 @@ export class GameScene extends Phaser.Scene {
     this.time.addEvent({ delay: 2200, loop: true, callback: this.recover, callbackScope: this });
     const save = () => this.save();
     const visibility = () => { if (document.hidden) this.save(); };
-    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.updateMovementVisuals, this);
+    const onPostUpdate = (time: number, delta: number) => this.sceneVisuals.updateMovementVisuals(time, delta);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, onPostUpdate);
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', visibility);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.enemyCombat.clear();
       this.clearDrops();
-      this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateMovementVisuals, this);
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, onPostUpdate);
       step.unsubscribe();
       finished.unsubscribe();
       window.removeEventListener('pagehide', save);
@@ -440,42 +526,6 @@ export class GameScene extends Phaser.Scene {
   private isLandingTile(tile: Tile): boolean {
     return this.isWalkable(tile) && this.gridEngine.getCharactersAt(tile).every(id => id === hero)
       && !this.portals.some(portal => distance(tile, portal.tile) === 0);
-  }
-
-  private updateMovementVisuals(time: number, delta: number): void {
-    for (const [id, sprite] of this.sprites) {
-      const depth = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
-      if (sprite.depth !== depth) sprite.setDepth(depth);
-      const direction = this.gridEngine.getFacingDirection(id);
-      const isHero = id === hero;
-      const walk = this.walks.get(id);
-      if (isHero && this.flying) walk?.reset();
-      const moving = this.gridEngine.isMoving(id);
-      const contact = walk?.update(delta, moving, direction,
-        isHero ? localHeroSkin : sprite.texture.key, this.performing.has(id) || (isHero && Boolean(this.playerCombat.attack)));
-      if (isHero) this.applyHeroAttackBody();
-      if (!isHero || !this.playing || this.transitioning || this.flying) continue;
-      const ground = this.progress.mapa === 'cidade';
-      if (ground && this.walkingOnDirt !== moving) {
-        this.walkingOnDirt = moving;
-        this.atmosphere.footstep(this, this.position);
-      }
-      if (contact && this.playTime >= this.heroMovement.invulnerableUntil) {
-        this.sceneAudio.playCombat(ground ? 'passo-terra' : 'passo-pedra', contact < 0 ? -65 : 35, contact * movimento.footstepPan);
-      }
-    }
-    const now = performance.now();
-    for (const guest of this.guests.values()) guest.update(now, delta);
-    this.heroEquipment.update(this.player, this.progress.equipamento, this.gridEngine.getFacingDirection(hero), this.playerCombat.attack);
-    this.atmosphere.draw(time, this.cameras.main.worldView, this.sprites, this.graphics.quality);
-  }
-
-  private applyHeroAttackBody(): void {
-    const attack = this.playerCombat.attack;
-    if (!attack) return;
-    const frame = attackBodyFrame(attack.art, attack.direction, attack.phase);
-    if (this.player.texture.key !== 'cavaleiro-ataques') this.player.setTexture('cavaleiro-ataques', frame).setOrigin(0);
-    else if (Number(this.player.frame.name) !== frame) this.player.setFrame(frame);
   }
 
   private stepInDirection(direction: Direction): Tile | undefined {
@@ -720,106 +770,6 @@ export class GameScene extends Phaser.Scene {
         onComplete: () => spark.destroy()
       });
     }
-  }
-
-  private damageMonster(monster: Monster, amount: number, cue: CombatCue = 'impacto-fisico'): void {
-    const finalFight = monster === this.velak ? this.velakFight : undefined;
-    amount = finalFight?.limitDamage(amount) ?? amount;
-    if (amount <= 0) return;
-    monster.vida -= amount;
-    this.sceneAudio.playCombat(cue);
-    this.float(monster.sprite, `-${amount}`, 0xffdc94);
-    this.hitSparks(monster.sprite, 0xffd88e);
-    if (amount >= 12) {
-      if (this.graphics.shake) this.cameras.main.shake(90, visual[this.progress.mapa].shake);
-      const animation = monster.sprite.anims.currentAnim;
-      if (monster.sprite.anims.isPlaying) {
-        monster.sprite.anims.pause();
-        this.time.delayedCall(48, () => {
-          if (monster.sprite.active && monster.sprite.anims.currentAnim === animation) monster.sprite.anims.resume();
-        });
-      }
-    }
-    this.say(`Você causou ${amount} de dano.`);
-    this.pose(monster.id, 'hurt', 210);
-    finalFight?.onDamage(this.playTime);
-    if (monster.vida > 0) return;
-    this.sceneAudio.playCombat(this.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
-
-    const tile = this.gridEngine.getPosition(monster.id);
-    this.gridEngine.removeCharacter(monster.id);
-    this.sprites.delete(monster.id);
-    this.walks.delete(monster.id);
-    this.performing.delete(monster.id);
-    this.monsters.delete(monster.id);
-    monster.sprite.clearTint().disableInteractive();
-    const dragon = monster === this.dragon;
-    if (dragon) {
-      this.dragonFight?.clear();
-      this.dragonFight = undefined;
-      this.dragon = undefined;
-      this.progress.dragaoDerrotado = true;
-      monster.sprite.play('dragao-fall');
-      this.varkhazMusic?.stop(0.7);
-      this.varkhazMusic = undefined;
-      this.time.delayedCall(700, () => this.sceneAudio.startMusic());
-    }
-    if (finalFight) {
-      finalFight.defeat();
-      this.velakMusic?.stop(0.7);
-      this.time.delayedCall(700, () => this.sceneAudio.startMusic());
-      this.velakFight = undefined;
-      this.velak = undefined;
-      this.progress.velakDerrotado = true;
-      this.progress.sonhoPendente = true;
-    }
-    this.hitSparks(monster.sprite, 0xcbbaa4);
-    this.tweens.add({ targets: monster.sprite, alpha: 0, delay: this.isBoss(monster) ? 630 : 0, duration: 350,
-      onComplete: () => monster.sprite.destroy() });
-    if (this.target === monster) this.selectTarget();
-    this.progress.xp += monster.stats.xp;
-    this.progress.ouro += monster.stats.gold;
-    this.say(`Você ganhou ${monster.stats.xp} de XP e ${monster.stats.gold} moedas.`);
-    while (this.progress.xp >= requiredXp(this.progress.nivel)) {
-      this.progress.xp -= requiredXp(this.progress.nivel);
-      this.progress.nivel++;
-      this.progress.vida = maxVida(this.progress.nivel);
-      this.say(`Você chegou ao nível ${this.progress.nivel}!`);
-    }
-    if (finalFight) {
-      this.drop(items['adaga-sonho'], tile);
-      this.say('Velak caiu! Recolha a Adaga do Sonho.');
-    } else if (dragon) {
-      const free = this.progress.mochila.indexOf(null);
-      this.progress.brasaPendente = free < 0;
-      if (free >= 0) {
-        this.progress.mochila[free] = 'brasa';
-        this.say('Lança de Varkhaz recebida.');
-      } else {
-        this.drop(items.brasa, tile);
-        this.say('Mochila cheia. A lança fica guardada no pico até ser recolhida.');
-      }
-      // A Espada do Fogo Dourado fica cravada ao lado do dragão até ser recolhida.
-      this.progress.fogoPendente = true;
-      this.drop(items['espada-fogo-dourado'], { x: tile.x + 1, y: tile.y });
-      this.say('Uma lâmina em chamas douradas surgiu ao lado de Varkhaz.');
-      this.say('Varkhaz caiu! O caminho para o Covil do Sonho está aberto.');
-    } else if (Math.random() < 0.06) {
-      this.drop(this.rareSword(), tile);
-    } else if (Math.random() < 0.65) {
-      this.drop(Phaser.Utils.Array.GetRandom(stock('mercador')), tile);
-    }
-    this.save();
-  }
-
-  /** Sorteia uma espada rara pelos pesos de swordLoot. */
-  private rareSword(): Item {
-    let roll = Math.random() * swordLoot.reduce((sum, [, weight]) => sum + weight, 0);
-    for (const [id, weight] of swordLoot) {
-      roll -= weight;
-      if (roll < 0) return items[id];
-    }
-    return items[swordLoot[0][0]];
   }
 
   private clearDrops(): void {

@@ -1,0 +1,180 @@
+import Phaser from 'phaser';
+import type { CombatCue } from './CombatAudio';
+import type { Monster } from '../entities/Monster';
+import type { Tile } from '../systems/progress';
+import { items, type Item } from '../config/items';
+
+export interface SceneCombatHost {
+  progress: import('../systems/progress').Progress & {
+    mochila: (string | null)[];
+    ouro: number;
+    xp: number;
+    nivel: number;
+    vida: number;
+    mana: number;
+    mapa: string;
+    dragaoDerrotado: boolean;
+    brasaPendente: boolean;
+    fogoPendente: boolean;
+    velakDerrotado: boolean;
+    sonhoPendente: boolean;
+    descobertos: string[];
+    posicao: Tile | null;
+    equipamento: Record<string, string>;
+    municao: Record<string, number>;
+    municaoAtiva: string | null;
+  };
+  gridEngine: {
+    getPosition(id: string): Tile;
+    removeCharacter(id: string): void;
+  };
+  sprites: Map<string, Phaser.GameObjects.Sprite>;
+  walks: Map<string, any>;
+  performing: Map<string, number>;
+  monsters: Map<string, Monster>;
+  target?: Monster;
+  marker: { setVisible(visible: boolean): void };
+  velak?: Monster;
+  velakFight?: {
+    active: boolean;
+    limitDamage(amount: number): number;
+    onDamage(now: number): void;
+    defeat(): void;
+  };
+  dragon?: Monster;
+  dragonFight?: { active: boolean; clear(): void };
+  varkhazMusic?: { stop(volume: number): void };
+  velakMusic?: { stop(volume: number): void };
+  sceneAudio: { playCombat(cue: CombatCue, detune?: number, pan?: number): void };
+  hurtPlayer(amount: number): void;
+  isBoss(monster: Monster): boolean;
+  selectTarget(monster?: Monster): void;
+  startMusic(): void;
+  getMusic(): Phaser.Sound.BaseSound | undefined;
+  setMusic(music: Phaser.Sound.BaseSound | undefined): void;
+  drop(item: Item, tile: Tile): void;
+  say(text: string): void;
+  pose(id: string, key: string, duration: number): void;
+  float(sprite: Phaser.GameObjects.Sprite, text: string, color: number): void;
+  hitSparks(sprite: Phaser.GameObjects.Sprite, color: number): void;
+  playTime: number;
+  requiredXp(nivel: number): number;
+  maxVida(nivel: number): number;
+  tweens: { add(config: any): any };
+  time: { delayedCall(delay: number, callback: () => void): any };
+  save(): void;
+  items: Record<string, Item>;
+  visual: Record<string, { shake: number }>;
+  swordLoot: [string, number][];
+  stock: (shopId: string) => Item[];
+}
+
+/** Resolução de dano, recompensas e derrota de monstros (incluindo chefões). */
+export class SceneCombat {
+  constructor(private readonly host: SceneCombatHost) {}
+
+  damageMonster(monster: Monster, amount: number, cue: CombatCue = 'impacto-fisico'): void {
+    const { host } = this;
+    const finalFight = monster === host.velak ? host.velakFight : undefined;
+    amount = finalFight?.limitDamage(amount) ?? amount;
+    if (amount <= 0) return;
+    monster.vida -= amount;
+    host.sceneAudio.playCombat(cue);
+    host.float(monster.sprite, `-${amount}`, 0xffdc94);
+    host.hitSparks(monster.sprite, 0xffd88e);
+    if (amount >= 12) {
+      if (host.visual[host.progress.mapa]?.shake) {
+        const { cameras } = host as unknown as { cameras: { main: { shake: (dur: number, str: number) => void } } };
+        cameras.main.shake(90, host.visual[host.progress.mapa].shake);
+      }
+      const animation = monster.sprite.anims.currentAnim;
+      if (monster.sprite.anims.isPlaying) {
+        monster.sprite.anims.pause();
+        host.time.delayedCall(48, () => {
+          if (monster.sprite.active && monster.sprite.anims.currentAnim === animation) monster.sprite.anims.resume();
+        });
+      }
+    }
+    host.say(`Você causou ${amount} de dano.`);
+    host.pose(monster.id, 'hurt', 210);
+    finalFight?.onDamage(host.playTime);
+    if (monster.vida > 0) return;
+    host.sceneAudio.playCombat(host.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
+
+    const tile = host.gridEngine.getPosition(monster.id);
+    host.gridEngine.removeCharacter(monster.id);
+    host.sprites.delete(monster.id);
+    host.walks.delete(monster.id);
+    host.performing.delete(monster.id);
+    host.monsters.delete(monster.id);
+    monster.sprite.clearTint().disableInteractive();
+    const dragon = monster === host.dragon;
+    if (dragon) {
+      host.dragonFight?.clear();
+      host.dragonFight = undefined as unknown as typeof host.dragonFight;
+      host.dragon = undefined as unknown as typeof host.dragon;
+      host.progress.dragaoDerrotado = true;
+      monster.sprite.play('dragao-fall');
+      host.varkhazMusic?.stop(0.7);
+      host.varkhazMusic = undefined as unknown as typeof host.varkhazMusic;
+      host.time.delayedCall(700, () => host.startMusic());
+    }
+    if (finalFight) {
+      finalFight.defeat();
+      host.velakMusic?.stop(0.7);
+      host.time.delayedCall(700, () => host.startMusic());
+      host.velakFight = undefined as unknown as typeof host.velakFight;
+      host.velak = undefined as unknown as typeof host.velak;
+      host.progress.velakDerrotado = true;
+      host.progress.sonhoPendente = true;
+    }
+    host.hitSparks(monster.sprite, 0xcbbaa4);
+    host.tweens.add({ targets: monster.sprite, alpha: 0, delay: host.isBoss(monster) ? 630 : 0, duration: 350,
+      onComplete: () => monster.sprite.destroy() });
+    if (host.target === monster) host.selectTarget();
+    host.progress.xp += monster.stats.xp;
+    host.progress.ouro += monster.stats.gold;
+    host.say(`Você ganhou ${monster.stats.xp} de XP e ${monster.stats.gold} moedas.`);
+    while (host.progress.xp >= host.requiredXp(host.progress.nivel)) {
+      host.progress.xp -= host.requiredXp(host.progress.nivel);
+      host.progress.nivel++;
+      host.progress.vida = host.maxVida(host.progress.nivel);
+      host.say(`Você chegou ao nível ${host.progress.nivel}!`);
+    }
+    if (finalFight) {
+      host.drop(host.items['adaga-sonho'], tile);
+      host.say('Velak caiu! Recolha a Adaga do Sonho.');
+    } else if (dragon) {
+      const free = host.progress.mochila.indexOf(null);
+      host.progress.brasaPendente = free < 0;
+      if (free >= 0) {
+        host.progress.mochila[free] = 'brasa';
+        host.say('Lança de Varkhaz recebida.');
+      } else {
+        host.drop(host.items.brasa, tile);
+        host.say('Mochila cheia. A lança fica guardada no pico até ser recolhida.');
+      }
+      host.progress.fogoPendente = true;
+      host.drop(host.items['espada-fogo-dourado'], { x: tile.x + 1, y: tile.y });
+      host.say('Uma lâmina em chamas douradas surgiu ao lado de Varkhaz.');
+      host.say('Varkhaz caiu! O caminho para o Covil do Sonho está aberto.');
+    } else if (Math.random() < 0.06) {
+      host.drop(this.rareSword(), tile);
+    } else if (Math.random() < 0.65) {
+      const loot = host.stock('mercador');
+      host.drop(loot[Math.floor(Math.random() * loot.length)], tile);
+    }
+    host.save();
+  }
+
+  /** Sorteia uma espada rara pelos pesos de swordLoot. */
+  rareSword(): Item {
+    const { host } = this;
+    let roll = Math.random() * host.swordLoot.reduce((sum: number, [, weight]: [string, number]) => sum + weight, 0);
+    for (const [id, weight] of host.swordLoot) {
+      roll -= weight;
+      if (roll < 0) return host.items[id];
+    }
+    return host.items[host.swordLoot[0][0] as keyof typeof host.items];
+  }
+}
