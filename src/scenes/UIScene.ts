@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
 import { createStatusBar } from '../ui/statusBar';
-import { getItem, items, stock, slots, type Item, type Slot, type Shop } from '../config/items';
-import { bagSize, clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
+import { getItem, items, type Shop } from '../config/items';
+import { clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
 import { VelakHud } from '../ui/VelakHud';
 import { mapIds, maps } from '../config/world';
 import type { GameScene } from './GameScene';
@@ -12,6 +12,7 @@ import { pixelFrame } from '../ui/PixelFrame';
 import { showItemIcon, tickItemIcons } from '../systems/SwordAura';
 import { qualities, saveGraphics } from '../systems/settings';
 import { getGameEventBus } from '../systems/GameEventBus';
+import { InventoryPanel } from '../ui/InventoryPanel';
 
 const gold = 0xd9ad66;
 const muted = 0xa0ad97;
@@ -21,10 +22,9 @@ const edge = 0x806244;
 type DevTab = 'armas' | 'equipamentos' | 'municao';
 
 type Label = Phaser.GameObjects.BitmapText;
-type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image };
-
 export class UIScene extends Phaser.Scene {
   private world!: GameScene;
+  private inventoryPanel!: InventoryPanel;
   private modal?: Phaser.GameObjects.Container;
   private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | null = null;
   private bars: ReturnType<typeof createStatusBar>[] = [];
@@ -36,14 +36,8 @@ export class UIScene extends Phaser.Scene {
   private lastMessage = '';
   private logExpanded = false;
   private logPanel?: Phaser.GameObjects.NineSlice;
-  private bagCells: Cell[] = [];
-  private gearCells = new Map<Slot, Cell>();
-  private tooltip?: Phaser.GameObjects.Container;
-  private dragIcon?: Phaser.GameObjects.Image;
-  private inventoryDetails?: Label;
   private ammoHud?: Label;
   private ammoIcon?: Phaser.GameObjects.Image;
-  private ammoRows = new Map<AmmoId, Label>();
   private minimapDots?: Phaser.GameObjects.Graphics;
   private bossBar?: Phaser.GameObjects.Container;
   private bossFill?: Phaser.GameObjects.Image;
@@ -62,9 +56,14 @@ export class UIScene extends Phaser.Scene {
     this.world = world;
     this.mode = null;
     this.modal = undefined;
-    this.tooltip = undefined;
-    this.dragIcon = undefined;
-    this.inventoryDetails = undefined;
+    this.inventoryPanel = new InventoryPanel({
+      scene: this,
+      open: mode => this.open(mode),
+      closeModal: () => this.closeModal(),
+      label: (x, y, text, size, color) => this.label(x, y, text, size, color),
+      box: (x, y, width, height, color, stroke) => this.box(x, y, width, height, color, stroke),
+      button: (x, y, width, title, run, primary) => this.button(x, y, width, title, run, primary)
+    }, world);
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
     this.minimapDots = undefined;
@@ -110,7 +109,7 @@ export class UIScene extends Phaser.Scene {
       });
     }
     const eventBus = getGameEventBus(this.game);
-    const onTradeRequest = ({ shop }: { shop: Shop }) => this.openTrade(shop);
+    const onTradeRequest = ({ shop }: { shop: Shop }) => this.inventoryPanel.openTrade(shop);
     eventBus.on('trade:request', onTradeRequest, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => eventBus.off('trade:request', onTradeRequest, this));
     if (world.playing) this.hud();
@@ -137,16 +136,10 @@ export class UIScene extends Phaser.Scene {
 
   private closeModal(keepPaused = false): void {
     if (!keepPaused && (this.mode === 'pause' || this.mode === 'dev-items')) this.scene.resume('Game');
-    this.hideTooltip();
-    this.dragIcon?.destroy();
-    this.dragIcon = undefined;
+    this.inventoryPanel.close();
     this.modal?.destroy();
     this.modal = undefined;
     this.mode = null;
-    this.bagCells = [];
-    this.gearCells.clear();
-    this.ammoRows.clear();
-    this.inventoryDetails = undefined;
   }
 
   private open(mode: typeof this.mode): Phaser.GameObjects.Container {
@@ -496,189 +489,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   private toggleBag(): void {
-    if (this.mode === 'bag') this.closeModal();
-    else if (this.world.playing) this.inventory('bag');
-  }
-
-  private openTrade(shop: Shop): void {
-    if (this.world.canTrade(shop)) this.inventory('trade', shop, false, 0);
-  }
-
-  private inventory(mode: 'bag' | 'trade', shop?: Shop, showAmmo = false, page = 0): void {
-    const layer = this.open(mode);
-    const hasAmmoTab = !shop || shop === 'ferreiro';
-    layer.add([
-      this.add.image(240, 134, shop ? 'arte-loja' : 'arte-menu').setDisplaySize(346, 223),
-      pixelFrame(this, 82, 40, 316, 189).setAlpha(0.98),
-      this.label(96, 49, shop === 'ferreiro' ? 'Bram, ferreiro de armas' : shop ? 'Alda, loja de itens' : 'Inventário', 13, gold),
-      this.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar. Clique no equipamento para guardar.', 8, muted),
-      this.button(363, 45, 23, 'X', () => this.closeModal()),
-      this.label(96, 86, 'MOCHILA', 9, gold),
-      this.label(216, 86, showAmmo ? (shop ? 'ESTOQUE' : 'ALJAVA') : shop ? 'MERCADORIAS' : 'EQUIPAMENTO', 9, gold)
-    ]);
-    if (hasAmmoTab) {
-      const nextTab = showAmmo ? (shop ? 'Armas' : 'Equipar') : 'Munição';
-      layer.add(this.button(315, 76, 69, nextTab, () => this.inventory(mode, shop, !showAmmo, page)));
-    }
-    if (!shop && !showAmmo) {
-      layer.add(this.add.image(148, 150, 'arte-mochila').setDisplaySize(115, 105).setAlpha(0.48));
-      layer.add(this.add.image(284, 146, 'arte-equipamento').setDisplaySize(152, 104).setAlpha(0.33));
-    }
-    this.inventoryDetails = this.label(96, 207, '', 9, muted);
-    layer.add(this.inventoryDetails);
-    for (let i = 0; i < bagSize; i++) {
-      const x = 96 + (i % 4) * 26;
-      const y = 101 + Math.floor(i / 4) * 20;
-      const cell = this.cell(x, y, () => {
-        const id = this.world.progress.mochila[i];
-        return id ? getItem(id) : undefined;
-      });
-      layer.add([cell.hit, cell.icon]);
-      this.bagCells.push(cell);
-      if (shop) {
-        cell.hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-          if (pointer.leftButtonDown()) this.world.sell(i, shop);
-        });
-      } else {
-        this.input.setDraggable(cell.hit);
-        cell.hit.on('dragstart', (pointer: Phaser.Input.Pointer) => {
-          const id = this.world.progress.mochila[i];
-          if (!id) return;
-          this.hideTooltip();
-          const point = this.uiPoint(pointer);
-          this.dragIcon = showItemIcon(this.add.image(point.x, point.y, 'items'), getItem(id)).setDepth(25);
-        });
-        cell.hit.on('drag', (pointer: Phaser.Input.Pointer) => {
-          const point = this.uiPoint(pointer);
-          this.dragIcon?.setPosition(point.x, point.y);
-        });
-        cell.hit.on('dragend', (pointer: Phaser.Input.Pointer) => {
-          if (!this.dragIcon) return;
-          this.dragIcon.destroy();
-          this.dragIcon = undefined;
-          const point = this.uiPoint(pointer);
-          for (const [slot, target] of this.gearCells) {
-            if (target.hit.getBounds().contains(point.x, point.y)) {
-              this.world.equip(i, slot);
-              break;
-            }
-          }
-        });
-      }
-    }
-    if (showAmmo) {
-      ammoIds.forEach((id, index) => {
-        const ammo = ammunition[id];
-        const y = 100 + index * 17;
-        const hit = this.box(215, y, 168, 16, 0x362922, 0x795c40).setInteractive({ useHandCursor: true });
-        const icon = this.add.image(224, y + 8, 'municao-ui', ammo.frame);
-        const label = this.label(235, y + 1, '', 8);
-        this.ammoRows.set(id, label);
-        hit.on('pointerover', () => hit.setFillStyle(0x614531));
-        hit.on('pointerout', () => hit.setFillStyle(0x362922));
-        hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-          if (!pointer.leftButtonDown()) return;
-          if (shop) this.world.buyAmmo(id);
-          else if (this.world.rangedWeapon?.family === ammo.family) this.world.selectAmmo(id);
-          else this.world.say('Essa munição não é compatível com a arma equipada.');
-        });
-        layer.add([hit, icon, label]);
-      });
-    } else if (shop) {
-      // Cinco mercadorias por página; a linha de baixo fica livre para o ouro e os atributos.
-      const goods = stock(shop);
-      const perPage = 5;
-      const pages = Math.ceil(goods.length / perPage);
-      const current = Math.min(page, pages - 1);
-      if (pages > 1) {
-        const turn = (step: number) => this.inventory(mode, shop, showAmmo, (current + step + pages) % pages);
-        layer.add([
-          this.button(215, 184, 23, '<', () => turn(-1)),
-          this.label(299, 190, `Página ${current + 1} de ${pages}`, 8, muted).setOrigin(0.5, 0),
-          this.button(360, 184, 23, '>', () => turn(1))
-        ]);
-      }
-      goods.slice(current * perPage, (current + 1) * perPage).forEach((item, index) => {
-        const y = 99 + index * 17;
-        const hit = this.box(215, y, 168, 16, 0x362922, 0x795c40).setInteractive({ useHandCursor: true });
-        const icon = showItemIcon(this.add.image(225, y + 8, 'items', item.icone), item);
-        const label = this.label(235, y + 1, `${item.nome}  ${item.preco} ou.`, 8);
-        hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.leftButtonDown()) this.world.buy(item.id, shop); });
-        hit.on('pointerover', () => hit.setFillStyle(0x614531));
-        hit.on('pointerout', () => hit.setFillStyle(0x362922));
-        layer.add([hit, icon, label]);
-      });
-    } else {
-      slots.forEach((slot, index) => {
-        const x = 216 + (index % 2) * 86;
-        const y = 101 + Math.floor(index / 2) * 31;
-        const cell = this.cell(x, y, () => {
-          const id = this.world.progress.equipamento[slot];
-          return id ? getItem(id) : undefined;
-        });
-        cell.hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-          if (pointer.leftButtonDown()) this.world.unequip(slot);
-        });
-        this.gearCells.set(slot, cell);
-        layer.add([cell.hit, cell.icon, this.label(x + 28, y + 3, slot, 8, muted)]);
-      });
-    }
-    this.refreshInventory();
-  }
-
-  private cell(x: number, y: number, item: () => Item | undefined): Cell {
-    const hit = this.box(x, y, 23, 18, 0x362922, 0x74573b).setInteractive({ useHandCursor: true });
-    const icon = this.add.image(x + 11, y + 9, 'items').setVisible(false);
-    hit.on('pointerover', (pointer: Phaser.Input.Pointer) => {
-      hit.setStrokeStyle(1, gold);
-      if (item() && !this.dragIcon) this.showTooltip(pointer, item()!);
-    });
-    hit.on('pointerout', () => {
-      hit.setStrokeStyle(1, 0x74573b);
-      this.hideTooltip();
-    });
-    return { hit, icon };
-  }
-
-  private uiPoint(pointer: Phaser.Input.Pointer): Phaser.Math.Vector2 {
-    return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-  }
-
-  private showTooltip(pointer: Phaser.Input.Pointer, item: Item): void {
-    this.hideTooltip();
-    const point = this.uiPoint(pointer);
-    const x = Math.min(point.x + 10, 355);
-    const y = Math.min(point.y + 12, 239);
-    this.tooltip = this.add.container(x, y, [
-      this.box(0, 0, 122, 28, 0x172322, gold),
-      this.label(5, 2, item.nome, 9, item.cor),
-      this.label(5, 14, item.disparo
-        ? `Ataque +${item.ataque}  Alcance ${item.disparo.range}`
-        : `Ataque +${item.ataque}  Defesa +${item.defesa}`, 8, ivory)
-    ]).setDepth(24);
-  }
-
-  private hideTooltip(): void {
-    this.tooltip?.destroy();
-    this.tooltip = undefined;
-  }
-
-  private refreshInventory(): void {
-    const progress = this.world.progress;
-    const update = (cell: Cell, id?: string | null) => {
-      const item = id ? getItem(id) : undefined;
-      showItemIcon(cell.icon, item).setVisible(Boolean(item));
-    };
-    this.bagCells.forEach((cell, index) => update(cell, progress.mochila[index]));
-    this.gearCells.forEach((cell, slot) => update(cell, progress.equipamento[slot]));
-    const selected = this.world.selectedAmmo;
-    for (const [id, label] of this.ammoRows) {
-      const ammo = ammunition[id];
-      const count = progress.municao[id] ?? 0;
-      const suffix = this.mode === 'trade' ? ` ${ammo.pack}x/${ammo.price} ou.` : ` x${count}`;
-      label.setText(ammo.name + suffix).setTint(this.mode === 'bag' && selected === id ? gold : ivory);
-    }
-    this.inventoryDetails?.setText(`Ouro ${progress.ouro}     Ataque ${this.world.damage}     Defesa ${this.world.defense}`);
+    this.inventoryPanel.toggleBag();
   }
 
   update(time: number): void {
@@ -732,6 +543,6 @@ export class UIScene extends Phaser.Scene {
       this.lastMessage = message;
       this.message?.setText(message);
     }
-    if (this.mode === 'bag' || this.mode === 'trade') this.refreshInventory();
+    this.inventoryPanel.update();
   }
 }
