@@ -2,7 +2,17 @@
 
 RPG 2D em pixel art com combate e movimento por tiles. Explore o Vale do Carvalho, negocie com Alda e siga pela estrada para encontrar as Ruínas do Vigia.
 
-## Iniciar pela Área de Trabalho do Windows
+## Instalar como aplicativo do Windows
+
+O jogo também roda como app de desktop (Electron), sem navegador nem servidor.
+
+1. Com Node.js e Git instalados, dê dois cliques em `Atualizar-App.cmd`. Ele baixa a versão mais recente do GitHub, gera o instalador em `release/` e instala o app.
+2. Abra **Aventuras de G** pela Área de Trabalho ou pelo Menu Iniciar. F11 alterna a tela cheia.
+3. Para receber uma versão nova, rode `Atualizar-App.cmd` de novo. O progresso fica em `%APPDATA%\aventuras-de-g` e é mantido entre atualizações.
+
+Para desenvolvedores: `npm run app` abre o app a partir do código, e `npm run app:instalador` só gera o instalador.
+
+## Iniciar no navegador (modo de desenvolvimento)
 
 1. Instale o Node.js 22.12+ (ou Node.js 24) com npm.
 2. Atualize sua cópia do repositório e dê dois cliques em `Criar-Atalho.cmd`, na raiz do projeto.

@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && vite build",
+    "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && node --check electron/main.cjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "online": "node server/index.mjs"
+    "online": "node server/index.mjs",
+    "app": "vite build && electron .",
+    "app:instalador": "vite build && electron-builder --win nsis"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",
@@ -19,10 +21,43 @@
     "phaser3-rex-plugins": "1.80.20"
   },
   "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.0"
   },
   "engines": {
     "node": "^22.12.0 || >=24.0.0"
+  },
+  "description": "RPG 2D em pixel art",
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "br.aventurasdeg.jogo",
+    "productName": "Aventuras de G",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "icone.ico",
+      "package.json",
+      "!**/node_modules/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icone.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Aventuras de G",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "npmRebuild": false,
+    "nodeGypRebuild": false
   }
 }
