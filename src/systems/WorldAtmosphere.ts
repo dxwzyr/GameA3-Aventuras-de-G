@@ -1,53 +1,48 @@
-import type Phaser from 'phaser';
-import type { MapId } from '../config/world';
+import Phaser from 'phaser';
+import type { Visual } from '../config/visual';
 import type { Tile } from './progress';
+import type { Quality } from './settings';
 
-const climates = {
-  cidade: { color: 0xf4cf78, glow: 0xb5d36d, count: 105, drift: 5, rise: -4, alpha: 0.52 },
-  ruinas: { color: 0xa9c7b5, glow: 0x649d9a, count: 145, drift: -6, rise: 3, alpha: 0.40 },
-  cume: { color: 0xffb366, glow: 0xe04f2c, count: 200, drift: 21, rise: -15, alpha: 0.65 },
-  sonho: { color: 0xd6c7ff, glow: 0x7a9df7, count: 170, drift: -9, rise: -8, alpha: 0.62 }
-} satisfies Record<MapId, {
-  color: number;
-  glow: number;
-  count: number;
-  drift: number;
-  rise: number;
-  alpha: number;
-}>;
-
-function wrap(value: number, size: number): number {
-  return ((value % size) + size) % size;
-}
+const qualityScale: Record<Quality, number> = { Baixa: 0.36, Média: 0.72, Alta: 1 };
+const wrap = (value: number, size: number) => ((value % size) + size) % size;
 
 export class WorldAtmosphere {
-  private readonly shadows: Phaser.GameObjects.Graphics;
-  private readonly motes: Phaser.GameObjects.Graphics;
-  private readonly climate;
-  private readonly seeds;
+  private readonly shadows = new Map<Phaser.GameObjects.Sprite, Phaser.GameObjects.Image>();
+  private readonly motes: Phaser.GameObjects.Rectangle[];
+  private readonly lights: Phaser.GameObjects.Image[];
+  private readonly vignette: Phaser.GameObjects.Image;
+  private readonly mist: Phaser.GameObjects.Image[];
 
   constructor(
-    scene: Phaser.Scene,
-    map: MapId,
+    private readonly scene: Phaser.Scene,
+    private readonly config: Visual,
     private readonly width: number,
-    private readonly height: number
+    private readonly height: number,
+    layer: Phaser.Tilemaps.TilemapLayer,
+    tileset: Phaser.Tilemaps.Tileset
   ) {
-    this.shadows = scene.add.graphics().setDepth(-1);
-    this.motes = scene.add.graphics().setDepth(1451);
-    this.climate = climates[map];
-    this.seeds = Array.from({ length: this.climate.count }, (_, index) => ({
-      x: (index * 0.61803398875 % 1) * width,
-      y: (index * 0.75487766625 % 1) * height,
-      phase: index * 2.399963,
-      size: index % 4 === 0 ? 2 : 1
-    }));
+    this.lights = [];
+    layer.forEachTile(tile => {
+      const entry = (tileset.tileData as Record<number, object>)[tile.index - tileset.firstgid];
+      if (!entry || !('animation' in entry)) return;
+      this.lights.push(scene.add.image(tile.pixelX + 16, tile.pixelY + 17, 'luz-pixel')
+        .setDepth(1301).setBlendMode(Phaser.BlendModes.ADD));
+    });
+    this.motes = Array.from({ length: 180 }, (_, index) => {
+      const size = index % 13 === 0 ? 3 : index % 4 === 0 ? 2 : 1;
+      return scene.add.rectangle(0, 0, size, size, config.color).setDepth(1451).setVisible(false);
+    });
+    this.mist = [0, 1, 2, 3].map(() => scene.add.image(0, 0, 'luz-pixel')
+      .setDisplaySize(245, 38).setScrollFactor(0.04, 0.02).setDepth(1452));
+    this.vignette = scene.add.image(0, 0, 'vinheta-pixel')
+      .setOrigin(0).setScrollFactor(0).setDepth(1490).setAlpha(0.35);
   }
 
   footstep(scene: Phaser.Scene, tile: Tile): void {
     for (const side of [-1, 1]) {
       const x = tile.x * 32 + 16 + side * 4;
       const y = tile.y * 32 + 25;
-      const dust = scene.add.rectangle(x, y, 3, 2, this.climate.color, 0.38).setDepth(-1);
+      const dust = scene.add.rectangle(x, y, 3, 2, this.config.color, 0.42).setDepth(-1);
       scene.tweens.add({
         targets: dust, x: x + side * 7, y: y - 5, alpha: 0,
         duration: 240, ease: 'Quad.Out',
@@ -56,31 +51,50 @@ export class WorldAtmosphere {
     }
   }
 
-  draw(time: number, view: Phaser.Geom.Rectangle, actors: Iterable<Phaser.GameObjects.Sprite>): void {
-    this.shadows.clear();
-    for (const sprite of actors) {
-      if (!sprite.visible || sprite.alpha === 0) continue;
-      const x = Math.round(sprite.x + sprite.width * (0.5 - sprite.originX));
-      const y = Math.round(sprite.y + sprite.height * (1 - sprite.originY) - 17);
-      if (x < view.left - 80 || x > view.right + 80 || y < view.top - 55 || y > view.bottom + 55) continue;
-
-      const radius = sprite.width > 80 ? 23 : 10;
-      this.shadows.fillStyle(0x10141b, 0.21 * sprite.alpha).fillEllipse(x, y, radius * 2 + 8, 12, 12);
-      this.shadows.fillStyle(0x0c0d13, 0.40 * sprite.alpha).fillEllipse(x, y, radius * 2, 7, 12);
+  draw(time: number, view: Phaser.Geom.Rectangle, actors: Map<string, Phaser.GameObjects.Sprite>, quality: Quality): void {
+    for (const actor of actors.values()) {
+      let shadow = this.shadows.get(actor);
+      if (!shadow) {
+        shadow = this.scene.add.image(0, 0, 'sombra-pixel').setDepth(-1);
+        this.shadows.set(actor, shadow);
+      }
+      const x = Math.round(actor.x + actor.width * (0.5 - actor.originX));
+      const y = Math.round(actor.y + actor.height * (1 - actor.originY) - 17);
+      shadow.setPosition(x, y).setVisible(actor.visible).setAlpha(0.45 * actor.alpha)
+        .setDisplaySize(actor.width > 80 ? 48 : 24, actor.width > 80 ? 12 : 8);
+    }
+    for (const [actor, shadow] of this.shadows) {
+      if (!actor.active) {
+        shadow.destroy();
+        this.shadows.delete(actor);
+      }
     }
 
-    this.motes.clear();
     const t = time / 1000;
-    const { color, glow, drift, rise, alpha } = this.climate;
-    for (const seed of this.seeds) {
-      const wave = Math.sin(t * 1.25 + seed.phase);
-      const x = Math.round(wrap(seed.x + t * drift + wave * 8, this.width));
-      const y = Math.round(wrap(seed.y + t * rise + Math.cos(t * 1.5 + seed.phase) * 6, this.height));
-      if (x < view.left - 4 || x > view.right + 4 || y < view.top - 4 || y > view.bottom + 4) continue;
-
-      const brightness = alpha * (0.6 + 0.35 * wave);
-      if (seed.size === 2) this.motes.fillStyle(glow, brightness * 0.35).fillRect(x - 1, y - 1, 4, 4);
-      this.motes.fillStyle(color, brightness).fillRect(x, y, seed.size, seed.size);
+    const { color, drift, rise, density, light, lightColor, radius, haze } = this.config;
+    const count = Math.round(density * qualityScale[quality]);
+    for (const [index, mote] of this.motes.entries()) {
+      if (index >= count) {
+        mote.setVisible(false);
+        continue;
+      }
+      const phase = index * 2.399963;
+      const wave = Math.sin(t * 1.25 + phase);
+      const x = Math.round(wrap((index * 0.61803398875 % 1) * this.width + t * drift + wave * 8, this.width));
+      const y = Math.round(wrap((index * 0.75487766625 % 1) * this.height + t * rise + Math.cos(t * 1.5 + phase) * 6, this.height));
+      const inside = x >= view.left && x < view.right && y >= view.top && y < view.bottom;
+      mote.setVisible(inside);
+      if (inside) mote.setPosition(x, y).setFillStyle(color).setAlpha(0.45 + 0.3 * wave);
     }
+    for (const [index, glow] of this.lights.entries()) {
+      const flicker = Math.sin(t * 5 + index * 2.6);
+      glow.setVisible(quality !== 'Baixa').setTint(lightColor).setDisplaySize(radius, radius)
+        .setAlpha(light * (0.86 + flicker * 0.14));
+    }
+    for (const [index, fog] of this.mist.entries()) {
+      fog.setVisible(quality === 'Alta').setTint(color).setAlpha(haze)
+        .setPosition(Math.round(wrap(index * 166 + t * 6, 680)) - 85, 95 + index * 40);
+    }
+    this.vignette.setVisible(quality !== 'Baixa');
   }
 }

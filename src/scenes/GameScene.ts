@@ -9,13 +9,14 @@ import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress
 
 import { isEnemy, isMap, maps, type MapId } from '../config/world';
 import { ammoIds, ammoLimit, ammunition, isAmmo, type AmmoId } from '../config/ranged';
-import { readSoundMuted, saveSoundMuted } from '../systems/settings';
+import { readGraphics, readSoundMuted, saveSoundMuted } from '../systems/settings';
 import { clearShot } from '../systems/lineOfSight';
 import { VelakFight } from '../systems/VelakFight';
 import { VelakMusic } from '../systems/VelakMusic';
 import { DragonFight } from '../systems/DragonFight';
 import { WorldAtmosphere } from '../systems/WorldAtmosphere';
 import { TileAnimation } from '../systems/TileAnimation';
+import { visual } from '../config/visual';
 
 const hero = 'player';
 const tileSize = 32;
@@ -74,7 +75,7 @@ export class GameScene extends Phaser.Scene {
   private performing = new Map<string, number>();
   private heroEquipment!: HeroEquipment;
   private player!: Phaser.GameObjects.Sprite;
-  private marker!: Phaser.GameObjects.Rectangle;
+  private marker!: Phaser.GameObjects.Graphics;
   private target?: Monster;
   private merchants = new Map<Shop, Tile>();
   private portals: Destination[] = [];
@@ -100,6 +101,8 @@ export class GameScene extends Phaser.Scene {
   private nextAttack = 0;
   private music?: Phaser.Sound.BaseSound;
   private tileAnimation!: TileAnimation;
+  readonly graphics = readGraphics();
+  private lastBossPhase = 0;
   private atmosphere!: WorldAtmosphere;
   private transitioning = false;
   private playTime = 0;
@@ -112,6 +115,7 @@ export class GameScene extends Phaser.Scene {
     this.messages = data.messages ?? [];
     this.muted = data.muted ?? readSoundMuted();
     this.playTime = 0;
+    this.lastBossPhase = 0;
     this.transitioning = false;
     this.sprites.clear();
     this.guests.clear();
@@ -143,7 +147,6 @@ export class GameScene extends Phaser.Scene {
     registerAnimations(this);
     const map = this.make.tilemap({ key: this.progress.mapa });
     this.board = map;
-    this.atmosphere = new WorldAtmosphere(this, this.progress.mapa, map.widthInPixels, map.heightInPixels);
     this.add.image(0, 0, `fundo-${this.progress.mapa}`).setOrigin(0).setDepth(-100);
     const vale = map.addTilesetImage('vale')!;
     const cenarios = map.addTilesetImage('cenarios')!;
@@ -151,6 +154,9 @@ export class GameScene extends Phaser.Scene {
     map.createLayer('objetos', vale)!.setVisible(false);
     const acima = map.createLayer('acima', cenarios)!.setDepth(1300);
     this.tileAnimation = new TileAnimation(cenarios, [chao, acima]);
+    const aspecto = visual[this.progress.mapa];
+    document.documentElement.style.setProperty('--cor-borda', aspecto.border);
+    this.atmosphere = new WorldAtmosphere(this, aspecto, map.widthInPixels, map.heightInPixels, acima, cenarios);
 
     const spawn = this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
     const saved = this.progress.posicao;
@@ -266,7 +272,13 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    this.marker = this.add.rectangle(0, 0, 30, 30).setStrokeStyle(2, 0xf86f70).setDepth(1510).setVisible(false);
+    this.marker = this.add.graphics().setDepth(1510).setVisible(false);
+    for (const x of [-15, 15]) for (const y of [-15, 15]) {
+      this.marker.fillStyle(0x321928).fillRect(x - 2, y - 2, 5, 5);
+      this.marker.fillStyle(0xffad57)
+        .fillRect(Math.min(x, x - Math.sign(x) * 6), y - 1, 7, 2)
+        .fillRect(x - 1, Math.min(y, y - Math.sign(y) * 6), 2, 7);
+    }
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.player, true, 1, 1, -32, -32);
     const fitWorld = ({ width, height }: Phaser.Structs.Size) => {
@@ -454,6 +466,7 @@ export class GameScene extends Phaser.Scene {
       this.gridEngine.setPosition(hero, landing);
     }
     this.flying = !this.flying;
+    if (!this.flying) this.atmosphere.footstep(this, this.position);
     this.selectTarget();
     this.gridEngine.stopMovement(hero);
     this.player.setTint(this.flying ? 0xc3f6ff : 0xffffff);
@@ -764,9 +777,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private float(sprite: Phaser.GameObjects.Sprite, text: string, color: number): void {
-    const label = this.add.bitmapText(sprite.x + sprite.width / 2, sprite.y + 5, 'pixel', text, 12)
-      .setOrigin(0.5).setTint(color).setDepth(1600);
-    this.tweens.add({ targets: label, y: label.y - 24, alpha: 0, duration: 880, onComplete: () => label.destroy() });
+    const x = Math.round(sprite.x + sprite.width / 2);
+    const y = Math.round(sprite.y + 5);
+    const labels = [[0, 1], [-1, 0], [1, 0], [0, -1], [0, 0]].map(([dx, dy], index) =>
+      this.add.bitmapText(x + dx, y + dy, 'pixel', text, 12)
+        .setOrigin(0.5).setTint(index === 4 ? color : 0x151b2b).setDepth(1600));
+    this.tweens.add({ targets: labels, y: '-=24', alpha: 0, duration: 880,
+      onComplete: () => labels.forEach(label => label.destroy()) });
   }
 
   get damage(): number {
@@ -849,6 +866,7 @@ export class GameScene extends Phaser.Scene {
     const endY = monster
       ? monster.sprite.y + monster.sprite.height - (this.isBoss(monster) ? 37 : 28)
       : targetTile.y * tileSize + 4;
+    let trailAt = -Infinity;
     const projectile = this.add.sprite(x, y, 'projeteis', ammo.frame)
       .setRotation(Math.atan2(endY - y, endX - x)).setDepth(1520);
     this.tweens.add({
@@ -856,6 +874,13 @@ export class GameScene extends Phaser.Scene {
       x: endX,
       y: endY,
       duration: 75 + distance(start, targetTile) * 23,
+      onUpdate: () => {
+        if (this.time.now - trailAt < 28) return;
+        trailAt = this.time.now;
+        const trail = this.add.rectangle(Math.round(projectile.x), Math.round(projectile.y), 3, 2, 0xffe28a, 0.65)
+          .setDepth(1519);
+        this.tweens.add({ targets: trail, alpha: 0, duration: 130, onComplete: () => trail.destroy() });
+      },
       onComplete: () => {
         projectile.destroy();
         if (this.transitioning || !monster || !this.monsters.has(monster.id)) return;
@@ -935,6 +960,16 @@ export class GameScene extends Phaser.Scene {
     monster.vida -= amount;
     this.float(monster.sprite, `-${amount}`, 0xffdc94);
     this.hitSparks(monster.sprite, 0xffd88e);
+    if (amount >= 12) {
+      if (this.graphics.shake) this.cameras.main.shake(90, visual[this.progress.mapa].shake);
+      const animation = monster.sprite.anims.currentAnim;
+      if (monster.sprite.anims.isPlaying) {
+        monster.sprite.anims.pause();
+        this.time.delayedCall(48, () => {
+          if (monster.sprite.active && monster.sprite.anims.currentAnim === animation) monster.sprite.anims.resume();
+        });
+      }
+    }
     this.say(`Você causou ${amount} de dano.`);
     this.pose(monster.id, 'hurt', 210);
     finalFight?.onDamage(this.playTime);
@@ -963,6 +998,7 @@ export class GameScene extends Phaser.Scene {
       this.progress.velakDerrotado = true;
       this.progress.sonhoPendente = true;
     }
+    this.hitSparks(monster.sprite, 0xcbbaa4);
     this.tweens.add({ targets: monster.sprite, alpha: 0, delay: this.isBoss(monster) ? 630 : 0, duration: 350,
       onComplete: () => monster.sprite.destroy() });
     if (this.target === monster) this.selectTarget();
@@ -1320,9 +1356,30 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private updateBossVisuals(): void {
+    const encounter = this.bossStatus;
+    if (!encounter) return;
+    const phase = encounter.phase;
+    if (this.lastBossPhase === phase) return;
+    const initial = this.lastBossPhase === 0;
+    this.lastBossPhase = phase;
+    const dream = encounter.id === 'velak';
+    if (initial) {
+      const veil = this.add.rectangle(0, 0, 480, 270, 0x15132c, 0.52)
+        .setOrigin(0).setScrollFactor(0).setDepth(1580);
+      const title = this.add.bitmapText(240, 121, 'pixel', dream ? 'VELAK' : 'VARKHAZ', 22)
+        .setOrigin(0.5).setScrollFactor(0).setTint(dream ? 0xd8c7ff : 0xffe28a).setDepth(1581);
+      this.tweens.add({ targets: [veil, title], alpha: 0, delay: 320, duration: 360,
+        onComplete: () => { veil.destroy(); title.destroy(); } });
+    } else if (dream && this.velak) {
+      this.cameras.main.flash(200, 114, 91, 172);
+      this.hitSparks(this.velak.sprite, 0xd8c7ff);
+    }
+  }
+
   update(time: number, delta: number): void {
     this.tileAnimation.update(delta);
-    this.atmosphere.draw(time, this.cameras.main.worldView, this.sprites.values());
+    this.atmosphere.draw(time, this.cameras.main.worldView, this.sprites, this.graphics.quality);
     if (!this.playing || this.transitioning) return;
     this.playTime += delta;
     const now = this.playTime;
@@ -1343,9 +1400,10 @@ export class GameScene extends Phaser.Scene {
     this.dragonFight?.update(now);
     this.velakFight?.update(now);
     if (this.transitioning) return;
+    this.updateBossVisuals();
 
     if (this.target) {
-      this.marker.setPosition(this.target.sprite.x + this.target.sprite.width / 2, this.target.sprite.y + this.target.sprite.height - 16);
+      this.marker.setAlpha(0.78 + Math.sin(time * 0.012) * 0.20).setPosition(this.target.sprite.x + this.target.sprite.width / 2, this.target.sprite.y + this.target.sprite.height - 16);
     }
     for (const monster of this.monsters.values()) {
       if (!this.isBoss(monster) && !this.performing.has(monster.id)) this.think(monster, position, now);
