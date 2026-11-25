@@ -12,7 +12,8 @@
     "app:instalador": "vite build && electron-builder --win nsis",
     "arte:capturas": "node scripts/arte/capturas.mjs",
     "arte:diff": "node scripts/arte/diff.mjs",
-    "arte:check": "node scripts/arte/verificar-mapas.mjs"
+    "arte:check": "node scripts/arte/verificar-mapas.mjs",
+    "arte:paleta": "node scripts/arte/paleta.mjs"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",
