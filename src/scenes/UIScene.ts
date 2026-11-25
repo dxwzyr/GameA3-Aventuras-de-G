@@ -8,6 +8,8 @@ import { mapIds, maps } from '../config/world';
 import type { GameScene } from './GameScene';
 
 const ivory = 0xf3e5c3;
+import { pixelFrame } from '../ui/PixelFrame';
+
 const gold = 0xd9ad66;
 const muted = 0xa0ad97;
 const panel = 0x251b18;
@@ -24,12 +26,13 @@ export class UIScene extends Phaser.Scene {
   private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | null = null;
   private bars: ReturnType<typeof createStatusBar>[] = [];
   private stats: Label[] = [];
+  private statGhosts: Phaser.GameObjects.Rectangle[] = [];
   private statFills: Phaser.GameObjects.Image[] = [];
   private message?: Label;
   private connection?: Label;
   private lastMessage = '';
   private logExpanded = false;
-  private logPanel?: Phaser.GameObjects.Rectangle;
+  private logPanel?: Phaser.GameObjects.NineSlice;
   private bagCells: Cell[] = [];
   private gearCells = new Map<Slot, Cell>();
   private tooltip?: Phaser.GameObjects.Container;
@@ -73,6 +76,7 @@ export class UIScene extends Phaser.Scene {
     this.bars = [];
     this.stats = [];
     this.statFills = [];
+    this.statGhosts = [];
     this.message = undefined;
     this.connection = undefined;
     this.lastMessage = '';
@@ -155,11 +159,8 @@ export class UIScene extends Phaser.Scene {
     const layer = this.open('menu');
     const save = loadProgress();
     const frame = this.add.image(240, 134, 'arte-menu').setDisplaySize(450, 250);
-    const shade = this.add.rectangle(240, 141, 300, 166, 0x140d0b, 0.85);
-    const heading = this.add.text(240, 111, 'Aventuras de G', {
-      fontFamily: 'Georgia, serif', fontSize: '35px', color: '#f8e7c5',
-      shadow: { offsetY: 2, color: '#12221b', fill: true }
-    }).setOrigin(0.5);
+    const shade = pixelFrame(this, 90, 58, 300, 166).setAlpha(0.94);
+    const heading = this.label(240, 110, 'Aventuras de G', 24, 0xffe28a).setOrigin(0.5);
     const subtitle = this.label(240, 140, 'O DRAGÃO DAS CINZAS', 10, 0xe9c78a).setOrigin(0.5);
     const newGame = () => {
       if (save && this.footerConfirm(layer)) return;
@@ -211,19 +212,21 @@ export class UIScene extends Phaser.Scene {
       mask.destroy();
     });
     layer.add([
-      this.box(44, 38, 392, 193), this.label(60, 48, 'Créditos', 13, gold), credits,
+      pixelFrame(this, 44, 38, 392, 193), this.label(60, 48, 'Créditos', 13, gold), credits,
       this.button(191, 196, 98, 'Voltar', () => this.menu())
     ]);
   }
 
   private hud(): void {
-    this.box(8, 8, 121, 49).setFillStyle(panel, 0.84);
+    pixelFrame(this, 8, 8, 121, 49).setAlpha(0.94);
     this.stats.push(this.label(15, 9, '', 8, gold));
     for (const [index, title, color] of [[0, 'VIDA', 0xd65e5a], [1, 'MANA', 0x6d9fc6], [2, 'XP', 0xcfa25c]] as const) {
       const y = 24 + index * 10;
       this.label(15, y - 6, title, 8, muted);
       this.bars[index] = createStatusBar(this, 65, y, index === 2 ? color : 0x604034, 39);
       if (index < 2) {
+        this.statGhosts[index] = this.add.rectangle(45, y, 39, 5, index === 0 ? 0xffad57 : 0x91d5c1)
+          .setOrigin(0, 0.5);
         this.statFills[index] = this.add.image(45, y, index === 0 ? 'arte-vida' : 'arte-mana')
           .setOrigin(0, 0.5).setDisplaySize(39, 5);
       }
@@ -240,7 +243,7 @@ export class UIScene extends Phaser.Scene {
 
     const mapX = 445;
     const mapY = 32;
-    this.add.circle(mapX, mapY, 23, 0x19120f);
+    pixelFrame(this, mapX - 29, mapY - 28, 57, 56);
     this.add.image(mapX, mapY, `mini-${this.world.progress.mapa}`).setDisplaySize(40, 22);
     this.minimapDots = this.add.graphics();
     this.add.image(mapX, mapY, 'arte-bussola').setDisplaySize(60, 60);
@@ -252,7 +255,7 @@ export class UIScene extends Phaser.Scene {
       });
     this.connection = this.label(469, 81, '', 8, ivory).setOrigin(1, 0);
 
-    this.logPanel = this.box(8, 223, 235, 39).setFillStyle(0x281c16, 0.8);
+    this.logPanel = pixelFrame(this, 8, 223, 235, 39).setAlpha(0.94);
     this.button(14, 226, 58, 'L Registro', () => this.toggleLog());
     this.message = this.label(78, 225, '', 8).setMaxWidth(158, 32);
 
@@ -273,12 +276,12 @@ export class UIScene extends Phaser.Scene {
       this.velakHud = new VelakHud(this);
       return;
     }
-    const seal = this.add.image(13, 0, 'arte-icone-dragao').setDisplaySize(40, 40);
-    const backing = this.add.rectangle(33, -8, 199, 16, 0x28100d).setOrigin(0, 0.5);
-    this.bossFill = this.add.image(33, -8, 'arte-lava').setOrigin(0, 0.5).setDisplaySize(199, 14);
-    const frame = this.add.image(104, 0, 'arte-barra-boss').setDisplaySize(272, 74);
-    this.bossTitle = this.label(240, 10, '', 8, 0xffd3a0).setOrigin(0.5).setVisible(false);
-    this.bossBar = this.add.container(183, 34, [backing, this.bossFill, seal, frame]).setScale(0.55).setVisible(false);
+    const frame = pixelFrame(this, 0, 0, 190, 34);
+    const seal = this.add.image(17, 17, 'arte-icone-dragao').setDisplaySize(24, 24);
+    const backing = this.add.rectangle(33, 19, 148, 8, 0x321928).setOrigin(0);
+    this.bossFill = this.add.image(33, 19, 'arte-lava').setOrigin(0).setDisplaySize(148, 8);
+    this.bossTitle = this.label(252, 10, '', 8, 0xffd3a0).setOrigin(0.5).setDepth(1).setVisible(false);
+    this.bossBar = this.add.container(145, 4, [frame, backing, this.bossFill, seal]).setVisible(false);
   }
 
   private toggleLog(): void {
@@ -340,16 +343,16 @@ export class UIScene extends Phaser.Scene {
     });
     layer.add([
       this.add.image(240, 135, 'arte-menu').setDisplaySize(307, 196),
-      this.box(102, 67, 276, 132, panel, gold).setFillStyle(panel, 0.95),
+      pixelFrame(this, 102, 56, 276, 161).setAlpha(0.98),
       this.label(119, 73, 'JOGO PAUSADO', 15, gold),
       this.label(119, 94, 'CONFIGURAÇÕES', 8, muted),
       sound, display,
-      this.button(119, 146, 116, 'Continuar', () => this.closeModal(), true),
-      this.button(245, 146, 116, 'Menu inicial', () => {
+      this.button(119, 167, 116, 'Continuar', () => this.closeModal(), true),
+      this.button(245, 167, 116, 'Menu inicial', () => {
         this.closeModal();
         this.world.returnToMenu();
       }),
-      this.label(119, 175, 'Esc para continuar', 8, muted)
+      this.label(119, 198, 'Esc para continuar', 8, muted)
     ]);
   }
 
@@ -475,7 +478,7 @@ export class UIScene extends Phaser.Scene {
     const hasAmmoTab = !shop || shop === 'ferreiro';
     layer.add([
       this.add.image(240, 134, shop ? 'arte-loja' : 'arte-menu').setDisplaySize(346, 223),
-      this.box(82, 40, 316, 189, panel, gold).setFillStyle(panel, 0.95),
+      pixelFrame(this, 82, 40, 316, 189).setAlpha(0.98),
       this.label(96, 49, shop === 'ferreiro' ? 'Bram, ferreiro de armas' : shop ? 'Alda, loja de itens' : 'Inventário', 13, gold),
       this.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar. Clique no equipamento para guardar.', 8, muted),
       this.button(363, 45, 23, 'X', () => this.closeModal()),
@@ -669,7 +672,13 @@ export class UIScene extends Phaser.Scene {
       const ratio = value / maximum[index];
       this.bars[index]?.setValue(index === 2 ? ratio : 0);
       const fill = this.statFills[index];
-      if (fill) fill.setCrop(0, 0, fill.width * ratio, fill.height);
+      if (fill) {
+        const ghost = this.statGhosts[index];
+        const target = Math.round(39 * ratio);
+        ghost.setDisplaySize(Math.max(target, ghost.displayWidth - 0.22), 5);
+        const visible = Math.round(fill.width * ratio);
+        fill.setCrop(0, 0, visible, fill.height);
+      }
       this.stats[index + 1]?.setText(`${value}/${maximum[index]}`);
     });
     const latest = this.world.messages.at(-1) ?? '';
