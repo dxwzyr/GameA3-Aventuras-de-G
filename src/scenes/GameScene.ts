@@ -23,6 +23,7 @@ import { TileAnimation } from '../systems/TileAnimation';
 import { visual } from '../config/visual';
 import { movimento, tileSize } from '../config/movimento';
 import { WalkAnimator } from '../systems/WalkAnimator';
+import { HeroMovement } from '../systems/HeroMovement';
 import { GuestMotion } from '../systems/GuestMotion';
 import { getGameEventBus } from '../systems/GameEventBus';
 
@@ -32,11 +33,6 @@ const faceTile = (from: Tile, to: Tile) => Math.abs(to.x - from.x) >= Math.abs(t
   ? to.x >= from.x ? Direction.RIGHT : Direction.LEFT
   : to.y >= from.y ? Direction.DOWN : Direction.UP;
 const neighbors = ({ x, y }: Tile) => [{ x, y: y - 1 }, { x: x - 1, y }, { x, y: y + 1 }, { x: x + 1, y }];
-const movementKeys = {
-  UP: Direction.UP, W: Direction.UP, LEFT: Direction.LEFT, A: Direction.LEFT,
-  DOWN: Direction.DOWN, S: Direction.DOWN, RIGHT: Direction.RIGHT, D: Direction.RIGHT
-};
-const movementEntries = Object.entries(movementKeys);
 const { walkSpeed, controlBuffer } = movimento;
 const attackInterval = 500;
 const slashAngles: Partial<Record<Direction, number>> = { down: 90, up: -90, right: 0, left: 180 };
@@ -104,17 +100,10 @@ export class GameScene extends Phaser.Scene {
   private velakMusic?: VelakMusic;
   devMode = false;
   flying = false;
-  private nextFlight = 0;
-  private heldMovement: string[] = [];
-  private pendingMove?: { direction: Direction; expires: number };
-  private pendingDodge = 0;
   private pendingAttack?: AttackInput;
-  private nextDodge = 0;
-  private dashing = false;
-  private evadeUntil = 0;
   private stepEndsAtPortal = false;
   private walkingOnDirt = false;
-  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private heroMovement!: HeroMovement;
   private nextAttack = 0;
   private heroAttack?: HeroAttack;
   private music?: Phaser.Sound.BaseSound;
@@ -154,14 +143,7 @@ export class GameScene extends Phaser.Scene {
     this.velakMusic = undefined;
     this.devMode = data.dev === true;
     this.flying = false;
-    this.nextFlight = 0;
-    this.heldMovement = [];
-    this.pendingMove = undefined;
-    this.pendingDodge = 0;
     this.pendingAttack = undefined;
-    this.nextDodge = 0;
-    this.dashing = false;
-    this.evadeUntil = 0;
     this.walks.clear();
     this.stepEndsAtPortal = false;
     this.walkingOnDirt = false;
@@ -329,77 +311,67 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitWorld));
 
     for (const [id, sprite] of this.sprites) this.walks.set(id, new WalkAnimator(sprite));
+    this.heroMovement = new HeroMovement(this, {
+      isPlaying: () => this.playing,
+      isTransitioning: () => this.transitioning,
+      isFlying: () => this.flying,
+      isMoving: () => this.gridEngine.isMoving(hero),
+      isStepEndingAtPortal: () => this.stepEndsAtPortal,
+      isUiBlockingMovement: () => this.uiBlocksMovement(),
+      now: () => this.playTime,
+      isInsideMap: tile => tile.x >= 0 && tile.y >= 0 && tile.x < this.board.width && tile.y < this.board.height,
+      facing: () => this.gridEngine.getFacingDirection(hero),
+      tileInDirection: direction => this.stepInDirection(direction),
+      canDodgeTo: tile => this.isWalkable(tile) && !this.gridEngine.isBlocked(tile),
+      moveGrid: direction => this.gridEngine.move(hero, direction),
+      setHeroSpeed: speed => this.gridEngine.setSpeed(hero, speed),
+      moveFlight: (tile, direction) => {
+        this.gridEngine.setPosition(hero, tile);
+        this.gridEngine.turnTowards(hero, direction);
+      },
+      hasReadyAttack: now => Boolean(this.pendingAttack && this.pendingAttack.expires >= now && now >= this.nextAttack),
+      processQueuedAttack: now => this.processQueuedAttack(now),
+      clearQueuedAttack: () => { this.pendingAttack = undefined; },
+      queueAttack: () => this.queueAttack(),
+      pointerAttack: (pointer, hits) => this.pointerAttack(pointer, hits),
+      cycleAmmo: () => this.cycleAmmo(),
+      interact: () => this.interact(),
+      useAbility: index => this.useAbility(index),
+      onDodge: () => {
+        this.playCombat('esquiva');
+        const trace = this.add.sprite(this.player.x, this.player.y, this.player.texture.key, this.player.frame.name)
+          .setOrigin(0).setDepth(this.player.depth - 1).setTint(0xbedfff).setAlpha(0.55);
+        this.tweens.add({ targets: trace, alpha: 0, duration: 180, onComplete: () => trace.destroy() });
+      },
+      onInputHidden: () => this.combatAudio.stop()
+    });
     const step = this.gridEngine.positionChangeStarted().subscribe(({ charId, enterTile }) => {
       if (charId !== hero) return;
-      if (this.pendingMove?.direction === this.gridEngine.getFacingDirection(hero)) this.pendingMove = undefined;
+      this.heroMovement.stepStarted(this.gridEngine.getFacingDirection(hero));
       this.stepEndsAtPortal = this.portals.some(({ tile, destination }) =>
         tile.x === enterTile.x && tile.y === enterTile.y &&
         (destination !== 'sonho' || this.progress.dragaoDerrotado || this.devMode));
     });
 
     const finished = this.gridEngine.positionChangeFinished().subscribe(({ charId }) => {
-      if (charId === hero && this.dashing) this.finishDodge();
+      if (charId === hero) this.heroMovement.stepFinished();
     });
 
-    this.keys = this.input.keyboard!.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,E,F1,F2,F3,F4,T,SPACE,SHIFT', true) as typeof this.keys;
-    const acceptsHotkey = () => this.playing && !this.transitioning && !this.uiBlocksMovement();
-    for (const [key, direction] of movementEntries) {
-      this.keys[key].on('down', () => {
-        if (!acceptsHotkey()) return;
-        this.heldMovement = this.heldMovement.filter(held => held !== key);
-        this.heldMovement.push(key);
-        this.pendingMove = { direction, expires: this.playTime + controlBuffer };
-      });
-      this.keys[key].on('up', () => { this.heldMovement = this.heldMovement.filter(held => held !== key); });
-    }
-    this.keys.SPACE.on('down', () => {
-      if (acceptsHotkey()) this.queueAttack();
-    });
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, hits: Phaser.GameObjects.GameObject[]) => {
-      if (pointer.button !== 0 || !acceptsHotkey()) return;
-      const clicked = [...this.monsters.values()].find(monster => monster.sprite === hits[0]);
-      // O clique em um mercador ou item no chão mantém a interação original.
-      if (hits.length && !clicked) return;
-      const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-      this.queueAttack({ x: Math.floor(point.x / tileSize), y: Math.floor(point.y / tileSize) }, clicked);
-    });
-    this.keys.SHIFT.on('down', () => {
-      if (acceptsHotkey()) this.pendingDodge = this.playTime + controlBuffer;
-    });
-    this.keys.T.on('down', () => { if (acceptsHotkey()) this.cycleAmmo(); });
-    this.keys.E.on('down', () => { if (acceptsHotkey()) this.interact(); });
-    for (let index = 0; index < 4; index++) {
-      this.keys[`F${index + 1}`].on('down', () => { if (acceptsHotkey()) this.useAbility(index); });
-    }
     this.time.addEvent({ delay: 10000, loop: true, callback: this.save, callbackScope: this });
     this.time.addEvent({ delay: 2200, loop: true, callback: this.recover, callbackScope: this });
     const save = () => this.save();
     const visibility = () => { if (document.hidden) this.save(); };
-    const hide = () => {
-      this.combatAudio.stop();
-      Object.values(this.keys).forEach(key => key.reset());
-      this.heldMovement = [];
-      this.pendingMove = undefined;
-      this.pendingAttack = undefined;
-      this.pendingDodge = 0;
-    };
-    this.events.on(Phaser.Scenes.Events.PRE_UPDATE, this.continueHeroStep, this);
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.updateMovementVisuals, this);
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('blur', hide);
-    this.events.on(Phaser.Scenes.Events.PAUSE, hide);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.events.off(Phaser.Scenes.Events.PRE_UPDATE, this.continueHeroStep, this);
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateMovementVisuals, this);
       step.unsubscribe();
       finished.unsubscribe();
       window.removeEventListener('pagehide', save);
       window.removeEventListener('beforeunload', save);
       document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('blur', hide);
-      this.events.off(Phaser.Scenes.Events.PAUSE, hide);
       this.music?.destroy();
       this.music = undefined;
       this.velakMusic?.stop();
@@ -512,7 +484,7 @@ export class GameScene extends Phaser.Scene {
     this.walks.get(hero)?.reset();
     this.selectTarget();
     this.gridEngine.stopMovement(hero);
-    if (this.dashing) this.finishDodge();
+    this.heroMovement.finishDodge();
     this.player.setTint(this.flying ? 0xc3f6ff : 0xffffff);
     this.gridEngine.setOffsetY(hero, this.flying ? -17 : 1);
     return this.flying;
@@ -543,24 +515,6 @@ export class GameScene extends Phaser.Scene {
       && !this.portals.some(portal => distance(tile, portal.tile) === 0);
   }
 
-  private movementDirection(): Direction | undefined {
-    if (this.pendingMove && this.pendingMove.expires >= this.playTime) return this.pendingMove.direction;
-    const key = this.heldMovement.at(-1);
-    return key && this.keys[key].isDown ? movementKeys[key as keyof typeof movementKeys] : undefined;
-  }
-
-  private continueHeroStep(): void {
-    if (!this.playing || this.transitioning || this.flying || this.stepEndsAtPortal ||
-        !this.gridEngine.isMoving(hero) || this.uiBlocksMovement()) return;
-    const now = this.playTime;
-    const attack = this.pendingAttack;
-    if (this.pendingDodge > now ||
-        (attack && attack.expires >= now && now >= this.nextAttack)) return;
-    const direction = this.movementDirection();
-    // O Grid Engine usa este impulso na divisa e aplica o delta restante ao próximo tile.
-    if (direction) this.gridEngine.move(hero, direction);
-  }
-
   private updateMovementVisuals(time: number, delta: number): void {
     for (const [id, sprite] of this.sprites) {
       const depth = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
@@ -579,7 +533,7 @@ export class GameScene extends Phaser.Scene {
         this.walkingOnDirt = moving;
         this.atmosphere.footstep(this, this.position);
       }
-      if (contact && this.playTime >= this.evadeUntil) {
+      if (contact && this.playTime >= this.heroMovement.invulnerableUntil) {
         this.playCombat(ground ? 'passo-terra' : 'passo-pedra', contact < 0 ? -65 : 35, contact * movimento.footstepPan);
       }
     }
@@ -597,44 +551,8 @@ export class GameScene extends Phaser.Scene {
     else if (Number(this.player.frame.name) !== frame) this.player.setFrame(frame);
   }
 
-  private dodge(direction: Direction): boolean {
-    if (this.flying || this.playTime < this.nextDodge) return false;
-    const target = this.stepInDirection(direction);
-    if (!target || !this.isWalkable(target) || this.gridEngine.isBlocked(target)) return false;
-    this.nextDodge = this.playTime + 650;
-    this.evadeUntil = this.playTime + movimento.dodgeInvulnerability;
-    this.dashing = true;
-    this.gridEngine.setSpeed(hero, movimento.dodgeSpeed);
-    this.gridEngine.move(hero, direction);
-    this.playCombat('esquiva');
-    const trace = this.add.sprite(this.player.x, this.player.y, this.player.texture.key, this.player.frame.name)
-      .setOrigin(0).setDepth(this.player.depth - 1).setTint(0xbedfff).setAlpha(0.55);
-    this.tweens.add({ targets: trace, alpha: 0, duration: 180, onComplete: () => trace.destroy() });
-    return true;
-  }
-
-  private finishDodge(): void {
-    // Só o primeiro tile usa a velocidade de esquiva, inclusive se o movimento continuar.
-    this.dashing = false;
-    this.gridEngine.setSpeed(hero, walkSpeed);
-  }
-
   private stepInDirection(direction: Direction): Tile | undefined {
     return neighbors(this.position)[[Direction.UP, Direction.LEFT, Direction.DOWN, Direction.RIGHT].indexOf(direction)];
-  }
-
-  private moveHero(direction: Direction, now: number): void {
-    if (this.gridEngine.isMoving(hero)) return;
-    if (!this.flying) {
-      this.gridEngine.move(hero, direction);
-      return;
-    }
-    if (now < this.nextFlight) return;
-    const tile = this.stepInDirection(direction);
-    if (!tile || tile.x < 0 || tile.y < 0 || tile.x >= this.board.width || tile.y >= this.board.height) return;
-    this.nextFlight = now + 64;
-    this.gridEngine.setPosition(hero, tile);
-    this.gridEngine.turnTowards(hero, direction);
   }
 
   get position(): Tile { return this.gridEngine.getPosition(hero); }
@@ -784,7 +702,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private hurtPlayer(amount: number): void {
-    if (this.devMode || this.flying || this.transitioning || this.playTime < this.evadeUntil) return;
+    if (this.devMode || this.flying || this.transitioning || this.playTime < this.heroMovement.invulnerableUntil) return;
     const damage = Math.max(1, amount - this.defense);
     this.progress.vida = Math.max(0, this.progress.vida - damage);
     this.float(this.player, `-${damage}`, 0xfd9497);
@@ -923,7 +841,7 @@ export class GameScene extends Phaser.Scene {
       const impact = attack.impact;
       attack.impact = undefined;
       attack.phase = 2;
-      if (!this.transitioning && !this.flying && this.playTime >= this.evadeUntil) impact(attack.art);
+      if (!this.transitioning && !this.flying && this.playTime >= this.heroMovement.invulnerableUntil) impact(attack.art);
       return;
     }
     if (elapsed >= times[4]) {
@@ -1271,7 +1189,7 @@ export class GameScene extends Phaser.Scene {
     ][index];
     const weapon = this.rangedWeapon;
     const now = this.playTime;
-    if (!skill || this.flying || now < this.evadeUntil || now < this.nextAttack || (weapon && this.gridEngine.isMoving(hero))) return;
+    if (!skill || this.flying || now < this.heroMovement.invulnerableUntil || now < this.nextAttack || (weapon && this.gridEngine.isMoving(hero))) return;
     const target = this.target;
     const range = weapon?.range ?? (skill.range + (this.isBoss(target) ? 1 : 0));
     if (!target || distance(this.position, this.gridEngine.getPosition(target.id)) > range) {
@@ -1404,6 +1322,21 @@ export class GameScene extends Phaser.Scene {
     this.pendingAttack = { expires: this.playTime + controlBuffer, aim, clicked };
   }
 
+  private processQueuedAttack(now: number): boolean {
+    const attack = this.pendingAttack;
+    this.pendingAttack = undefined;
+    if (this.flying || !attack || attack.expires < now || now < this.nextAttack) return false;
+    this.basicAttack(attack);
+    return true;
+  }
+
+  private pointerAttack(pointer: Phaser.Input.Pointer, hits: Phaser.GameObjects.GameObject[]): void {
+    const clicked = [...this.monsters.values()].find(monster => monster.sprite === hits[0]);
+    if (hits.length && !clicked) return;
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.queueAttack({ x: Math.floor(point.x / tileSize), y: Math.floor(point.y / tileSize) }, clicked);
+  }
+
   private basicAttack(input: AttackInput): void {
     const from = this.position;
     const weapon = this.rangedWeapon;
@@ -1472,28 +1405,6 @@ export class GameScene extends Phaser.Scene {
       })[0];
   }
 
-  private updateControls(now: number): void {
-    if (this.gridEngine.isMoving(hero) || now < this.evadeUntil) return;
-    const direction = this.movementDirection();
-    if (this.pendingDodge > now) {
-      this.pendingDodge = 0;
-      if (this.dodge(direction ?? this.gridEngine.getFacingDirection(hero))) {
-        this.pendingMove = undefined;
-        return;
-      }
-    }
-    const attack = this.pendingAttack;
-    this.pendingAttack = undefined;
-    if (!this.flying && attack && attack.expires >= now && now >= this.nextAttack) {
-      this.basicAttack(attack);
-      return;
-    }
-    if (direction) {
-      this.pendingMove = undefined;
-      this.moveHero(direction, now);
-    }
-  }
-
   private updateBossVisuals(): void {
     const encounter = this.bossStatus;
     if (!encounter) return;
@@ -1534,7 +1445,7 @@ export class GameScene extends Phaser.Scene {
       if (this.messages.at(-1) !== message) this.say(message);
     }
 
-    if (!this.uiBlocksMovement()) this.updateControls(now);
+    if (!this.uiBlocksMovement()) this.heroMovement.update(now);
     if (this.flying) return;
     this.dragonFight?.update(now);
     this.velakFight?.update(now);
