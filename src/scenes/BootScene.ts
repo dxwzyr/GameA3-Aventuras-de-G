@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { combatVolumes } from '../systems/CombatAudio';
 import { velakTracks } from '../systems/VelakMusic';
 import { enemies, mapIds } from '../config/world';
 
@@ -41,7 +42,8 @@ export class BootScene extends Phaser.Scene {
     for (const size of [8, 9]) this.load.bitmapFont(`pixel-${size}`, `ui/pixel-${size}.png`, `ui/pixel-${size}.xml`);
     for (const track of velakTracks) this.load.audio(`velak-musica-${track}`, `velak/${track}.ogg`);
     this.load.text('credits', 'characters/CREDITS.txt');
-    for (const key of ['golpe', 'item']) this.load.audio(key, `audio/${key}.wav`);
+    this.load.audio('item', 'audio/item.wav');
+    for (const cue of Object.keys(combatVolumes)) this.load.audio(`combate-${cue}`, `audio/combate/${cue}.wav`);
   }
 
   create(): void {

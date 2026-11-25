@@ -112,6 +112,19 @@ VITE_ONLINE_URL=ws://localhost:2567
 
 Abra o jogo em duas abas e entre no mesmo mapa para ver o outro guerreiro se mover. O Colyseus sincroniza a presença e a posição dos jogadores. Combate, inventário e progresso são locais a cada jogador. Para configurar o servidor em outro host, ajuste `HOST`, `PORT` e `VITE_ONLINE_URL`. Em uma publicação HTTPS, forneça um endpoint `wss://` e defina a variável do Vite na compilação.
 
+## Sons de combate
+
+Passos, esquiva, preparo, disparo e impacto têm efeitos distintos. Os avisos sonoros dos inimigos e chefes acompanham a marcação no chão. O botão **Som** desativa os efeitos junto com a música.
+
+Para regenerar os arquivos WAV em `public/assets/audio/combate/`, instale as ferramentas de geração em um diretório separado e execute:
+
+```sh
+npm install --prefix ../ferramentas-audio jsfxr@1.4.1 zzfx@1.4.0 node-web-audio-api@2.3.0 wavefile@11.0.0
+node scripts/gerar-sons-combate.mjs ../ferramentas-audio
+```
+
+O jogo e o instalador usam os WAVs já versionados. As dependências de geração só são necessárias ao refazer os efeitos.
+
 ## Editar mapas e arte
 
 Abra `cidade.json`, `ruinas.json`, `cume.json` ou `sonho.json` em `public/assets/maps/` no Tiled. Cada cenário usa uma imagem do pacote fornecido e uma grade de colisão invisível de 32×32. Ajuste `ge_collide` na camada `objetos` para alinhar os caminhos à arte. As camadas de objetos registram `spawns`, `monstros`, `npcs` e `portais`. Use um ponto chamado `player` para o nascimento e a propriedade textual `destino` nos portais de borda. `chegadaX` e `chegadaY` indicam o tile de chegada na outra região, e `trilhaInicio` marca o início da trilha até a borda.
