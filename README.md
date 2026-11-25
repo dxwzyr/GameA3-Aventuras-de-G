@@ -34,6 +34,8 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Controle | Ação |
 | --- | --- |
 | Setas ou WASD | Andar um tile por vez |
+| Espaço | Atacar o alvo marcado ou um inimigo no alcance. Com arma à distância, dispara a munição selecionada |
+| Shift | Esquivar um tile na direção do movimento ou para onde o guerreiro está virado |
 | Botão direito no monstro | Marcar ou desmarcar o alvo. O guerreiro ataca automaticamente quando o alvo está no alcance da arma |
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
 | I | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
@@ -52,6 +54,10 @@ O minimapa mostra o jogador em branco, lojas em verde, inimigos em vermelho e sa
 Siga as trilhas com setas douradas até a borda para mudar de região. O norte leva da vila à cripta e depois ao Pico das Cinzas. Após derrotar Varkhaz, a trilha ao norte do pico leva ao Covil do Sonho. As trilhas ao sul permitem voltar. O mapa geral, aberto com **M** ou pelo minimapa, revela cada região assim que você chega e guarda as descobertas no save.
 
 Com o jogo aberto, **Esc** pausa o combate. No menu de pausa, você pode alternar o som e a tela cheia, continuar ou escolher **Menu inicial**. Seu progresso normal é salvo antes de voltar, e o **Modo dev** continua disponível no menu inicial.
+
+## Movimento e combate
+
+O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use **Espaço** para atacar sem precisar marcar um alvo e **Shift** para esquivar. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
 
 ## Combate à distância
 
