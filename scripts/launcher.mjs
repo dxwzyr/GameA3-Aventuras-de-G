@@ -19,9 +19,16 @@ try {
     .digest('hex');
   if (!existsSync('node_modules/vite/package.json') || !existsSync(stamp) || readFileSync(stamp, 'utf8') !== lock) {
     console.log('Preparando as dependências do jogo...');
-    const result = process.platform === 'win32'
-      ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'npm ci'], { stdio: 'inherit' })
-      : spawnSync('npm', ['ci'], { stdio: 'inherit' });
+    // Repete a instalação uma vez: a rede pode cair (ECONNRESET) e o OneDrive pode travar arquivos (EPERM).
+    const npmCi = 'npm ci --fetch-retries=5 --fetch-retry-mintimeout=5000';
+    const instalar = () => process.platform === 'win32'
+      ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', npmCi], { stdio: 'inherit' })
+      : spawnSync('sh', ['-c', npmCi], { stdio: 'inherit' });
+    let result = instalar();
+    if (result.error || result.status !== 0) {
+      console.log('A instalação falhou. Tentando novamente...');
+      result = instalar();
+    }
     if (result.error || result.status !== 0) {
       throw new Error('O npm não conseguiu instalar as dependências. Confira a saída acima.', { cause: result.error });
     }
