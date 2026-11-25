@@ -13,7 +13,17 @@ interface DragonArena {
   damage: (amount: number) => void;
   announce: (message: string) => void;
   sound: (cue: CombatCue) => void;
+  bossTile: () => Tile;
+  moving: () => boolean;
+  /** Caminha até perto do tile indicado, na velocidade pedida (tiles por segundo). */
+  approach: (target: Tile, speed: number) => void;
+  halt: () => void;
+  awaken: () => void;
 }
+
+const chaseSpeed = { 1: 1.4, 2: 2.1 } as const;
+// Distância que ele tenta manter antes de atacar: na fúria ele cola no herói.
+const reach = { 1: 2, 2: 1 } as const;
 
 export class DragonFight {
   private nextAttack = 0;
@@ -24,6 +34,7 @@ export class DragonFight {
   private readonly effect: Phaser.GameObjects.Graphics;
   private turn = 0;
   private attackPhase = 1;
+  private nextStep = 0;
   phase = 1;
   active = false;
 
@@ -32,12 +43,14 @@ export class DragonFight {
   }
 
   update(now: number): void {
-    const { dragon, playerTile, damage, announce, sound } = this.arena;
+    const { dragon, playerTile, damage, announce, sound, bossTile, moving, halt } = this.arena;
     const tile = playerTile();
     if (!this.active) {
       if (gap(tile, dragon.spawn) > dragon.stats.sight) return;
       this.active = true;
       this.nextAttack = now + 800;
+      this.nextStep = now + 600;
+      this.arena.awaken();
       announce('Varkhaz despertou. Saia dos tiles marcados!');
     }
     if (this.phase === 1 && dragon.vida <= dragon.stats.health / 2) {
@@ -58,13 +71,25 @@ export class DragonFight {
       this.effect.clear();
       if (dragon.vida > 0) dragon.sprite.play('dragao-idle');
     }
-    if (this.impactAt || now < this.nextAttack) return;
+    // Durante o aviso e o sopro ele fica plantado no lugar.
+    if (this.impactAt || this.clearAt) return;
+    const boss = bossTile();
+    if (now < this.nextAttack) {
+      this.chase(now, tile, boss);
+      return;
+    }
+    // Termina o passo atual antes de anunciar o golpe, para a área marcada não andar junto.
+    if (moving()) {
+      halt();
+      return;
+    }
 
     this.turn++;
     this.attackPhase = this.phase;
     const ring = this.phase === 2 && this.turn % 2 === 0;
-    const center = ring ? dragon.spawn : tile;
-    const radius = ring ? 3 : this.phase === 2 ? 2 : 1;
+    const claw = !ring && gap(tile, boss) <= 1;
+    const center = ring || claw ? boss : tile;
+    const radius = ring ? 3 : claw ? 1 : this.phase === 2 ? 2 : 1;
     this.tiles = [];
     this.hitTiles.clear();
     for (let dy = -radius; dy <= radius; dy++) {
@@ -77,9 +102,28 @@ export class DragonFight {
     }
     this.impactAt = now + (this.phase === 2 ? 850 : 1150);
     this.nextAttack = now + (this.phase === 2 ? 2450 : 3200);
-    announce(ring ? 'Onda de brasas: afaste-se do dragão!' : 'Sopro de fogo: saia da área marcada!');
+    announce(ring ? 'Onda de brasas: afaste-se do dragão!'
+      : claw ? 'Garras de Varkhaz: recue!' : 'Sopro de fogo: saia da área marcada!');
     this.paint(false);
     sound('aviso-varkhaz');
+  }
+
+  private chase(now: number, player: Tile, boss: Tile): void {
+    if (now < this.nextStep) return;
+    this.nextStep = now + 350;
+    const phase = this.phase === 2 ? 2 : 1;
+    const { approach, halt, moving, dragon } = this.arena;
+    // Varkhaz não persegue o herói para fora do covil (o mesmo raio em que ele desperta).
+    if (gap(player, dragon.spawn) > dragon.stats.sight) {
+      // O herói fugiu do covil: Varkhaz volta para o ponto de guarda.
+      if (gap(boss, dragon.spawn) > 0 && !moving()) approach(dragon.spawn, chaseSpeed[1]);
+      return;
+    }
+    if (gap(player, boss) <= reach[phase]) {
+      if (moving()) halt();
+      return;
+    }
+    approach(player, chaseSpeed[phase]);
   }
 
   clear(): void {

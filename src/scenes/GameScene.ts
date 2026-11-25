@@ -16,6 +16,7 @@ import { VelakFight } from '../systems/VelakFight';
 import { VelakMusic } from '../systems/VelakMusic';
 import { CombatAudio, type CombatCue } from '../systems/CombatAudio';
 import { DragonFight } from '../systems/DragonFight';
+import { VarkhazMusic } from '../systems/VarkhazMusic';
 import { WorldAtmosphere } from '../systems/WorldAtmosphere';
 import { TileAnimation } from '../systems/TileAnimation';
 import { visual } from '../config/visual';
@@ -95,6 +96,7 @@ export class GameScene extends Phaser.Scene {
   private board!: Phaser.Tilemaps.Tilemap;
   private dragon?: Monster;
   private dragonFight?: DragonFight;
+  private varkhazMusic?: VarkhazMusic;
   private velak?: Monster;
   private velakFight?: VelakFight;
   private velakMusic?: VelakMusic;
@@ -144,6 +146,7 @@ export class GameScene extends Phaser.Scene {
     this.portals = [];
     this.dragon = undefined;
     this.dragonFight = undefined;
+    this.varkhazMusic = undefined;
     this.velak = undefined;
     this.velakFight = undefined;
     this.velakMusic = undefined;
@@ -218,13 +221,23 @@ export class GameScene extends Phaser.Scene {
       if (species === 'dragao') {
         sprite.play('dragao-idle');
         this.dragon = monster;
+        this.varkhazMusic = new VarkhazMusic(this, this.muted);
         this.dragonFight = new DragonFight({
           scene: this,
           dragon: monster,
           playerTile: () => this.position,
           damage: amount => this.hurtPlayer(amount),
           announce: message => this.say(message),
-          sound: cue => this.playCombat(cue)
+          sound: cue => this.playCombat(cue),
+          bossTile: () => this.gridEngine.getPosition(id),
+          moving: () => this.gridEngine.isMoving(id),
+          approach: (target, speed) => this.approachTile(id, target, speed),
+          halt: () => this.gridEngine.stopMovement(id),
+          awaken: () => {
+            this.music?.destroy();
+            this.music = undefined;
+            this.varkhazMusic?.start();
+          }
         });
       }
       if (species === 'velak') {
@@ -387,6 +400,7 @@ export class GameScene extends Phaser.Scene {
       this.music?.destroy();
       this.music = undefined;
       this.velakMusic?.stop();
+      this.varkhazMusic?.stop();
       this.combatAudio.stop();
       this.online?.close();
       this.online = undefined;
@@ -675,7 +689,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private startMusic(): void {
-    if (!this.muted && !this.music && !this.velakFight?.active) {
+    if (!this.muted && !this.music && !this.velakFight?.active && !this.varkhazMusic?.active) {
       this.music = this.sound.add(`tema-${this.progress.mapa}`, { loop: true, volume: 0.24 });
       this.music.play();
     }
@@ -685,6 +699,7 @@ export class GameScene extends Phaser.Scene {
     this.muted = !this.muted;
     saveSoundMuted(this.muted);
     this.velakMusic?.setMuted(this.muted);
+    this.varkhazMusic?.setMuted(this.muted);
     if (this.muted) {
       this.combatAudio.stop();
       this.music?.destroy();
@@ -1065,6 +1080,9 @@ export class GameScene extends Phaser.Scene {
       this.dragon = undefined;
       this.progress.dragaoDerrotado = true;
       monster.sprite.play('dragao-fall');
+      this.varkhazMusic?.stop(0.7);
+      this.varkhazMusic = undefined;
+      this.time.delayedCall(700, () => this.startMusic());
     }
     if (finalFight) {
       finalFight.defeat();
@@ -1259,6 +1277,23 @@ export class GameScene extends Phaser.Scene {
     const targetTile = this.gridEngine.getPosition(target.id);
     if (ammo) this.shoot(targetTile, damage, ammo, target);
     else this.strike(faceTile(this.position, targetTile), damage, range, target);
+  }
+
+  /** Leva um personagem até o alvo ou, se o alvo estiver ocupado, ao vizinho livre mais próximo. */
+  private approachTile(id: string, target: Tile, speed: number): void {
+    const current = this.gridEngine.getPosition(id);
+    const limit = { maxPathLength: 24 };
+    const route = (tile: Tile) => this.gridEngine.findShortestPath(
+      { position: current, charLayer: undefined }, { position: tile, charLayer: undefined }, limit);
+    const options = (this.gridEngine.isBlocked(target) ? neighbors(target) : [target])
+      .filter(tile => distance(tile, current) === 0 || !this.gridEngine.isBlocked(tile))
+      .map(tile => ({ tile, path: route(tile) }))
+      .filter(option => option.path.path.length > 0)
+      .sort((a, b) => a.path.steps - b.path.steps);
+    const best = options[0];
+    if (!best || distance(best.tile, current) === 0) return;
+    this.gridEngine.setSpeed(id, speed);
+    this.gridEngine.moveTo(id, best.tile, limit);
   }
 
   private think(monster: Monster, position: Tile, now: number): void {
