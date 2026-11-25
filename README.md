@@ -6,9 +6,9 @@ RPG 2D em pixel art com combate e movimento por tiles. Explore o Vale do Carvalh
 
 1. Instale o Node.js 22.12+ (ou Node.js 24) com npm.
 2. Atualize sua cópia do repositório e dê dois cliques em `Criar-Atalho.cmd`, na raiz do projeto.
-3. Abra **Aventuras de G** na Área de Trabalho. O launcher instala as dependências na primeira abertura e quando o arquivo de dependências muda, depois abre o jogo no navegador padrão.
+3. Abra **Aventuras de G** na Área de Trabalho. O launcher instala as dependências na primeira abertura e quando o arquivo de dependências muda, depois abre o jogo em uma janela própria de app (Edge ou Chrome, sem abas nem barra de endereço). A cada abertura o launcher também roda `git pull` para baixar a versão mais recente.
 
-Mantenha a janela do launcher aberta enquanto joga. Use sempre o mesmo navegador e endereço para acessar seu progresso local. Se mover a pasta do jogo, crie o atalho novamente após excluir o atalho antigo.
+O launcher fica minimizado na barra de tarefas; feche a janela do jogo para encerrar tudo. O progresso fica salvo no perfil próprio do jogo (`%LOCALAPPDATA%\AventurasDeG`). Sem Edge ou Chrome instalado, o jogo abre no navegador padrão e a janela do launcher deve ficar aberta. Se mover a pasta do jogo, crie o atalho novamente após excluir o atalho antigo.
 
 ## Rodar o jogo no terminal
 
