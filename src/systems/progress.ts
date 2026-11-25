@@ -1,8 +1,8 @@
+import { isMap, type MapId } from '../config/world';
 import { getItem, slots, type Slot } from '../config/items';
 
 export const saveKey = 'aventuras-de-g:1';
 export const bagSize = 20;
-export type MapId = 'cidade' | 'ruinas';
 export interface Tile { x: number; y: number }
 
 export interface Progress {
@@ -13,6 +13,7 @@ export interface Progress {
   vida: number;
   mana: number;
   ouro: number;
+  dragaoDerrotado: boolean;
   mochila: (string | null)[];
   equipamento: Partial<Record<Slot, string>>;
 }
@@ -23,7 +24,7 @@ export const requiredXp = (nivel: number) => 60 + (nivel - 1) * 30;
 
 export function newProgress(): Progress {
   return {
-    mapa: 'cidade', posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 15,
+    mapa: 'cidade', posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false,
     mochila: Array.from({ length: bagSize }, () => null),
     equipamento: { arma: 'espada' }
   };
@@ -40,7 +41,9 @@ export function loadProgress(): Progress | null {
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== 'object' || saved.version !== 1) return null;
     const progress = newProgress();
-    progress.mapa = saved.mapa === 'ruinas' ? 'ruinas' : 'cidade';
+    progress.mapa = isMap(saved.mapa) ? saved.mapa : 'cidade';
+    progress.dragaoDerrotado = saved.dragaoDerrotado === true;
+
     if (Number.isSafeInteger(saved.posicao?.x) && Number.isSafeInteger(saved.posicao?.y)) {
       progress.posicao = { x: saved.posicao.x, y: saved.posicao.y };
     }
@@ -59,6 +62,10 @@ export function loadProgress(): Progress | null {
         const id = valid(saved.equipamento[slot]);
         if (id && getItem(id)?.tipo === slot) progress.equipamento[slot] = id;
       }
+    }
+    if (progress.mapa === 'cume' && !progress.dragaoDerrotado) {
+      progress.mapa = 'ruinas';
+      progress.posicao = null;
     }
     return progress;
   } catch {

@@ -1,6 +1,6 @@
 # GameA3 – Aventuras de G
 
-RPG 2D em pixel art com combate e movimento por tiles. Explore o Vale do Carvalho, negocie com Alda e siga pela estrada para encontrar as Ruínas do Vigia.
+RPG 2D em pixel art com combate em grade. Você começa na Vila do Carvalho. Compre equipamentos com Alda, prepare sua arma na forja de Bram e siga ao norte para a Cripta do Vigia. A saída superior da cripta leva ao Pico das Cinzas, onde Varkhaz guarda a arena.
 
 ## Instalar como aplicativo do Windows
 
@@ -37,11 +37,21 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Botão direito no monstro | Marcar ou desmarcar o alvo. O guerreiro ataca a cada dois segundos enquanto estiver ao lado do alvo |
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
 | I | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
-| E ou clique em Alda | Conversar e negociar quando estiver ao lado dela |
+| E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
 | F1–F4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
 | Esc | Fechar o painel atual |
 
-O progresso é salvo neste navegador a cada dez segundos, ao sair da página e após ações como equipar ou recolher itens. Na tela inicial, **Continuar** carrega o progresso e **Novo jogo** permite reiniciá-lo.
+O progresso normal é salvo a cada dez segundos, ao sair e após ações como comprar ou equipar itens. Ao cair, você acorda na vila com seu equipamento e progresso. Se fechar o jogo durante uma luta com Varkhaz, **Continuar** começa na cripta. A vitória dá XP, ouro e uma lança exclusiva.
+
+O minimapa mostra o jogador em branco, lojas em verde, inimigos em vermelho e saídas em dourado. Na arena, saia dos tiles marcados antes do impacto. A segunda fase alterna o sopro com ondas de brasas ao redor do dragão.
+
+## Modo dev
+
+Escolha **Modo dev** no menu inicial. A sessão tem sua própria mochila, ouro para testar compras e ferramentas que ficam disponíveis apenas enquanto você está nesse modo.
+
+- **F8** abre o painel para teleportar entre os três mapas, restaurar vida e mana, entrar na luta, reiniciar Varkhaz ou sair da arena.
+- **F9** liga ou desliga o voo. Use WASD ou as setas para atravessar o cenário. Ao desligar, o guerreiro pousa em um tile livre.
+- **Voltar ao menu** encerra a sessão de teste. Use **Continuar** para retomar o progresso normal.
 
 ## Modo online
 
@@ -61,6 +71,6 @@ Abra o jogo em duas abas e entre no mesmo mapa para ver o outro guerreiro se mov
 
 ## Editar mapas e arte
 
-Abra `public/assets/maps/cidade.json` ou `ruinas.json` no Tiled e mantenha o tileset incorporado no JSON. O jogo lê as camadas de tiles `chao`, `objetos` e `acima`, além das camadas de objetos `spawns`, `monstros`, `npcs` e `portais`. Use `ge_collide = true` nos tiles sólidos, um ponto chamado `player` em `spawns` e a propriedade textual `destino` nos portais.
+Abra `cidade.json`, `ruinas.json` ou `cume.json` em `public/assets/maps/` no Tiled. Cada cenário usa uma imagem do pacote fornecido e uma grade de colisão invisível de 32×32. Ajuste `ge_collide` na camada `objetos` para alinhar os caminhos à arte. As camadas de objetos registram `spawns`, `monstros`, `npcs` e `portais`. Use um ponto chamado `player` para o nascimento e a propriedade textual `destino` nos portais.
 
-A arte incluída é original e usa quadros de 64×64 no layout LPC, com 13 colunas. Para adotar um sprite exportado pelo gerador Universal LPC, substitua `public/assets/characters/warrior.png`, confira as linhas de caminhada, ataque e dano e atualize `public/assets/characters/CREDITS.txt`. A tela **Créditos** carrega esse arquivo.
+Os cenários, personagens, ornamentos e efeitos ativos vêm dos pacotes fornecidos e ficam em `public/assets/pacotes/`. As folhas JPEG foram recortadas em quadros e tiveram o fundo magenta removido para transparência. O dragão usa quadros maiores que os personagens comuns. A tela **Créditos** lê `public/assets/characters/CREDITS.txt`.

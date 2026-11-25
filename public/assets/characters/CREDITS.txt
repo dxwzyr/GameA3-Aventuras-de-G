@@ -1,5 +1,7 @@
 Aventuras de G
-Guerreiro e tiles: pixel art original do projeto.
-Sprites organizados no layout de quadros LPC.
+Cavaleiro, criaturas, ferreiro, guarda e dragão: pacote download.zip fornecido pelo usuário.
+Vila, cripta, pico, molduras da interface, ícones de armas e efeitos: pacote jogo.zip fornecido pelo usuário.
+Recortes, transparência e integração dos sprites: projeto Aventuras de G.
+Ícones de equipamento base: pixel art original do projeto.
 Fonte bitmap gerada a partir de DejaVu Sans Mono.
 Áudio sintetizado para este projeto.

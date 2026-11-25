@@ -1,6 +1,7 @@
 import type { Room } from '@colyseus/sdk';
 import { Direction } from 'grid-engine';
-import type { MapId, Tile } from './progress';
+import type { MapId } from '../config/world';
+import type { Tile } from './progress';
 
 export interface OnlinePlayer extends Tile {
   id: string;

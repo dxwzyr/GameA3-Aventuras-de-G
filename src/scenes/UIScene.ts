@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import { createStatusBar } from '../ui/statusBar';
-import { getItem, items, slots, type Item, type Slot } from '../config/items';
+import { getItem, stock, slots, type Item, type Slot, type Shop } from '../config/items';
 import { bagSize, clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
+import { mapIds, maps } from '../config/world';
 import type { GameScene } from './GameScene';
 
 const ivory = 0xf3e5c3;
 const gold = 0xd9ad66;
 const muted = 0xa0ad97;
-const panel = 0x172724;
-const edge = 0x64705b;
+const panel = 0x251b18;
+const edge = 0x806244;
 
 type Label = Phaser.GameObjects.BitmapText;
 type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image };
@@ -16,9 +17,10 @@ type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image 
 export class UIScene extends Phaser.Scene {
   private world!: GameScene;
   private modal?: Phaser.GameObjects.Container;
-  private mode: 'menu' | 'credits' | 'bag' | 'trade' | null = null;
+  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | null = null;
   private bars: ReturnType<typeof createStatusBar>[] = [];
   private stats: Label[] = [];
+  private statFills: Phaser.GameObjects.Image[] = [];
   private message?: Label;
   private connection?: Label;
   private lastMessage = '';
@@ -27,6 +29,11 @@ export class UIScene extends Phaser.Scene {
   private tooltip?: Phaser.GameObjects.Container;
   private dragIcon?: Phaser.GameObjects.Image;
   private inventoryDetails?: Label;
+  private minimapDots?: Phaser.GameObjects.Graphics;
+  private bossBar?: Phaser.GameObjects.Container;
+  private bossFill?: Phaser.GameObjects.Image;
+  private bossTitle?: Label;
+  private flightStatus?: Label;
 
   constructor() { super('UI'); }
 
@@ -39,8 +46,14 @@ export class UIScene extends Phaser.Scene {
     this.tooltip = undefined;
     this.dragIcon = undefined;
     this.inventoryDetails = undefined;
+    this.minimapDots = undefined;
+    this.bossBar = undefined;
+    this.bossFill = undefined;
+    this.bossTitle = undefined;
+    this.flightStatus = undefined;
     this.bars = [];
     this.stats = [];
+    this.statFills = [];
     this.message = undefined;
     this.connection = undefined;
     this.lastMessage = '';
@@ -49,8 +62,16 @@ export class UIScene extends Phaser.Scene {
     });
     this.input.keyboard!.addKey('ESC').on('down', () => {
       if (this.mode === 'credits') this.menu();
-      else if (this.mode === 'bag' || this.mode === 'trade') this.closeModal();
+      else if (this.mode === 'bag' || this.mode === 'trade' || this.mode === 'dev') this.closeModal();
     });
+    if (world.devMode) {
+      this.input.keyboard!.addKey('F8').on('down', () => this.toggleDev());
+      this.input.keyboard!.addKey('F9').on('down', () => {
+        const flying = this.world.toggleFlight();
+        this.world.say(flying ? 'Voo ligado.' : 'Voo desligado.');
+        if (this.mode === 'dev') this.devPanel();
+      });
+    }
     this.events.on('trade', this.openTrade, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('trade', this.openTrade, this));
     if (world.playing) this.hud();
@@ -66,11 +87,11 @@ export class UIScene extends Phaser.Scene {
   }
 
   private button(x: number, y: number, width: number, title: string, run: () => void, primary = false): Phaser.GameObjects.Container {
-    const background = this.box(0, 0, width, 22, primary ? gold : 0x233632, primary ? 0xffd796 : edge);
+    const background = this.box(0, 0, width, 22, primary ? gold : 0x392821, primary ? 0xffd796 : edge);
     const text = this.label(width / 2, 10, title, 10, primary ? 0x2d2920 : ivory).setOrigin(0.5);
     background.setInteractive({ useHandCursor: true });
-    background.on('pointerover', () => background.setFillStyle(primary ? 0xfbd391 : 0x394d43));
-    background.on('pointerout', () => background.setFillStyle(primary ? gold : 0x233632));
+    background.on('pointerover', () => background.setFillStyle(primary ? 0xfbd391 : 0x594030));
+    background.on('pointerout', () => background.setFillStyle(primary ? gold : 0x392821));
     background.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.leftButtonDown()) run(); });
     return this.add.container(x, y, [background, text]);
   }
@@ -90,7 +111,7 @@ export class UIScene extends Phaser.Scene {
   private open(mode: typeof this.mode): Phaser.GameObjects.Container {
     this.closeModal();
     this.mode = mode;
-    const veil = this.add.rectangle(0, 0, 480, 270, 0x0f1916, mode === 'menu' ? 0.51 : 0.68)
+    const veil = this.add.rectangle(0, 0, 480, 270, 0x120c0b, mode === 'menu' ? 0.51 : 0.68)
       .setOrigin(0).setInteractive();
     this.modal = this.add.container(0, 0, [veil]).setDepth(20);
     return this.modal;
@@ -99,32 +120,27 @@ export class UIScene extends Phaser.Scene {
   private menu(): void {
     const layer = this.open('menu');
     const save = loadProgress();
-    const ornament = this.add.graphics();
-    ornament.lineStyle(1, gold, 0.8);
-    ornament.lineBetween(118, 80, 213, 80);
-    ornament.lineBetween(267, 80, 362, 80);
-    ornament.fillStyle(gold);
-    ornament.fillPoints([{ x: 240, y: 66 }, { x: 249, y: 80 }, { x: 240, y: 94 }, { x: 231, y: 80 }], true);
-    ornament.fillStyle(0x3b5143);
-    ornament.fillPoints([{ x: 240, y: 71 }, { x: 245, y: 80 }, { x: 240, y: 89 }, { x: 235, y: 80 }], true);
+    const frame = this.add.image(240, 134, 'arte-menu').setDisplaySize(450, 250);
+    const shade = this.add.rectangle(240, 141, 300, 166, 0x140d0b, 0.85);
     const heading = this.add.text(240, 111, 'Aventuras de G', {
       fontFamily: 'Georgia, serif', fontSize: '35px', color: '#f8e7c5',
       shadow: { offsetY: 2, color: '#12221b', fill: true }
     }).setOrigin(0.5);
-    const subtitle = this.label(240, 140, 'VALE DO CARVALHO', 10, 0xe9c78a).setOrigin(0.5);
+    const subtitle = this.label(240, 140, 'O DRAGÃO DAS CINZAS', 10, 0xe9c78a).setOrigin(0.5);
     const newGame = () => {
       if (save && this.footerConfirm(layer)) return;
       clearProgress();
       this.world.start(newProgress());
     };
-    layer.add([ornament, heading, subtitle]);
+    layer.add([frame, shade, heading, subtitle]);
     if (save) {
       layer.add(this.button(135, 168, 102, 'Continuar', () => this.world.start(save), true));
       layer.add(this.button(243, 168, 102, 'Novo jogo', newGame));
     } else {
       layer.add(this.button(178, 168, 124, 'Novo jogo', newGame, true));
     }
-    layer.add(this.button(197, 197, 86, 'Créditos', () => this.credits()));
+    layer.add(this.button(135, 197, 102, 'Modo dev', () => this.world.startDev()));
+    layer.add(this.button(243, 197, 102, 'Créditos', () => this.credits()));
     layer.add(this.label(240, 247, 'WASD / SETAS    E  CONVERSAR    I  MOCHILA', 8, muted).setOrigin(0.5));
   }
 
@@ -167,30 +183,114 @@ export class UIScene extends Phaser.Scene {
   }
 
   private hud(): void {
-    this.add.container(0, 0, [
-      this.box(9, 9, 143, 55).setFillStyle(panel, 0.96),
-      this.label(16, 12, 'GUERREIRO', 9, gold),
-      this.box(333, 9, 138, 23).setFillStyle(panel, 0.96),
-      this.label(402, 14, this.world.location, 9, ivory).setOrigin(0.5, 0)
-    ]);
-    this.connection = this.label(470, 34, '', 8, ivory).setOrigin(1, 0);
-    this.stats.push(this.label(143, 12, '', 9, muted).setOrigin(1, 0));
+    this.add.image(85, 37, 'arte-status').setDisplaySize(157, 57);
+    this.box(53, 15, 104, 48).setFillStyle(panel, 0.95);
+    this.add.sprite(29, 40, 'cavaleiro', 0).setDisplaySize(35, 35);
+    this.label(59, 16, 'GUERREIRO', 8, gold);
+    this.stats.push(this.label(152, 16, '', 8, muted).setOrigin(1, 0));
     for (const [index, title, color] of [[0, 'VIDA', 0xd65e5a], [1, 'MANA', 0x6d9fc6], [2, 'XP', 0xcfa25c]] as const) {
-      const y = 29 + index * 12;
-      this.label(16, y - 6, title, 8, muted);
-      this.bars.push(createStatusBar(this, 86, y, color));
-      this.stats.push(this.label(143, y - 6, '', 8, ivory).setOrigin(1, 0));
+      const y = 32 + index * 11;
+      this.label(59, y - 6, title, 8, muted);
+      this.bars[index] = createStatusBar(this, 102, y, index === 2 ? color : 0x604034, 37);
+      if (index < 2) {
+        this.statFills[index] = this.add.image(83, y, index === 0 ? 'arte-vida' : 'arte-mana')
+          .setOrigin(0, 0.5).setDisplaySize(37, 5);
+      }
+      this.stats.push(this.label(152, y - 6, '', 8, ivory).setOrigin(1, 0));
     }
-    this.box(9, 211, 264, 49).setFillStyle(panel, 0.96);
-    this.label(16, 214, 'REGISTRO', 8, gold);
-    this.message = this.label(16, 224, '', 8);
-    this.box(286, 236, 185, 24).setFillStyle(panel, 0.96);
-    this.label(296, 242, 'CLIQUE DIR.  ALVO', 8, muted);
-    this.button(389, 237, 52, 'I Mochila', () => this.toggleBag());
-    const audioButton = this.button(443, 237, 27, this.world.muted ? 'Off' : 'Som', () => {
-      this.world.toggleAudio();
-      (audioButton.getAt(1) as Label).setText(this.world.muted ? 'Off' : 'Som');
+
+    const mapX = 420;
+    const mapY = 63;
+    this.add.circle(mapX, mapY, 43, 0x19120f);
+    this.add.image(mapX, mapY, `mini-${this.world.progress.mapa}`).setDisplaySize(74, 41);
+    this.minimapDots = this.add.graphics();
+    this.add.image(mapX, mapY, 'arte-bussola').setDisplaySize(113, 113);
+    this.box(359, 112, 112, 16);
+    this.label(415, 114, this.world.location, 8, ivory).setOrigin(0.5, 0);
+    this.connection = this.label(470, 130, '', 8, ivory).setOrigin(1, 0);
+
+    this.add.image(140, 235, 'arte-registro').setDisplaySize(272, 65);
+    this.box(12, 207, 264, 54).setFillStyle(0x281c16, 0.92);
+    this.label(18, 211, 'REGISTRO', 8, gold);
+    this.message = this.label(18, 222, '', 8).setMaxWidth(250, 32);
+    this.add.image(375, 227, 'arte-atalhos').setDisplaySize(159, 35);
+    ['F1', 'F2', 'F3', 'F4'].forEach((key, index) => {
+      const x = 318 + 37 * index;
+      this.label(x, 227, key, 9).setOrigin(0.5);
+      this.add.zone(x, 227, 27, 26).setInteractive({ useHandCursor: true })
+        .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+          if (pointer.leftButtonDown()) this.world.useAbility(index);
+        });
     });
+    this.button(286, 241, 92, 'I Mochila', () => this.toggleBag());
+    const audioButton = this.button(422, 241, 48, this.world.muted ? 'Mudo' : 'Som', () => {
+      this.world.toggleAudio();
+      (audioButton.getAt(1) as Label).setText(this.world.muted ? 'Mudo' : 'Som');
+    });
+
+    if (this.world.devMode) {
+      this.button(176, 8, 88, 'F8 Modo dev', () => this.toggleDev());
+      this.flightStatus = this.label(177, 34, '', 8, 0xa7ecff);
+    }
+
+    const seal = this.add.image(13, 0, 'arte-icone-dragao').setDisplaySize(40, 40);
+    const backing = this.add.rectangle(33, -8, 199, 16, 0x28100d).setOrigin(0, 0.5);
+    this.bossFill = this.add.image(33, -8, 'arte-lava').setOrigin(0, 0.5).setDisplaySize(199, 14);
+    const frame = this.add.image(104, 0, 'arte-barra-boss').setDisplaySize(272, 74);
+    this.bossTitle = this.label(380, 156, '', 8, 0xffd3a0).setOrigin(0.5).setVisible(false);
+    this.bossBar = this.add.container(311, 184, [backing, this.bossFill, seal, frame]).setScale(0.66).setVisible(false);
+  }
+
+  private toggleDev(): void {
+    if (!this.world.devMode) return;
+    if (this.mode === 'dev') this.closeModal();
+    else this.devPanel();
+  }
+
+  private devPanel(): void {
+    const layer = this.open('dev');
+    layer.add([
+      this.box(64, 46, 352, 179),
+      this.label(81, 54, 'MODO DEV', 14, gold),
+      this.label(81, 76, 'Sessão separada do seu progresso normal.', 9, ivory),
+      this.label(81, 95, 'TELEPORTE', 9, gold),
+      this.button(380, 51, 23, 'X', () => this.closeModal())
+    ]);
+    mapIds.forEach((map, index) => layer.add(this.button(81 + index * 106, 109, 102, maps[map], () => this.world.devTravel(map))));
+    const inArena = this.world.progress.mapa === 'cume';
+    layer.add([
+      this.button(81, 143, 102, inArena ? 'Reiniciar boss' : 'Entrar no boss', () => this.world.devTravel('cume'), true),
+      this.button(187, 143, 102, inArena ? 'Sair do boss' : 'Restaurar vida', () => {
+        if (inArena) this.world.devTravel('cidade');
+        else {
+          this.world.restoreHero();
+          this.world.say('Vida e mana restauradas.');
+          this.closeModal();
+        }
+      }),
+      this.button(293, 143, 102, this.world.flying ? 'F9 Voo ligado' : 'F9 Ligar voo', () => {
+        this.world.toggleFlight();
+        this.closeModal();
+      }),
+      this.button(81, 183, 124, 'Voltar ao menu', () => this.world.endDev()),
+      ...(inArena ? [this.button(215, 183, 132, 'Restaurar vida e mana', () => {
+        this.world.restoreHero();
+        this.closeModal();
+      })] : [])
+    ]);
+  }
+
+  private updateMinimap(): void {
+    if (!this.minimapDots) return;
+    const { width, height, markers } = this.world.minimap;
+    this.minimapDots.clear();
+    for (const { tile, color } of markers) {
+      const radius = color === 0xfaf8e0 ? 2 : 1.25;
+      const x = 383 + ((tile.x + 0.5) / width) * 74;
+      const y = 42.5 + ((tile.y + 0.5) / height) * 41;
+      this.minimapDots.fillStyle(0x1d1010).fillCircle(x, y, radius + 1);
+      this.minimapDots.fillStyle(color).fillCircle(x, y, radius);
+    }
   }
 
   private toggleBag(): void {
@@ -198,21 +298,25 @@ export class UIScene extends Phaser.Scene {
     else if (this.world.playing) this.inventory('bag');
   }
 
-  private openTrade(): void {
-    if (this.world.canTrade()) this.inventory('trade');
+  private openTrade(shop: Shop): void {
+    if (this.world.canTrade(shop)) this.inventory('trade', shop);
   }
 
-  private inventory(mode: 'bag' | 'trade'): void {
+  private inventory(mode: 'bag' | 'trade', shop?: Shop): void {
     const layer = this.open(mode);
-    const shop = mode === 'trade';
     layer.add([
-      this.box(82, 40, 316, 189, panel, gold),
-      this.label(96, 49, shop ? 'Alda, mercadora do vale' : 'Inventário', 13, gold),
-      this.label(96, 68, shop ? 'Escolha um item para comprar. Na mochila, clique para vender.' : 'Arraste para equipar. Clique no equipamento para guardar.', 8, muted),
+      this.add.image(240, 134, shop ? 'arte-loja' : 'arte-menu').setDisplaySize(346, 223),
+      this.box(82, 40, 316, 189, panel, gold).setFillStyle(panel, 0.95),
+      this.label(96, 49, shop === 'ferreiro' ? 'Bram, ferreiro de armas' : shop ? 'Alda, loja de itens' : 'Inventário', 13, gold),
+      this.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar. Clique no equipamento para guardar.', 8, muted),
       this.button(363, 45, 23, 'X', () => this.closeModal()),
       this.label(96, 86, 'MOCHILA', 9, gold),
       this.label(216, 86, shop ? 'MERCADORIAS' : 'EQUIPAMENTO', 9, gold)
     ]);
+    if (!shop) {
+      layer.add(this.add.image(148, 150, 'arte-mochila').setDisplaySize(115, 105).setAlpha(0.48));
+      layer.add(this.add.image(284, 146, 'arte-equipamento').setDisplaySize(152, 104).setAlpha(0.33));
+    }
     this.inventoryDetails = this.label(96, 207, '', 9, muted);
     layer.add(this.inventoryDetails);
     for (let i = 0; i < bagSize; i++) {
@@ -226,7 +330,7 @@ export class UIScene extends Phaser.Scene {
       this.bagCells.push(cell);
       if (shop) {
         cell.hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-          if (pointer.leftButtonDown()) this.world.sell(i);
+          if (pointer.leftButtonDown()) this.world.sell(i, shop);
         });
       } else {
         this.input.setDraggable(cell.hit);
@@ -251,14 +355,15 @@ export class UIScene extends Phaser.Scene {
       }
     }
     if (shop) {
-      Object.values(items).forEach((item, index) => {
+      stock(shop).forEach((item, index) => {
         const y = 99 + index * 17;
-        const hit = this.box(215, y, 168, 16, 0x263a34, 0x46594b).setInteractive({ useHandCursor: true });
-        const label = this.label(221, y + 1, `${item.nome}  ${item.preco} ou.`, 8);
-        hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.leftButtonDown()) this.world.buy(item.id); });
-        hit.on('pointerover', () => hit.setFillStyle(0x405348));
-        hit.on('pointerout', () => hit.setFillStyle(0x263a34));
-        layer.add([hit, label]);
+        const hit = this.box(215, y, 168, 16, 0x362922, 0x795c40).setInteractive({ useHandCursor: true });
+        const icon = this.add.image(225, y + 8, 'items', item.icone).setDisplaySize(14, 14);
+        const label = this.label(235, y + 1, `${item.nome}  ${item.preco} ou.`, 8);
+        hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.leftButtonDown()) this.world.buy(item.id, shop); });
+        hit.on('pointerover', () => hit.setFillStyle(0x614531));
+        hit.on('pointerout', () => hit.setFillStyle(0x362922));
+        layer.add([hit, icon, label]);
       });
     } else {
       slots.forEach((slot, index) => {
@@ -279,14 +384,14 @@ export class UIScene extends Phaser.Scene {
   }
 
   private cell(x: number, y: number, item: () => Item | undefined): Cell {
-    const hit = this.box(x, y, 23, 18, 0x263a34, 0x4b6153).setInteractive({ useHandCursor: true });
+    const hit = this.box(x, y, 23, 18, 0x362922, 0x74573b).setInteractive({ useHandCursor: true });
     const icon = this.add.image(x + 11, y + 9, 'items').setVisible(false);
     hit.on('pointerover', (pointer: Phaser.Input.Pointer) => {
       hit.setStrokeStyle(1, gold);
       if (item() && !this.dragIcon) this.showTooltip(pointer, item()!);
     });
     hit.on('pointerout', () => {
-      hit.setStrokeStyle(1, 0x4b6153);
+      hit.setStrokeStyle(1, 0x74573b);
       this.hideTooltip();
     });
     return { hit, icon };
@@ -321,12 +426,24 @@ export class UIScene extends Phaser.Scene {
 
   update(): void {
     if (!this.world.playing) return;
+    this.updateMinimap();
+    this.flightStatus?.setText(this.world.flying ? 'VOO LIGADO  F9 PARA POUSAR' : 'F9  VOO DESLIGADO');
+    const boss = this.world.bossStatus;
+    this.bossBar?.setVisible(Boolean(boss));
+    this.bossTitle?.setVisible(Boolean(boss));
+    if (boss) {
+      this.bossFill?.setCrop(0, 0, this.bossFill.width * boss.life / boss.total, this.bossFill.height);
+      this.bossTitle?.setText(`VARKHAZ  ·  FASE ${boss.phase}  ·  ${boss.life}/${boss.total}`);
+    }
     this.connection?.setText(this.world.onlineStatus);
     const { nivel, vida, mana, xp } = this.world.progress;
     const maximum = [maxVida(nivel), maxMana, requiredXp(nivel)];
     this.stats[0]?.setText(`NÍVEL ${nivel}`);
     [vida, mana, xp].forEach((value, index) => {
-      this.bars[index]?.setValue(value / maximum[index]);
+      const ratio = value / maximum[index];
+      this.bars[index]?.setValue(index === 2 ? ratio : 0);
+      const fill = this.statFills[index];
+      if (fill) fill.setCrop(0, 0, fill.width * ratio, fill.height);
       this.stats[index + 1]?.setText(`${value}/${maximum[index]}`);
     });
     const message = this.world.messages.join('\n');

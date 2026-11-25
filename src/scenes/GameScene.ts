@@ -3,8 +3,11 @@ import GridEngine, { Direction, NumberOfDirections, directionFromPos } from 'gri
 import { OnlineSession, type OnlinePlayer } from '../systems/online';
 import { Monster } from '../entities/Monster';
 import { directions, idleFrame, registerAnimations } from '../entities/warrior';
-import { getItem, items, type Item, type Slot } from '../config/items';
-import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type MapId, type Progress, type Tile } from '../systems/progress';
+import { getItem, items, stock, type Item, type Slot, type Shop } from '../config/items';
+import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress, type Tile } from '../systems/progress';
+
+import { isEnemy, isMap, maps, type MapId } from '../config/world';
+import { DragonFight } from '../systems/DragonFight';
 
 const hero = 'player';
 const tileSize = 32;
@@ -15,7 +18,15 @@ const movementKeys = {
   DOWN: Direction.DOWN, S: Direction.DOWN, RIGHT: Direction.RIGHT, D: Direction.RIGHT
 };
 const movementEntries = Object.entries(movementKeys);
-const mapName: Record<MapId, string> = { cidade: 'Vale do Carvalho', ruinas: 'Ruínas do Vigia' };
+const slashAngles: Partial<Record<Direction, number>> = { down: 90, up: -90, right: 0, left: 180 };
+interface Destination { tile: Tile; destination: MapId }
+
+interface RunOptions {
+  progress?: Progress;
+  messages?: string[];
+  muted?: boolean;
+  dev?: boolean;
+}
 
 interface Drop {
   id: string;
@@ -40,8 +51,15 @@ export class GameScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Sprite;
   private marker!: Phaser.GameObjects.Rectangle;
   private target?: Monster;
-  private npc?: Tile;
-  private portal?: { tile: Tile; destination: MapId };
+  private merchants = new Map<Shop, Tile>();
+  private portals: Destination[] = [];
+  private spawn!: Tile;
+  private board!: Phaser.Tilemaps.Tilemap;
+  private dragon?: Monster;
+  private dragonFight?: DragonFight;
+  devMode = false;
+  flying = false;
+  private nextFlight = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nextAttack = 0;
   private nextSkill = 0;
@@ -50,7 +68,7 @@ export class GameScene extends Phaser.Scene {
 
   constructor() { super('Game'); }
 
-  create(data: { progress?: Progress; messages?: string[]; muted?: boolean } = {}): void {
+  create(data: RunOptions = {}): void {
     this.playing = Boolean(data.progress);
     this.progress = data.progress ?? newProgress();
     this.messages = data.messages ?? [];
@@ -63,20 +81,26 @@ export class GameScene extends Phaser.Scene {
     this.drops.clear();
     this.performing.clear();
     this.target = undefined;
-    this.npc = undefined;
-    this.portal = undefined;
+    this.merchants.clear();
+    this.portals = [];
+    this.dragon = undefined;
+    this.dragonFight = undefined;
+    this.devMode = data.dev === true;
+    this.flying = false;
+    this.nextFlight = 0;
     this.nextAttack = 0;
     this.nextSkill = 0;
-    this.location = mapName[this.progress.mapa];
+    this.location = maps[this.progress.mapa];
 
     registerAnimations(this);
     const map = this.make.tilemap({ key: this.progress.mapa });
+    this.board = map;
+    this.add.image(0, 0, `fundo-${this.progress.mapa}`).setOrigin(0).setDepth(-100);
     const tiles = map.addTilesetImage('vale')!;
-    map.createLayer('chao', tiles);
-    map.createLayer('objetos', tiles);
-    map.createLayer('acima', tiles)!.setDepth(1500);
+    for (const layer of ['chao', 'objetos', 'acima']) map.createLayer(layer, tiles)!.setVisible(false);
 
     const spawn = this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
+    this.spawn = spawn;
     const saved = this.progress.posicao;
     const occupied = (layer: string, position: Tile) => map.getObjectLayer(layer)?.objects
       .some(object => distance(position, this.objectTile(object)) === 0);
@@ -92,37 +116,65 @@ export class GameScene extends Phaser.Scene {
     this.gridEngine.turnTowards(hero, Direction.DOWN);
 
     for (const object of map.getObjectLayer('monstros')?.objects ?? []) {
+      const species = object.name;
+      if (!isEnemy(species) || (species === 'dragao' && this.progress.dragaoDerrotado)) continue;
       const id = `monstro-${object.id}`;
       const tile = this.objectTile(object);
-      const sprite = this.actor(id).setTint(0xe87c76);
-      const monster = new Monster(id, sprite, tile);
+      const boss = species === 'dragao';
+      const sprite = this.actor(id, species);
+      const monster = new Monster(id, species, sprite, tile);
       this.monsters.set(id, monster);
-      this.gridEngine.addCharacter({ id, sprite, startPosition: tile, speed: monster.velocidade, offsetY: 1 });
+      this.gridEngine.addCharacter({ id, sprite, startPosition: tile, speed: monster.stats.speed, offsetY: boss ? 12 : 1 });
       this.gridEngine.turnTowards(id, Direction.DOWN);
-      sprite.setInteractive(new Phaser.Geom.Rectangle(13, 6, 43, 47), Phaser.Geom.Rectangle.Contains);
+      if (boss) {
+        sprite.play('dragao-idle');
+        this.dragon = monster;
+        this.dragonFight = new DragonFight({
+          scene: this,
+          dragon: monster,
+          playerTile: () => this.position,
+          damage: amount => this.hurtPlayer(amount),
+          announce: message => this.say(message)
+        });
+      }
+      sprite.setInteractive(boss
+        ? new Phaser.Geom.Rectangle(10, 4, 140, 88)
+        : new Phaser.Geom.Rectangle(9, 4, 46, 48), Phaser.Geom.Rectangle.Contains);
       sprite.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        if (this.playing && pointer.rightButtonDown()) {
+        if (this.playing && !this.flying && pointer.rightButtonDown()) {
           this.selectTarget(this.target === monster ? undefined : monster);
+          if (this.target) this.say(`Alvo: ${monster.stats.name}.`);
         }
       });
     }
 
-    const merchant = map.getObjectLayer('npcs')?.objects[0];
-    if (merchant) {
-      this.npc = this.objectTile(merchant);
-      const sprite = this.actor('alda').setTint(0xf6d785);
-      this.gridEngine.addCharacter({ id: 'alda', sprite, startPosition: this.npc, offsetY: 1 });
-      this.add.bitmapText(this.npc.x * tileSize + 16, this.npc.y * tileSize - 22, 'pixel', 'Alda', 9)
-        .setOrigin(0.5).setTint(0xffe3a5).setDepth(1510);
+    for (const object of map.getObjectLayer('npcs')?.objects ?? []) {
+      const tile = this.objectTile(object);
+      const id = object.name;
+      const shop = id === 'ferreiro' || id === 'mercador' ? id : undefined;
+      if (shop) this.merchants.set(shop, tile);
+      const name = id === 'ferreiro' ? 'BRAM - ARMAS' : id === 'mercador' ? 'ALDA - ITENS' : 'GUARDA';
+      const sprite = this.actor(id, id === 'ferreiro' ? 'ferreiro' : 'guarda');
+      this.gridEngine.addCharacter({ id, sprite, startPosition: tile, offsetY: 1 });
+      sprite.play(id === 'ferreiro' ? 'ferreiro-idle' : 'guarda-idle');
+      this.placeSign(tile, name, -39);
       sprite.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        if (pointer.leftButtonDown()) this.interact();
+        if (this.playing && pointer.leftButtonDown()) {
+          if (shop) this.interact(shop);
+          else if (distance(this.position, tile) === 1) this.say('Guarda: a estrada ao norte leva à cripta.');
+        }
       });
     }
 
-    const stairs = map.getObjectLayer('portais')?.objects[0];
-    if (stairs) {
+    for (const stairs of map.getObjectLayer('portais')?.objects ?? []) {
       const destination = stairs.properties.find((property: { name: string }) => property.name === 'destino')?.value;
-      if (destination === 'cidade' || destination === 'ruinas') this.portal = { tile: this.objectTile(stairs), destination };
+      if (!isMap(destination)) continue;
+      const tile = this.objectTile(stairs);
+      this.portals.push({ tile, destination });
+      const x = tile.x * tileSize + 16;
+      const y = tile.y * tileSize + 16;
+      this.add.ellipse(x, y, 27, 13, 0xe29d42, 0.32).setStrokeStyle(1, 0xf0cd89).setDepth(12);
+      this.placeSign(tile, stairs.name.toUpperCase(), 17);
     }
 
     this.marker = this.add.rectangle(0, 0, 30, 30).setStrokeStyle(2, 0xf86f70).setDepth(1510).setVisible(false);
@@ -130,7 +182,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true, 1, 1, -32, -32);
 
     const started = this.gridEngine.movementStarted().subscribe(({ charId, direction }) => {
-      if (!this.performing.has(charId)) this.sprites.get(charId)?.play(`walk-${direction}`, true);
+      if (!this.performing.has(charId)) this.animate(charId, `walk-${direction}`);
     });
     const stopped = this.gridEngine.movementStopped().subscribe(({ charId, direction }) => {
       if (!this.performing.has(charId)) this.stand(charId, direction);
@@ -143,12 +195,12 @@ export class GameScene extends Phaser.Scene {
     const acceptsHotkey = () => this.playing && !this.transitioning && !this.uiBlocksMovement();
     for (const [key, direction] of movementEntries) {
       this.keys[key].on('down', () => {
-        if (acceptsHotkey() && !this.gridEngine.isMoving(hero)) this.gridEngine.move(hero, direction);
+        if (acceptsHotkey()) this.moveHero(direction, this.time.now);
       });
     }
     this.keys.E.on('down', () => { if (acceptsHotkey()) this.interact(); });
     for (let index = 0; index < 4; index++) {
-      this.keys[`F${index + 1}`].on('down', () => { if (acceptsHotkey()) this.ability(index); });
+      this.keys[`F${index + 1}`].on('down', () => { if (acceptsHotkey()) this.useAbility(index); });
     }
     this.time.addEvent({ delay: 10000, loop: true, callback: this.save, callbackScope: this });
     this.time.addEvent({ delay: 2200, loop: true, callback: this.recover, callbackScope: this });
@@ -177,28 +229,122 @@ export class GameScene extends Phaser.Scene {
     if (this.playing) {
       this.startMusic();
       const endpoint = import.meta.env.VITE_ONLINE_URL;
-      if (endpoint) {
+      if (endpoint && !this.devMode) {
         this.online = new OnlineSession(players => this.showGuests(players), status => { this.onlineStatus = status; });
         void this.online.connect(endpoint, this.progress.mapa);
       }
     }
   }
 
-  start(progress: Progress): void {
-    this.changeScene(progress, ['Use I para abrir a mochila e E para falar com Alda.']);
+  start(progress: Progress, dev = false): void {
+    this.changeScene(progress, [dev ? 'Sessão de teste isolada. F8 abre o painel.' : 'Encontre a loja e a forja na vila. Siga ao norte para a cripta.'], dev);
+  }
+
+  startDev(): void {
+    const progress = newProgress();
+    progress.ouro = 9999;
+    this.start(progress, true);
+  }
+
+  endDev(): void {
+    if (this.devMode) this.changeScene(undefined, [], false);
+  }
+
+  devTravel(destination: MapId): void {
+    if (!this.devMode || this.transitioning) return;
+    if (destination === 'cume') this.progress.dragaoDerrotado = false;
+    this.restoreHero();
+    this.travel(destination, destination === 'cume' ? { x: 22, y: 15 } : null);
+  }
+
+  restoreHero(): void {
+    if (!this.devMode) return;
+    this.progress.vida = maxVida(this.progress.nivel);
+    this.progress.mana = maxMana;
+  }
+
+  toggleFlight(): boolean {
+    if (!this.devMode || this.transitioning) return false;
+    this.flying = !this.flying;
+    this.selectTarget();
+    this.gridEngine.stopMovement(hero);
+    if (!this.flying && !this.isLandingTile(this.position)) {
+      const position = this.position;
+      let landing = this.spawn;
+      for (let y = 0; y < this.board.height; y++) {
+        for (let x = 0; x < this.board.width; x++) {
+          const tile = { x, y };
+          if (distance(position, tile) < distance(position, landing) && this.isLandingTile(tile)) landing = tile;
+        }
+      }
+      this.gridEngine.setPosition(hero, landing);
+    }
+    this.player.setTint(this.flying ? 0xc3f6ff : 0xffffff);
+    this.gridEngine.setOffsetY(hero, this.flying ? -17 : 1);
+    return this.flying;
+  }
+
+  private isLandingTile(tile: Tile): boolean {
+    return !this.gridEngine.isTileBlocked(tile) && this.gridEngine.getCharactersAt(tile).every(id => id === hero)
+      && !this.portals.some(portal => distance(tile, portal.tile) === 0);
+  }
+
+  private moveHero(direction: Direction, now: number): void {
+    if (this.gridEngine.isMoving(hero)) return;
+    if (!this.flying) {
+      this.gridEngine.move(hero, direction);
+      return;
+    }
+    if (now < this.nextFlight) return;
+    const tile = neighbors(this.position)[[Direction.UP, Direction.LEFT, Direction.DOWN, Direction.RIGHT].indexOf(direction)];
+    if (tile.x < 0 || tile.y < 0 || tile.x >= this.board.width || tile.y >= this.board.height) return;
+    this.nextFlight = now + 64;
+    this.gridEngine.setPosition(hero, tile);
+    this.gridEngine.turnTowards(hero, direction);
+  }
+
+  get position(): Tile { return this.gridEngine.getPosition(hero); }
+
+  get minimap(): { width: number; height: number; markers: { tile: Tile; color: number }[] } {
+    return {
+      width: this.board.width,
+      height: this.board.height,
+      markers: [
+        ...this.portals.map(({ tile }) => ({ tile, color: 0xf7bc58 })),
+        ...[...this.merchants.values()].map(tile => ({ tile, color: 0x9be497 })),
+        ...[...this.monsters.values()].map(monster => ({
+          tile: this.gridEngine.getPosition(monster.id), color: monster === this.dragon ? 0xff833d : 0xf05e54
+        })),
+        { tile: this.position, color: 0xfaf8e0 }
+      ]
+    };
+  }
+
+  get bossStatus(): { life: number; total: number; phase: number } | undefined {
+    return this.dragon && this.dragonFight?.active
+      ? { life: this.dragon.vida, total: this.dragon.stats.health, phase: this.dragonFight.phase }
+      : undefined;
   }
 
   save(): void {
-    if (this.playing && !this.transitioning) {
-      this.progress.posicao = this.gridEngine.getPosition(hero);
+    if (this.playing && !this.transitioning && !this.devMode) {
+      this.progress.posicao = this.position;
       storeProgress(this.progress);
     }
   }
 
-  private changeScene(progress: Progress, messages: string[]): void {
+  private travel(destination: MapId, entrance: Tile | null = null): void {
+    this.progress.mapa = destination;
+    this.progress.posicao = entrance;
+    if (!this.devMode) storeProgress(this.progress);
+    this.changeScene(this.progress, [maps[destination]]);
+  }
+
+  private changeScene(progress: Progress | undefined, messages: string[], dev = this.devMode): void {
+    if (this.transitioning) return;
     this.transitioning = true;
     this.scene.stop('UI');
-    this.scene.restart({ progress, messages, muted: this.muted });
+    this.scene.restart({ progress, messages, muted: this.muted, dev });
   }
 
   private startMusic(): void {
@@ -220,8 +366,16 @@ export class GameScene extends Phaser.Scene {
     if (!this.muted) this.sound.play(key, { volume: 0.35 });
   }
 
-  private actor(id: string): Phaser.GameObjects.Sprite {
-    const sprite = this.add.sprite(0, 0, 'warrior', idleFrame(Direction.DOWN));
+  private placeSign(tile: Tile, name: string, offset: number): void {
+    const x = tile.x * tileSize + 16;
+    const y = tile.y * tileSize + offset;
+    this.add.rectangle(x, y, name.length * 5 + 8, 13, 0x211713, 0.91)
+      .setStrokeStyle(1, 0x9b6b41).setDepth(1510);
+    this.add.bitmapText(x, y - 1, 'pixel-8', name, 8).setOrigin(0.5).setTint(0xffe1a5).setDepth(1511);
+  }
+
+  private actor(id: string, skin = 'cavaleiro'): Phaser.GameObjects.Sprite {
+    const sprite = this.add.sprite(0, 0, skin, idleFrame(Direction.DOWN, skin));
     this.sprites.set(id, sprite);
     return sprite;
   }
@@ -230,21 +384,49 @@ export class GameScene extends Phaser.Scene {
     return { x: Math.floor((object.x ?? 0) / tileSize), y: Math.floor((object.y ?? 0) / tileSize) };
   }
 
+  private animate(id: string, action: string): void {
+    const sprite = this.sprites.get(id);
+    const key = sprite && `${sprite.texture.key}-${action}`;
+    if (sprite && key && this.anims.exists(key)) sprite.play(key, true);
+  }
+
   private stand(id: string, direction: Direction): void {
-    this.sprites.get(id)?.stop().setFrame(idleFrame(direction));
+    const sprite = this.sprites.get(id);
+    if (sprite && sprite.texture.key !== 'dragao') sprite.stop().setFrame(idleFrame(direction, sprite.texture.key));
   }
 
   private pose(id: string, key: string, duration: number): void {
     const until = this.time.now + duration;
+    const sprite = this.sprites.get(id);
     this.performing.set(id, until);
-    this.sprites.get(id)?.play(key);
+    if (key === 'hurt') {
+      sprite?.setTintFill(0xffa586);
+    } else {
+      this.animate(id, key);
+    }
     this.time.delayedCall(duration, () => {
       if (this.performing.get(id) !== until) return;
       this.performing.delete(id);
+      if (key === 'hurt') sprite?.clearTint();
       const direction = this.gridEngine.getFacingDirection(id);
-      if (this.gridEngine.isMoving(id)) this.sprites.get(id)?.play(`walk-${direction}`);
+      if (this.gridEngine.isMoving(id)) this.animate(id, `walk-${direction}`);
       else this.stand(id, direction);
     });
+  }
+
+  private hurtPlayer(amount: number): void {
+    if (this.flying || this.transitioning) return;
+    const damage = Math.max(1, amount - this.defense);
+    this.progress.vida = Math.max(0, this.progress.vida - damage);
+    this.float(this.player, `-${damage}`, 0xfd9497);
+    if (!this.performing.has(hero)) this.pose(hero, 'hurt', 210);
+    if (this.progress.vida > 0) return;
+    this.progress.vida = maxVida(this.progress.nivel);
+    this.progress.mana = maxMana;
+    this.progress.mapa = 'cidade';
+    this.progress.posicao = null;
+    if (!this.devMode) storeProgress(this.progress);
+    this.changeScene(this.progress, ['Você acordou na Vila do Carvalho.']);
   }
 
   say(text: string): void {
@@ -263,7 +445,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private float(sprite: Phaser.GameObjects.Sprite, text: string, color: number): void {
-    const label = this.add.bitmapText(sprite.x + 32, sprite.y + 5, 'pixel', text, 12)
+    const label = this.add.bitmapText(sprite.x + sprite.width / 2, sprite.y + 5, 'pixel', text, 12)
       .setOrigin(0.5).setTint(color).setDepth(1600);
     this.tweens.add({ targets: label, y: label.y - 24, alpha: 0, duration: 880, onComplete: () => label.destroy() });
   }
@@ -282,11 +464,17 @@ export class GameScene extends Phaser.Scene {
     const direction = directions.includes(facing) ? facing : this.gridEngine.getFacingDirection(hero);
     this.gridEngine.turnTowards(hero, direction);
     this.pose(hero, `slash-${direction}`, 400);
+    const tileCenter = this.gridEngine.getPosition(monster.id);
+    const angle = slashAngles[direction] ?? 0;
+    const slash = this.add.sprite(tileCenter.x * tileSize + 16, tileCenter.y * tileSize + 4, 'efeito-golpe')
+      .setScale(0.8).setAngle(angle).setDepth(1510);
+    slash.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => slash.destroy());
+    slash.play('efeito-golpe');
     this.playSound('golpe');
     monster.vida -= amount;
     this.float(monster.sprite, `-${amount}`, 0xffdc94);
     this.say(`Você causou ${amount} de dano.`);
-    this.pose(monster.id, 'hurt', 355);
+    this.pose(monster.id, 'hurt', 210);
     if (monster.vida > 0) return;
 
     const tile = this.gridEngine.getPosition(monster.id);
@@ -294,21 +482,38 @@ export class GameScene extends Phaser.Scene {
     this.sprites.delete(monster.id);
     this.performing.delete(monster.id);
     this.monsters.delete(monster.id);
-    monster.sprite.setActive(false).disableInteractive();
-    this.tweens.add({ targets: monster.sprite, alpha: 0, duration: 300, onComplete: () => monster.sprite.destroy() });
+    monster.sprite.clearTint().disableInteractive();
+    const boss = monster === this.dragon;
+    if (boss) {
+      this.dragonFight?.clear();
+      this.dragonFight = undefined;
+      this.dragon = undefined;
+      this.progress.dragaoDerrotado = true;
+      monster.sprite.play('dragao-fall');
+    }
+    this.tweens.add({ targets: monster.sprite, alpha: 0, delay: boss ? 560 : 0, duration: 350,
+      onComplete: () => monster.sprite.destroy() });
     this.selectTarget();
-    this.progress.xp += 30;
-    this.progress.ouro += 8;
-    this.say('Você ganhou 30 de XP e 8 moedas.');
-    if (this.progress.xp >= requiredXp(this.progress.nivel)) {
+    this.progress.xp += monster.stats.xp;
+    this.progress.ouro += monster.stats.gold;
+    this.say(`Você ganhou ${monster.stats.xp} de XP e ${monster.stats.gold} moedas.`);
+    while (this.progress.xp >= requiredXp(this.progress.nivel)) {
       this.progress.xp -= requiredXp(this.progress.nivel);
       this.progress.nivel++;
       this.progress.vida = maxVida(this.progress.nivel);
       this.say(`Você chegou ao nível ${this.progress.nivel}!`);
     }
-    if (monster.id === 'monstro-2' || Math.random() < 0.65) {
-      const loot = monster.id === 'monstro-2' ? items.elmo : Phaser.Utils.Array.GetRandom(Object.values(items));
-      this.drop(loot, tile);
+    if (boss) {
+      const free = this.progress.mochila.indexOf(null);
+      if (free >= 0) {
+        this.progress.mochila[free] = 'brasa';
+        this.say('Lança de Varkhaz recebida.');
+      } else {
+        this.drop(items.brasa, tile);
+      }
+      this.say('Varkhaz caiu! Volte pela saída da cripta.');
+    } else if (Math.random() < 0.65) {
+      this.drop(Phaser.Utils.Array.GetRandom(stock('mercador')), tile);
     }
     this.save();
   }
@@ -327,7 +532,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private pickup(drop: Drop): void {
-    if (!this.playing || !this.drops.has(drop)) return;
+    if (!this.playing || this.flying || !this.drops.has(drop)) return;
     if (distance(this.gridEngine.getPosition(hero), drop.tile) > 1) {
       this.say('Aproxime-se para recolher o item.');
       return;
@@ -371,9 +576,9 @@ export class GameScene extends Phaser.Scene {
     this.save();
   }
 
-  buy(id: string): void {
-    const item = getItem(id);
-    if (!item || !this.canTrade()) return;
+  buy(id: string, shop: Shop): void {
+    const item = stock(shop).find(entry => entry.id === id);
+    if (!item || !this.canTrade(shop)) return;
     const index = this.progress.mochila.indexOf(null);
     if (index < 0 || this.progress.ouro < item.preco) {
       this.say(index < 0 ? 'A mochila está cheia.' : 'Você precisa de mais moedas.');
@@ -386,35 +591,38 @@ export class GameScene extends Phaser.Scene {
     this.save();
   }
 
-  sell(index: number): void {
+  sell(index: number, shop: Shop): void {
     const id = this.progress.mochila[index];
     const item = id && getItem(id);
-    if (!item || !this.canTrade()) return;
+    if (!item || !this.canTrade(shop)) return;
     this.progress.ouro += Math.floor(item.preco / 2);
     this.progress.mochila[index] = null;
     this.say(`Você vendeu ${item.nome}.`);
     this.save();
   }
 
-  canTrade(): boolean {
-    return Boolean(this.npc && distance(this.gridEngine.getPosition(hero), this.npc) === 1);
+  canTrade(shop: Shop): boolean {
+    const tile = this.merchants.get(shop);
+    return Boolean(!this.flying && tile && distance(this.position, tile) === 1);
   }
 
-  private interact(): void {
+  private interact(preferred?: Shop): void {
     if (!this.playing || this.transitioning) return;
-    if (this.canTrade()) this.scene.get('UI').events.emit('trade');
-    else this.say('Fique ao lado de Alda para conversar.');
+    const shop = preferred ?? [...this.merchants.keys()].find(option => this.canTrade(option));
+    if (shop && this.canTrade(shop)) this.scene.get('UI').events.emit('trade', shop);
+    else this.say('Fique ao lado de Alda ou de Bram para negociar.');
   }
 
-  private ability(index: number): void {
+  useAbility(index: number): void {
+    if (!this.playing || this.transitioning || this.uiBlocksMovement()) return;
     const skill = [
       { name: 'Golpe pesado', cost: 5, range: 1, power: 2 },
       { name: 'Lâmina de vento', cost: 8, range: 3, power: 1.5 },
       { name: 'Investida', cost: 10, range: 2, power: 2.5 },
       { name: 'Golpe final', cost: 14, range: 1, power: 3 }
     ][index];
-    if (this.time.now < this.nextSkill) return;
-    if (!this.target || distance(this.gridEngine.getPosition(hero), this.gridEngine.getPosition(this.target.id)) > skill.range) {
+    if (this.flying || this.time.now < this.nextSkill) return;
+    if (!this.target || distance(this.gridEngine.getPosition(hero), this.gridEngine.getPosition(this.target.id)) > skill.range + (this.target === this.dragon ? 1 : 0)) {
       this.say('Marque um alvo dentro do alcance.');
       return;
     }
@@ -437,32 +645,24 @@ export class GameScene extends Phaser.Scene {
       const direction = directionFromPos(current, position);
       this.gridEngine.turnTowards(monster.id, direction);
       this.pose(monster.id, `slash-${direction}`, 400);
-      const damage = Math.max(1, monster.dano - this.defense);
-      this.progress.vida = Math.max(0, this.progress.vida - damage);
-      this.float(this.player, `-${damage}`, 0xfd9497);
-      if (!this.performing.has(hero)) this.pose(hero, 'hurt', 355);
-      if (this.progress.vida === 0) {
-        this.progress.vida = maxVida(this.progress.nivel);
-        this.progress.posicao = null;
-        this.changeScene(this.progress, ['Você desmaiou e voltou ao ponto de partida.']);
-      }
+      this.hurtPlayer(monster.stats.damage);
       return;
     }
     if (gap === 1 || now < monster.nextAction || this.gridEngine.isMoving(monster.id)) return;
-    if (gap <= monster.visao) {
+    if (gap <= monster.stats.sight) {
       const candidates = neighbors(position)
         .filter(tile => !this.gridEngine.isBlocked(tile))
         .map(tile => {
           const path = this.gridEngine.findShortestPath(
             { position: current, charLayer: undefined },
             { position: tile, charLayer: undefined },
-            { maxPathLength: monster.visao + 4 }
+            { maxPathLength: monster.stats.sight + 4 }
           );
           return { tile, path };
         })
         .filter(result => result.path.path.length > 0)
         .sort((a, b) => a.path.steps - b.path.steps);
-      if (candidates.length) this.gridEngine.moveTo(monster.id, candidates[0].tile, { maxPathLength: monster.visao + 4 });
+      if (candidates.length) this.gridEngine.moveTo(monster.id, candidates[0].tile, { maxPathLength: monster.stats.sight + 4 });
       monster.nextAction = now + 500;
     } else {
       if (distance(current, monster.spawn) > 4) this.gridEngine.moveTo(monster.id, monster.spawn);
@@ -480,7 +680,7 @@ export class GameScene extends Phaser.Scene {
       const existing = this.guests.get(player.id);
       if (existing && (existing.x !== x || existing.y !== y)) {
         this.tweens.killTweensOf(existing);
-        existing.play(`walk-${player.direcao}`, true);
+        existing.play(`cavaleiro-walk-${player.direcao}`, true);
         this.tweens.add({
           targets: existing, x, y, duration: 145,
           onComplete: () => existing.stop().setFrame(idleFrame(player.direcao))
@@ -488,7 +688,7 @@ export class GameScene extends Phaser.Scene {
       } else if (existing) {
         existing.stop().setFrame(idleFrame(player.direcao));
       } else {
-        this.guests.set(player.id, this.add.sprite(x, y, 'warrior', idleFrame(player.direcao))
+        this.guests.set(player.id, this.add.sprite(x, y, 'cavaleiro', idleFrame(player.direcao))
           .setTint(0x9ed9e5).setAlpha(0.83).setDepth(1400));
       }
     }
@@ -508,29 +708,30 @@ export class GameScene extends Phaser.Scene {
     if (!this.playing || this.transitioning) return;
     const position = this.gridEngine.getPosition(hero);
     this.online?.send(position, this.gridEngine.getFacingDirection(hero));
-    if (this.portal && distance(position, this.portal.tile) === 0 && !this.gridEngine.isMoving(hero)) {
-      this.progress.mapa = this.portal.destination;
-      this.progress.posicao = null;
-      storeProgress(this.progress);
-      this.changeScene(this.progress, [mapName[this.progress.mapa]]);
+    const portal = !this.flying && this.portals.find(entry => distance(position, entry.tile) === 0);
+    if (portal && !this.gridEngine.isMoving(hero)) {
+      this.travel(portal.destination);
       return;
     }
 
-    if (!this.uiBlocksMovement() && !this.gridEngine.isMoving(hero)) {
+    if (!this.uiBlocksMovement()) {
       const pressed = movementEntries.find(([key]) => this.keys[key].isDown);
-      if (pressed) this.gridEngine.move(hero, pressed[1]);
+      if (pressed) this.moveHero(pressed[1], now);
     }
+    if (this.flying) return;
+    this.dragonFight?.update(now);
+    if (this.transitioning) return;
 
     if (this.target) {
-      this.marker.setPosition(this.target.sprite.x + 32, this.target.sprite.y + 48);
+      this.marker.setPosition(this.target.sprite.x + this.target.sprite.width / 2, this.target.sprite.y + this.target.sprite.height - 16);
       if (now >= this.nextAttack && !this.gridEngine.isMoving(hero)
-        && distance(position, this.gridEngine.getPosition(this.target.id)) === 1) {
+        && distance(position, this.gridEngine.getPosition(this.target.id)) <= (this.target === this.dragon ? 2 : 1)) {
         this.nextAttack = now + 2000;
         this.strike(this.target, this.damage);
       }
     }
     for (const monster of this.monsters.values()) {
-      if (!this.performing.has(monster.id)) this.think(monster, position, now);
+      if (monster !== this.dragon && !this.performing.has(monster.id)) this.think(monster, position, now);
       if (this.transitioning) break;
     }
   }

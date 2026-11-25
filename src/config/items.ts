@@ -12,7 +12,12 @@ export interface Item {
   preco: number;
 }
 
+export type Shop = 'mercador' | 'ferreiro';
+
 const catalog: Item[] = [
+  { id: 'lanca', nome: 'Lança de vigia', tipo: 'arma', ataque: 9, defesa: 0, icone: 6, cor: 0xc0c8a1, preco: 32 },
+  { id: 'alabarda', nome: 'Alabarda da cripta', tipo: 'arma', ataque: 15, defesa: 0, icone: 7, cor: 0xc0c8a1, preco: 58 },
+  { id: 'brasa', nome: 'Lança de Varkhaz', tipo: 'arma', ataque: 22, defesa: 2, icone: 8, cor: 0xf7ac72, preco: 120 },
   { id: 'espada', nome: 'Espada de ferro', tipo: 'arma', ataque: 4, defesa: 0, icone: 0, cor: 0x9fbfc9, preco: 18 },
   { id: 'elmo', nome: 'Elmo do vigia', tipo: 'elmo', ataque: 0, defesa: 2, icone: 1, cor: 0xc0b297, preco: 14 },
   { id: 'cota', nome: 'Cota de malha', tipo: 'armadura', ataque: 0, defesa: 3, icone: 2, cor: 0x8eaaa9, preco: 22 },
@@ -25,4 +30,8 @@ export const items = Object.fromEntries(catalog.map(item => [item.id, item]));
 
 export function getItem(id: string): Item | undefined {
   return Object.hasOwn(items, id) ? items[id] : undefined;
+}
+
+export function stock(shop: Shop): Item[] {
+  return catalog.filter(item => shop === 'ferreiro' ? item.tipo === 'arma' && item.id !== 'brasa' : item.tipo !== 'arma');
 }
