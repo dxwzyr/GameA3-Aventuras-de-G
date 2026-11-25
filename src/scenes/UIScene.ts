@@ -28,6 +28,8 @@ export class UIScene extends Phaser.Scene {
   private message?: Label;
   private connection?: Label;
   private lastMessage = '';
+  private logExpanded = false;
+  private logPanel?: Phaser.GameObjects.Rectangle;
   private bagCells: Cell[] = [];
   private gearCells = new Map<Slot, Cell>();
   private tooltip?: Phaser.GameObjects.Container;
@@ -74,11 +76,24 @@ export class UIScene extends Phaser.Scene {
     this.message = undefined;
     this.connection = undefined;
     this.lastMessage = '';
+    this.logExpanded = false;
+    this.logPanel = undefined;
+    const fitInterface = ({ width, height }: Phaser.Structs.Size) => {
+      const zoom = Math.min(width / 480, height / 270);
+      this.cameras.main.setOrigin(0, 0).setZoom(zoom)
+        .setScroll((480 - width / zoom) / 2, (270 - height / zoom) / 2);
+    };
+    fitInterface(this.scale.gameSize);
+    this.scale.on(Phaser.Scale.Events.RESIZE, fitInterface);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitInterface));
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.mode && pointer.rightButtonDown()) this.world.targetAtPointer(pointer);
     });
     this.input.keyboard!.addKey('I').on('down', () => {
       if (this.world.playing && (!this.mode || this.mode === 'bag')) this.toggleBag();
+    });
+    this.input.keyboard!.addKey('L').on('down', () => {
+      if (!this.mode && this.world.playing) this.toggleLog();
     });
     this.input.keyboard!.addKey('M').on('down', () => this.toggleWorldMap());
     this.input.keyboard!.addKey('ESC').on('down', () => {
@@ -140,6 +155,17 @@ export class UIScene extends Phaser.Scene {
     if (mode === 'dev-items' && !keepPaused) this.scene.pause('Game');
     const veil = this.add.rectangle(0, 0, 480, 270, 0x120c0b, mode === 'menu' ? 0.51 : 0.68)
       .setOrigin(0).setInteractive();
+    const fitVeil = ({ width, height }: Phaser.Structs.Size) => {
+      const zoom = Math.min(width / 480, height / 270);
+      const w = Math.ceil(width / zoom);
+      const h = Math.ceil(height / zoom);
+      veil.setPosition((480 - w) / 2, (270 - h) / 2).setSize(w, h);
+      const hitArea = veil.input?.hitArea as Phaser.Geom.Rectangle | undefined;
+      hitArea?.setSize(w, h);
+    };
+    fitVeil(this.scale.gameSize);
+    this.scale.on(Phaser.Scale.Events.RESIZE, fitVeil);
+    veil.once(Phaser.GameObjects.Events.DESTROY, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitVeil));
     this.modal = this.add.container(0, 0, [veil]).setDepth(20);
     return this.modal;
   }
@@ -210,85 +236,75 @@ export class UIScene extends Phaser.Scene {
   }
 
   private hud(): void {
-    this.add.image(85, 37, 'arte-status').setDisplaySize(157, 57);
-    this.box(53, 15, 104, 48).setFillStyle(panel, 0.95);
-    this.add.sprite(29, 40, 'cavaleiro', 0).setDisplaySize(35, 35);
-    this.label(59, 16, 'GUERREIRO', 8, gold);
-    this.stats.push(this.label(152, 16, '', 8, muted).setOrigin(1, 0));
+    this.box(8, 8, 121, 49).setFillStyle(panel, 0.84);
+    this.stats.push(this.label(15, 9, '', 8, gold));
     for (const [index, title, color] of [[0, 'VIDA', 0xd65e5a], [1, 'MANA', 0x6d9fc6], [2, 'XP', 0xcfa25c]] as const) {
-      const y = 32 + index * 11;
-      this.label(59, y - 6, title, 8, muted);
-      this.bars[index] = createStatusBar(this, 102, y, index === 2 ? color : 0x604034, 37);
+      const y = 24 + index * 10;
+      this.label(15, y - 6, title, 8, muted);
+      this.bars[index] = createStatusBar(this, 65, y, index === 2 ? color : 0x604034, 39);
       if (index < 2) {
-        this.statFills[index] = this.add.image(83, y, index === 0 ? 'arte-vida' : 'arte-mana')
-          .setOrigin(0, 0.5).setDisplaySize(37, 5);
+        this.statFills[index] = this.add.image(45, y, index === 0 ? 'arte-vida' : 'arte-mana')
+          .setOrigin(0, 0.5).setDisplaySize(39, 5);
       }
-      this.stats.push(this.label(152, y - 6, '', 8, ivory).setOrigin(1, 0));
+      this.stats.push(this.label(123, y - 6, '', 8, ivory).setOrigin(1, 0));
     }
 
-    this.ammoIcon = this.add.image(19, 74, 'municao').setDisplaySize(16, 16).setVisible(false);
-    this.ammoHud = this.label(30, 68, '', 8, ivory).setInteractive({ useHandCursor: true });
+    this.cooldownLabel = this.label(15, 46, 'ATAQUE PRONTO', 8, gold);
+    this.cooldownFill = this.add.rectangle(9, 55, 119, 2, gold).setOrigin(0);
+    this.ammoIcon = this.add.image(14, 65, 'municao').setDisplaySize(12, 12).setVisible(false);
+    this.ammoHud = this.label(23, 59, '', 8, ivory).setInteractive({ useHandCursor: true });
     this.ammoHud.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (pointer.leftButtonDown() && !this.blocksMovement) this.world.cycleAmmo();
     });
 
-    this.box(8, 85, 151, 26).setFillStyle(panel, 0.92);
-    this.cooldownLabel = this.label(15, 88, 'ATAQUE PRONTO', 8, gold);
-    this.box(15, 101, 137, 5, 0x47312a, 0x6e4a30);
-    this.cooldownFill = this.add.rectangle(15, 101, 137, 5, gold).setOrigin(0);
-
-    const mapX = 420;
-    const mapY = 63;
-    this.add.circle(mapX, mapY, 43, 0x19120f);
-    this.add.image(mapX, mapY, `mini-${this.world.progress.mapa}`).setDisplaySize(74, 41);
+    const mapX = 445;
+    const mapY = 32;
+    this.add.circle(mapX, mapY, 23, 0x19120f);
+    this.add.image(mapX, mapY, `mini-${this.world.progress.mapa}`).setDisplaySize(40, 22);
     this.minimapDots = this.add.graphics();
-    this.add.image(mapX, mapY, 'arte-bussola').setDisplaySize(113, 113);
-    this.box(359, 112, 112, 16);
-    this.label(415, 114, this.world.location, 8, ivory).setOrigin(0.5, 0);
-    this.label(415, 130, 'M  MAPA GERAL', 8, gold).setOrigin(0.5, 0);
-    this.add.zone(mapX, mapY + 5, 103, 133).setInteractive({ useHandCursor: true })
+    this.add.image(mapX, mapY, 'arte-bussola').setDisplaySize(60, 60);
+    this.label(469, 60, this.world.location, 8, ivory).setOrigin(1, 0);
+    this.label(469, 70, 'M Mapa', 8, gold).setOrigin(1, 0);
+    this.add.zone(433, 42, 74, 78).setInteractive({ useHandCursor: true })
       .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         if (pointer.leftButtonDown()) this.toggleWorldMap();
       });
-    this.connection = this.label(470, 142, '', 8, ivory).setOrigin(1, 0);
+    this.connection = this.label(469, 81, '', 8, ivory).setOrigin(1, 0);
 
-    this.add.image(140, 235, 'arte-registro').setDisplaySize(272, 65);
-    this.box(12, 207, 264, 54).setFillStyle(0x281c16, 0.92);
-    this.label(18, 211, 'REGISTRO', 8, gold);
-    this.message = this.label(18, 222, '', 8).setMaxWidth(250, 32);
-    this.add.image(375, 227, 'arte-atalhos').setDisplaySize(159, 35);
+    this.logPanel = this.box(8, 223, 235, 39).setFillStyle(0x281c16, 0.8);
+    this.button(14, 226, 58, 'L Registro', () => this.toggleLog());
+    this.message = this.label(78, 225, '', 8).setMaxWidth(158, 32);
+
     ['F1', 'F2', 'F3', 'F4'].forEach((key, index) => {
-      const x = 318 + 37 * index;
-      this.label(x, 227, key, 9).setOrigin(0.5);
-      this.add.zone(x, 227, 27, 26).setInteractive({ useHandCursor: true })
-        .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-          if (pointer.leftButtonDown()) this.world.useAbility(index);
-        });
+      this.button(351 + 29 * index, 215, 26, key, () => this.world.useAbility(index));
     });
-    this.button(286, 241, 92, 'I Mochila', () => this.toggleBag());
-    const audioButton = this.button(422, 241, 48, this.world.muted ? 'Mudo' : 'Som', () => {
+    this.button(351, 240, 79, 'I Mochila', () => this.toggleBag());
+    const audioButton = this.button(433, 240, 31, this.world.muted ? 'Mudo' : 'Som', () => {
       this.world.toggleAudio();
       this.hudSound?.setText(this.world.muted ? 'Mudo' : 'Som');
     });
     this.hudSound = audioButton.getAt(1) as Label;
-
     if (this.world.devMode) {
-      const y = this.world.progress.mapa === 'sonho' ? 75 : 8;
-      this.button(176, y, 88, 'F8 Modo dev', () => this.toggleDev());
-      this.flightStatus = this.label(177, y + 26, '', 8, 0xa7ecff);
+      this.button(280, 240, 67, 'F8 Dev', () => this.toggleDev());
+      this.flightStatus = this.label(15, 73, '', 8, 0xa7ecff);
     }
-
     if (this.world.progress.mapa === 'sonho') {
       this.velakHud = new VelakHud(this);
       return;
     }
-
     const seal = this.add.image(13, 0, 'arte-icone-dragao').setDisplaySize(40, 40);
     const backing = this.add.rectangle(33, -8, 199, 16, 0x28100d).setOrigin(0, 0.5);
     this.bossFill = this.add.image(33, -8, 'arte-lava').setOrigin(0, 0.5).setDisplaySize(199, 14);
     const frame = this.add.image(104, 0, 'arte-barra-boss').setDisplaySize(272, 74);
-    this.bossTitle = this.label(380, 156, '', 8, 0xffd3a0).setOrigin(0.5).setVisible(false);
-    this.bossBar = this.add.container(311, 184, [backing, this.bossFill, seal, frame]).setScale(0.66).setVisible(false);
+    this.bossTitle = this.label(240, 10, '', 8, 0xffd3a0).setOrigin(0.5).setVisible(false);
+    this.bossBar = this.add.container(183, 34, [backing, this.bossFill, seal, frame]).setScale(0.55).setVisible(false);
+  }
+
+  private toggleLog(): void {
+    this.logExpanded = !this.logExpanded;
+    this.logPanel?.setPosition(8, this.logExpanded ? 181 : 223).setSize(this.logExpanded ? 326 : 235, this.logExpanded ? 81 : 39);
+    this.message?.setPosition(78, this.logExpanded ? 186 : 225).setMaxWidth(this.logExpanded ? 243 : 158, 32);
+    this.lastMessage = '';
   }
 
   private toggleWorldMap(): void {
@@ -456,9 +472,9 @@ export class UIScene extends Phaser.Scene {
     const { width, height, markers } = this.world.minimap;
     this.minimapDots.clear();
     for (const { tile, color } of markers) {
-      const radius = color === 0xfaf8e0 ? 2 : 1.25;
-      const x = 383 + ((tile.x + 0.5) / width) * 74;
-      const y = 42.5 + ((tile.y + 0.5) / height) * 41;
+      const radius = color === 0xfaf8e0 ? 1.5 : 0.85;
+      const x = 425 + ((tile.x + 0.5) / width) * 40;
+      const y = 21 + ((tile.y + 0.5) / height) * 22;
       this.minimapDots.fillStyle(0x1d1010).fillCircle(x, y, radius + 1);
       this.minimapDots.fillStyle(color).fillCircle(x, y, radius);
     }
@@ -514,15 +530,20 @@ export class UIScene extends Phaser.Scene {
           const id = this.world.progress.mochila[i];
           if (!id) return;
           this.hideTooltip();
-          this.dragIcon = this.add.image(pointer.x, pointer.y, 'items', getItem(id)!.icone).setDepth(25);
+          const point = this.uiPoint(pointer);
+          this.dragIcon = this.add.image(point.x, point.y, 'items', getItem(id)!.icone).setDepth(25);
         });
-        cell.hit.on('drag', (pointer: Phaser.Input.Pointer) => this.dragIcon?.setPosition(pointer.x, pointer.y));
+        cell.hit.on('drag', (pointer: Phaser.Input.Pointer) => {
+          const point = this.uiPoint(pointer);
+          this.dragIcon?.setPosition(point.x, point.y);
+        });
         cell.hit.on('dragend', (pointer: Phaser.Input.Pointer) => {
           if (!this.dragIcon) return;
           this.dragIcon.destroy();
           this.dragIcon = undefined;
+          const point = this.uiPoint(pointer);
           for (const [slot, target] of this.gearCells) {
-            if (target.hit.getBounds().contains(pointer.x, pointer.y)) {
+            if (target.hit.getBounds().contains(point.x, point.y)) {
               this.world.equip(i, slot);
               break;
             }
@@ -591,10 +612,15 @@ export class UIScene extends Phaser.Scene {
     return { hit, icon };
   }
 
+  private uiPoint(pointer: Phaser.Input.Pointer): Phaser.Math.Vector2 {
+    return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+  }
+
   private showTooltip(pointer: Phaser.Input.Pointer, item: Item): void {
     this.hideTooltip();
-    const x = Math.min(pointer.x + 10, 355);
-    const y = Math.min(pointer.y + 12, 239);
+    const point = this.uiPoint(pointer);
+    const x = Math.min(point.x + 10, 355);
+    const y = Math.min(point.y + 12, 239);
     this.tooltip = this.add.container(x, y, [
       this.box(0, 0, 122, 28, 0x172322, gold),
       this.label(5, 2, item.nome, 9, item.cor),
@@ -634,7 +660,7 @@ export class UIScene extends Phaser.Scene {
     const ready = cooldown.remaining === 0;
     this.cooldownLabel?.setText(ready ? 'ATAQUE PRONTO' : `RECARGA  ${(Math.ceil(cooldown.remaining / 100) / 10).toFixed(1).replace('.', ',')} s`)
       .setTint(ready ? gold : 0xffb68e);
-    this.cooldownFill?.setDisplaySize(137 * cooldown.progress, 5).setFillStyle(ready ? gold : 0xe98553);
+    this.cooldownFill?.setDisplaySize(119 * cooldown.progress, 2).setFillStyle(ready ? gold : 0xe98553);
     const selectedAmmo = this.world.selectedAmmo;
     this.ammoIcon?.setVisible(Boolean(selectedAmmo));
     this.ammoHud?.setVisible(Boolean(selectedAmmo));
@@ -644,7 +670,7 @@ export class UIScene extends Phaser.Scene {
       this.ammoIcon?.setFrame(ammo.frame);
       this.ammoHud?.setText(`${ammo.name} x${count}  T`).setTint(count > 0 ? ivory : 0xff9c88);
     }
-    this.flightStatus?.setText(this.world.flying ? 'VOO LIGADO  F9 PARA POUSAR' : 'F9  VOO DESLIGADO');
+    this.flightStatus?.setText(this.world.flying ? 'DEV IMORTAL · VOO LIGADO' : 'DEV IMORTAL');
     const encounter = this.world.bossStatus;
     this.velakHud?.update(time, encounter?.id === 'velak' ? encounter : undefined);
     const boss = encounter?.id === 'dragao' ? encounter : undefined;
@@ -665,7 +691,8 @@ export class UIScene extends Phaser.Scene {
       if (fill) fill.setCrop(0, 0, fill.width * ratio, fill.height);
       this.stats[index + 1]?.setText(`${value}/${maximum[index]}`);
     });
-    const message = this.world.messages.join('\n');
+    const latest = this.world.messages.at(-1) ?? '';
+    const message = this.logExpanded ? this.world.messages.join('\n') : latest.length > 78 ? latest.slice(0, 75) + '...' : latest;
     if (message !== this.lastMessage) {
       this.lastMessage = message;
       this.message?.setText(message);

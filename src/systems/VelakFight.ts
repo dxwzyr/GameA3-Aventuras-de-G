@@ -178,8 +178,8 @@ export class VelakFight {
       const x = tile.x * 32;
       const y = tile.y * 32;
       const fill = this.phase === 4 ? 0xed65fd : this.phase === 3 ? 0xab51e7 : 0x53cce7;
-      this.warning.fillStyle(fill, impact ? 0.75 : 0.32).fillRect(x + 1, y + 1, 30, 30);
-      this.warning.lineStyle(1, impact ? 0xf1ffff : 0xbbf1ff, 0.95).strokeRect(x + 1, y + 1, 30, 30);
+      this.warning.fillStyle(fill, impact ? 0.65 : 0.17).fillRect(x + 1, y + 1, 30, 30);
+      this.warning.lineStyle(1, impact ? 0xf1ffff : 0xbbf1ff, impact ? 0.95 : 0.73).strokeRect(x + 1, y + 1, 30, 30);
       this.warning.lineBetween(x + 13, y + 16, x + 19, y + 16).lineBetween(x + 16, y + 13, x + 16, y + 19);
       if (!impact || index % 3 !== 0) continue;
       const scene = this.arena.scene;

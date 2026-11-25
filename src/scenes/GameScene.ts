@@ -36,7 +36,7 @@ const mapTints: Record<MapId, number> = {
 };
 const walkSpeed = 5;
 const controlBuffer = 235;
-const meleeCooldown = 2000;
+const attackInterval = 500;
 const slashAngles: Partial<Record<Direction, number>> = { down: 90, up: -90, right: 0, left: 180 };
 interface Destination {
   tile: Tile;
@@ -103,7 +103,6 @@ export class GameScene extends Phaser.Scene {
   private lastPlayerY = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nextAttack = 0;
-  private attackDuration = 0;
   private music?: Phaser.Sound.BaseSound;
   private atmosphere!: WorldAtmosphere;
   private transitioning = false;
@@ -143,7 +142,6 @@ export class GameScene extends Phaser.Scene {
     this.evadeUntil = 0;
     this.gait = 0;
     this.nextAttack = 0;
-    this.attackDuration = 0;
     this.location = maps[this.progress.mapa];
 
     registerAnimations(this);
@@ -272,6 +270,14 @@ export class GameScene extends Phaser.Scene {
     this.marker = this.add.rectangle(0, 0, 30, 30).setStrokeStyle(2, 0xf86f70).setDepth(1510).setVisible(false);
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.player, true, 1, 1, -32, -32);
+    const fitWorld = ({ width, height }: Phaser.Structs.Size) => {
+      const view = Math.min(width / 540, height / 304);
+      const cover = Math.max(width / map.widthInPixels, height / map.heightInPixels);
+      this.cameras.main.setZoom(Math.max(view, cover));
+    };
+    fitWorld(this.scale.gameSize);
+    this.scale.on(Phaser.Scale.Events.RESIZE, fitWorld);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitWorld));
 
     const started = this.gridEngine.movementStarted().subscribe(({ charId, direction }) => {
       if (charId !== hero && !this.performing.has(charId)) this.animate(charId, `walk-${direction}`);
@@ -707,7 +713,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private hurtPlayer(amount: number): void {
-    if (this.flying || this.transitioning || this.playTime < this.evadeUntil) return;
+    if (this.devMode || this.flying || this.transitioning || this.playTime < this.evadeUntil) return;
     const damage = Math.max(1, amount - this.defense);
     this.progress.vida = Math.max(0, this.progress.vida - damage);
     this.float(this.player, `-${damage}`, 0xfd9497);
@@ -1126,7 +1132,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.progress.mana -= skill.cost;
     this.say(weapon ? `Disparo especial F${index + 1}.` : skill.name);
-    this.startAttackCooldown(weapon?.interval ?? meleeCooldown);
+    this.startAttackCooldown();
     const damage = Math.floor(this.damage * skill.power);
     const targetTile = this.gridEngine.getPosition(target.id);
     if (ammo) this.shoot(targetTile, damage, ammo, target);
@@ -1208,12 +1214,11 @@ export class GameScene extends Phaser.Scene {
 
   get attackCooldown(): { remaining: number; progress: number } {
     const remaining = Math.max(0, this.nextAttack - this.playTime);
-    return { remaining, progress: remaining > 0 ? 1 - remaining / this.attackDuration : 1 };
+    return { remaining, progress: remaining > 0 ? 1 - remaining / attackInterval : 1 };
   }
 
-  private startAttackCooldown(duration: number): void {
-    this.attackDuration = duration;
-    this.nextAttack = this.playTime + duration;
+  private startAttackCooldown(): void {
+    this.nextAttack = this.playTime + attackInterval;
     this.pendingAttack = undefined;
   }
 
@@ -1231,7 +1236,7 @@ export class GameScene extends Phaser.Scene {
     const monster = this.manualTarget(input, facing, weapon?.range);
     const targetTile = monster ? this.gridEngine.getPosition(monster.id) : undefined;
     if (!weapon) {
-      this.startAttackCooldown(meleeCooldown);
+      this.startAttackCooldown();
       this.strike(targetTile ? faceTile(from, targetTile) : facing, this.damage, this.isBoss(monster) ? 2 : 1, monster);
       return;
     }
@@ -1246,7 +1251,7 @@ export class GameScene extends Phaser.Scene {
       this.say('A linha de tiro está bloqueada.');
       return;
     }
-    this.startAttackCooldown(weapon.interval);
+    this.startAttackCooldown();
     this.shoot(destination, this.damage, ammo, monster);
   }
 

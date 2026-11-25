@@ -33,7 +33,8 @@ export class VelakHud {
     this.life = scene.add.graphics();
     this.portrait = scene.add.sprite(173, 45, 'velak-rosto').setDisplaySize(27, 27);
     this.info = scene.add.bitmapText(x, 59, 'pixel-8', '', 8).setOrigin(0.5, 0).setTint(0xe8dbff);
-    this.layer = scene.add.container(0, 0, [this.sparks, title, ember, this.life, this.portrait, this.info]).setVisible(false);
+    this.layer = scene.add.container(240 - x * 0.67, 3, [this.sparks, title, ember, this.life, this.portrait, this.info])
+      .setScale(0.67).setVisible(false);
   }
 
   update(time: number, status?: { life: number; total: number; phase: number }): void {

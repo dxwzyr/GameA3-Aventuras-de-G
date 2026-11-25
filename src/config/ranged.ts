@@ -3,7 +3,6 @@ export type AmmoFamily = 'flecha' | 'virote' | 'dardo';
 export interface RangedWeapon {
   family: AmmoFamily;
   range: number;
-  interval: number;
 }
 
 export const ammunition = {

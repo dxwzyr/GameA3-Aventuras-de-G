@@ -59,9 +59,9 @@ Com o jogo aberto, **Esc** pausa o combate. No menu de pausa, você pode alterna
 
 ## Movimento e combate
 
-O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Cada golpe corpo a corpo recarrega em 2 segundos. Os disparos usam a recarga da arma equipada. O contador e a barra no HUD mostram quando o próximo ataque fica disponível. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
+O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Golpes, disparos e habilidades do jogador compartilham uma recarga de 0,5 segundo. O contador e a barra no HUD mostram quando o próximo ataque fica disponível. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
 
-O visual do guerreiro acompanha a arma e os equipamentos que você veste. A interface e o cenário se ajustam juntos ao tamanho da janela e preservam a proporção 16:9.
+O visual do guerreiro acompanha a arma e os equipamentos que você veste. O cenário preenche a janela, e a interface compacta se ajusta sem esticar. Use **L** ou clique em **Registro** para expandir as mensagens.
 
 ## Combate à distância
 
@@ -85,7 +85,7 @@ A trilha fornecida usa três loops com sobreposição nas emendas. A fase do dra
 
 ## Modo dev
 
-Escolha **Modo dev** no menu inicial. A sessão tem sua própria mochila, ouro para testar compras e ferramentas que ficam disponíveis apenas enquanto você está nesse modo.
+Escolha **Modo dev** no menu inicial para jogar com invulnerabilidade. A sessão tem sua própria mochila, ouro para testar compras e ferramentas que ficam disponíveis apenas enquanto você está nesse modo.
 
 - **F8** abre o painel para teleportar entre os quatro mapas, restaurar vida e mana, testar ou reiniciar Varkhaz e Velak ou sair da arena.
 - **F8 → Itens de teste** abre um catálogo com todas as armas, equipamentos e munições. Escolha um item para equipá-lo direto ou adicionar uma cópia à mochila. Armas à distância recebem 30 unidades de cada munição compatível se o estoque for menor. Na aba **Munição**, você também pode carregar lotes de 30.

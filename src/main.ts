@@ -19,7 +19,7 @@ new Phaser.Game({
   antialias: false,
   roundPixels: true,
   disableContextMenu: true,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, zoom: 1 },
+  scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH, zoom: 1 },
   plugins: { scene: [{ key: 'gridEngine', plugin: GridEngine, mapping: 'gridEngine' }] },
   scene: [BootScene, GameScene, UIScene]
 });
