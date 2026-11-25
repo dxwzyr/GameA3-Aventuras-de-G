@@ -24,6 +24,7 @@ import { visual } from '../config/visual';
 import { movimento, tileSize } from '../config/movimento';
 import { WalkAnimator } from '../systems/WalkAnimator';
 import { HeroMovement } from '../systems/HeroMovement';
+import { InventoryActions } from '../systems/InventoryActions';
 import { GuestMotion } from '../systems/GuestMotion';
 import { getGameEventBus } from '../systems/GameEventBus';
 
@@ -68,6 +69,7 @@ interface Drop {
   id: string;
   tile: Tile;
   marker: Phaser.GameObjects.Container;
+  dispose(): void;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -104,6 +106,7 @@ export class GameScene extends Phaser.Scene {
   private stepEndsAtPortal = false;
   private walkingOnDirt = false;
   private heroMovement!: HeroMovement;
+  private inventoryActions!: InventoryActions;
   private nextAttack = 0;
   private heroAttack?: HeroAttack;
   private music?: Phaser.Sound.BaseSound;
@@ -130,7 +133,7 @@ export class GameScene extends Phaser.Scene {
     this.guests.clear();
     this.onlineStatus = '';
     this.monsters.clear();
-    this.drops.clear();
+    this.clearDrops();
     this.performing.clear();
     this.target = undefined;
     this.merchants.clear();
@@ -311,6 +314,19 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitWorld));
 
     for (const [id, sprite] of this.sprites) this.walks.set(id, new WalkAnimator(sprite));
+    this.inventoryActions = new InventoryActions({
+      progress: this.progress,
+      playerTile: () => this.position,
+      playing: () => this.playing,
+      flying: () => this.flying,
+      transitioning: () => this.transitioning,
+      rangedFamily: () => this.rangedWeapon?.family,
+      selectedAmmo: () => this.selectedAmmo,
+      merchantTile: shop => this.merchants.get(shop),
+      say: message => this.say(message),
+      sound: () => this.playSound('item'),
+      save: () => this.save()
+    });
     this.heroMovement = new HeroMovement(this, {
       isPlaying: () => this.playing,
       isTransitioning: () => this.transitioning,
@@ -366,6 +382,7 @@ export class GameScene extends Phaser.Scene {
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', visibility);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.clearDrops();
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateMovementVisuals, this);
       step.unsubscribe();
       finished.unsubscribe();
@@ -784,38 +801,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   selectAmmo(id: AmmoId): void {
-    if (!this.playing || this.transitioning || this.rangedWeapon?.family !== ammunition[id].family) return;
-    this.progress.municaoAtiva = id;
-    this.say(`Munição: ${ammunition[id].name}.`);
-    this.save();
+    this.inventoryActions.selectAmmo(id);
   }
 
   cycleAmmo(): void {
-    const family = this.rangedWeapon?.family;
-    if (!family) return;
-    const available = ammoIds.filter(id => ammunition[id].family === family && (this.progress.municao[id] ?? 0) > 0);
-    if (!available.length) {
-      this.say('Compre munição compatível com a arma.');
-      return;
-    }
-    const selected = this.selectedAmmo;
-    const next = selected ? available.indexOf(selected) + 1 : 0;
-    this.selectAmmo(available[next % available.length]);
+    this.inventoryActions.cycleAmmo();
   }
 
   buyAmmo(id: AmmoId): void {
-    if (!this.playing || this.transitioning || !this.canTrade('ferreiro')) return;
-    const ammo = ammunition[id];
-    const count = this.progress.municao[id] ?? 0;
-    if (count + ammo.pack > ammoLimit || this.progress.ouro < ammo.price) {
-      this.say(count + ammo.pack > ammoLimit ? 'Limite de munição atingido.' : 'Você precisa de mais moedas.');
-      return;
-    }
-    this.progress.ouro -= ammo.price;
-    this.progress.municao[id] = count + ammo.pack;
-    this.say(`Você comprou ${ammo.pack}x ${ammo.name}.`);
-    this.playSound('item');
-    this.save();
+    this.inventoryActions.buyAmmo(id);
   }
 
   private shotProblem(monster: Monster, id: AmmoId): string | null {
@@ -1065,6 +1059,11 @@ export class GameScene extends Phaser.Scene {
     return items[swordLoot[0][0]];
   }
 
+  private clearDrops(): void {
+    for (const drop of this.drops) drop.dispose();
+    this.drops.clear();
+  }
+
   private drop(item: Item, tile: Tile): void {
     const x = tile.x * tileSize + 16;
     const y = tile.y * tileSize + 17;
@@ -1075,99 +1074,57 @@ export class GameScene extends Phaser.Scene {
       : undefined;
     const marker = this.add.container(x, y, relic ? [box, relic, symbol.setPosition(0, -19)] : [box, symbol])
       .setSize(relic ? 42 : 20, relic ? 48 : 20).setDepth(1450);
+    let pulse: Phaser.Tweens.Tween | undefined;
     if (item.tipo === 'arma') {
       const glow = this.add.rectangle(0, 0, 22, 22).setStrokeStyle(1, item.cor).setAlpha(0.25);
       marker.addAt(glow, 0);
-      const pulse = this.tweens.add({ targets: glow, alpha: 0.65, duration: 630, yoyo: true, repeat: -1 });
-      glow.once(Phaser.GameObjects.Events.DESTROY, () => pulse.stop());
+      const glowPulse = this.tweens.add({ targets: glow, alpha: 0.65, duration: 630, yoyo: true, repeat: -1 });
+      pulse = glowPulse;
+      glow.once(Phaser.GameObjects.Events.DESTROY, () => glowPulse.stop());
     }
-    const drop = { id: item.id, tile, marker };
+    let disposed = false;
+    let onPointerDown: ((pointer: Phaser.Input.Pointer) => void) | undefined;
+    const drop: Drop = {
+      id: item.id, tile, marker,
+      dispose: () => {
+        if (disposed) return;
+        disposed = true;
+        if (onPointerDown) marker.off('pointerdown', onPointerDown);
+        pulse?.stop();
+        marker.destroy();
+      }
+    };
     this.drops.add(drop);
-    marker.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.leftButtonDown()) this.pickup(drop);
-    });
+    onPointerDown = pointer => { if (pointer.leftButtonDown()) this.pickup(drop); };
+    marker.setInteractive({ useHandCursor: true }).on('pointerdown', onPointerDown);
   }
 
   private pickup(drop: Drop): void {
-    if (!this.playing || this.flying || !this.drops.has(drop)) return;
-    if (distance(this.gridEngine.getPosition(hero), drop.tile) > 1) {
-      this.say('Aproxime-se para recolher o item.');
-      return;
-    }
-    const index = this.progress.mochila.indexOf(null);
-    if (index === -1) {
-      this.say('A mochila está cheia.');
-      return;
-    }
-    this.progress.mochila[index] = drop.id;
-    if (drop.id === 'brasa') this.progress.brasaPendente = false;
-    if (drop.id === 'espada-fogo-dourado') this.progress.fogoPendente = false;
-    if (drop.id === 'adaga-sonho') this.progress.sonhoPendente = false;
-    drop.marker.destroy();
-    this.drops.delete(drop);
-    this.say(`Você recolheu ${getItem(drop.id)!.nome}.`);
-    this.playSound('item');
-    this.save();
+    if (!this.drops.has(drop)) return;
+    this.inventoryActions.pickup(drop.id, drop.tile, () => {
+      drop.dispose();
+      this.drops.delete(drop);
+    });
   }
 
   equip(index: number, slot: Slot): boolean {
-    const id = this.progress.mochila[index];
-    if (!id || getItem(id)?.tipo !== slot) {
-      this.say('Escolha o espaço que corresponde ao item.');
-      return false;
-    }
-    this.progress.mochila[index] = this.progress.equipamento[slot] ?? null;
-    this.progress.equipamento[slot] = id;
-    this.playSound('item');
-    this.save();
-    return true;
+    return this.inventoryActions.equip(index, slot);
   }
 
   unequip(slot: Slot): void {
-    const id = this.progress.equipamento[slot];
-    if (!id) return;
-    const index = this.progress.mochila.indexOf(null);
-    if (index < 0) {
-      this.say('A mochila está cheia.');
-      return;
-    }
-    this.progress.mochila[index] = id;
-    delete this.progress.equipamento[slot];
-    this.save();
+    this.inventoryActions.unequip(slot);
   }
 
   buy(id: string, shop: Shop): void {
-    const item = stock(shop).find(entry => entry.id === id);
-    if (!item || !this.canTrade(shop)) return;
-    const index = this.progress.mochila.indexOf(null);
-    if (index < 0 || this.progress.ouro < item.preco) {
-      this.say(index < 0 ? 'A mochila está cheia.' : 'Você precisa de mais moedas.');
-      return;
-    }
-    this.progress.ouro -= item.preco;
-    this.progress.mochila[index] = id;
-    this.say(`Você comprou ${item.nome}.`);
-    this.playSound('item');
-    this.save();
+    this.inventoryActions.buy(id, shop);
   }
 
   sell(index: number, shop: Shop): void {
-    const id = this.progress.mochila[index];
-    const item = id && getItem(id);
-    if (!item || !this.canTrade(shop)) return;
-    if (item.id === 'adaga-sonho' || item.id === 'brasa') {
-      this.say(`${item.nome} é uma relíquia única.`);
-      return;
-    }
-    this.progress.ouro += Math.floor(item.preco / 2);
-    this.progress.mochila[index] = null;
-    this.say(`Você vendeu ${item.nome}.`);
-    this.save();
+    this.inventoryActions.sell(index, shop);
   }
 
   canTrade(shop: Shop): boolean {
-    const tile = this.merchants.get(shop);
-    return Boolean(!this.flying && tile && distance(this.position, tile) === 1);
+    return this.inventoryActions.canTrade(shop);
   }
 
   private interact(preferred?: Shop): void {
