@@ -15,6 +15,7 @@ import { VelakFight } from '../systems/VelakFight';
 import { VelakMusic } from '../systems/VelakMusic';
 import { DragonFight } from '../systems/DragonFight';
 import { WorldAtmosphere } from '../systems/WorldAtmosphere';
+import { TileAnimation } from '../systems/TileAnimation';
 
 const hero = 'player';
 const tileSize = 32;
@@ -28,12 +29,6 @@ const movementKeys = {
   DOWN: Direction.DOWN, S: Direction.DOWN, RIGHT: Direction.RIGHT, D: Direction.RIGHT
 };
 const movementEntries = Object.entries(movementKeys);
-const mapTints: Record<MapId, number> = {
-  cidade: 0xfff8e5,
-  ruinas: 0xdce9ed,
-  cume: 0xffe1d2,
-  sonho: 0xeae3ff
-};
 const walkSpeed = 5;
 const controlBuffer = 235;
 const attackInterval = 500;
@@ -104,6 +99,7 @@ export class GameScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nextAttack = 0;
   private music?: Phaser.Sound.BaseSound;
+  private tileAnimation!: TileAnimation;
   private atmosphere!: WorldAtmosphere;
   private transitioning = false;
   private playTime = 0;
@@ -148,10 +144,13 @@ export class GameScene extends Phaser.Scene {
     const map = this.make.tilemap({ key: this.progress.mapa });
     this.board = map;
     this.atmosphere = new WorldAtmosphere(this, this.progress.mapa, map.widthInPixels, map.heightInPixels);
-    this.add.image(0, 0, `fundo-${this.progress.mapa}`)
-      .setOrigin(0).setTint(mapTints[this.progress.mapa]).setDepth(-100);
-    const tiles = map.addTilesetImage('vale')!;
-    for (const layer of ['chao', 'objetos', 'acima']) map.createLayer(layer, tiles)!.setVisible(false);
+    this.add.image(0, 0, `fundo-${this.progress.mapa}`).setOrigin(0).setDepth(-100);
+    const vale = map.addTilesetImage('vale')!;
+    const cenarios = map.addTilesetImage('cenarios')!;
+    const chao = map.createLayer('chao', [vale, cenarios])!.setDepth(-90);
+    map.createLayer('objetos', vale)!.setVisible(false);
+    const acima = map.createLayer('acima', cenarios)!.setDepth(1300);
+    this.tileAnimation = new TileAnimation(cenarios, [chao, acima]);
 
     const spawn = this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
     const saved = this.progress.posicao;
@@ -494,6 +493,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateHeroVisuals(): void {
+    for (const sprite of this.sprites.values()) {
+      const depth = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
+      if (sprite.depth !== depth) sprite.setDepth(depth);
+    }
     this.updateHeroFrame();
     this.heroEquipment.update(this.player, this.progress.equipamento, this.gridEngine.getFacingDirection(hero));
   }
@@ -1318,6 +1321,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
+    this.tileAnimation.update(delta);
     this.atmosphere.draw(time, this.cameras.main.worldView, this.sprites.values());
     if (!this.playing || this.transitioning) return;
     this.playTime += delta;

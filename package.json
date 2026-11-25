@@ -14,7 +14,8 @@
     "arte:diff": "node scripts/arte/diff.mjs",
     "arte:check": "node scripts/arte/check.mjs",
     "arte:paleta": "node scripts/arte/paleta.mjs",
-    "arte:atlas": "node scripts/arte/atlas.mjs"
+    "arte:atlas": "node scripts/arte/atlas.mjs",
+    "arte:mapas": "node scripts/arte/cenarios.mjs"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",
