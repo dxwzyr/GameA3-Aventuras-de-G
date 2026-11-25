@@ -4,7 +4,7 @@ import { OnlineSession, type OnlinePlayer } from '../systems/online';
 import { HeroEquipment } from '../entities/HeroEquipment';
 import { attackBodyFrame, localHeroSkin } from '../config/weaponArt';
 import { Monster } from '../entities/Monster';
-import { directions, idleFrame, registerAnimations } from '../entities/warrior';
+import { directions, idleFrame } from '../entities/warrior';
 import { getItem, items, stock, swordLoot, type Item, type Slot, type Shop } from '../config/items';
 import { showItemIcon, tickItemIcons } from '../systems/SwordAura';
 import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress, type Tile } from '../systems/progress';
@@ -28,6 +28,7 @@ import { PlayerCombat } from '../systems/PlayerCombat';
 import { EnemyCombat } from '../systems/EnemyCombat';
 import { GuestMotion } from '../systems/GuestMotion';
 import { getGameEventBus } from '../systems/GameEventBus';
+import { WorldSceneSetup } from '../systems/WorldSceneSetup';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -133,164 +134,49 @@ export class GameScene extends Phaser.Scene {
     this.walkingOnDirt = false;
     this.location = maps[this.progress.mapa];
 
-    registerAnimations(this);
-    const map = this.make.tilemap({ key: this.progress.mapa });
-    this.board = map;
-    this.add.image(0, 0, `fundo-${this.progress.mapa}`).setOrigin(0).setDepth(-100);
-    const vale = map.addTilesetImage('vale')!;
-    const cenarios = map.addTilesetImage('cenarios')!;
-    // O Grid Engine bloqueia posições sem tile. A base invisível cobre as lacunas da decoração.
-    map.createBlankLayer('base-logica', vale)!.fill(vale.firstgid).setVisible(false);
-    const chao = map.createLayer('chao', [vale, cenarios])!.setDepth(-90);
-    map.createLayer('objetos', vale)!.setVisible(false);
-    const acima = map.createLayer('acima', cenarios)!.setDepth(1300);
-    this.tileAnimation = new TileAnimation(cenarios, [chao, acima]);
-    const aspecto = visual[this.progress.mapa];
-    document.documentElement.style.setProperty('--cor-borda', aspecto.border);
-    this.atmosphere = new WorldAtmosphere(this, aspecto, map.widthInPixels, map.heightInPixels, acima, cenarios);
-
-    const spawn = this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
-    const saved = this.progress.posicao;
-    const occupied = (layer: string, position: Tile) => map.getObjectLayer(layer)?.objects
-      .some(object => distance(position, this.objectTile(object)) === 0);
-    const canResume = saved && saved.x >= 0 && saved.y >= 0 && saved.x < map.width && saved.y < map.height
-      && !map.getTileAt(saved.x, saved.y, false, 'objetos')?.properties.ge_collide
-      && !occupied('npcs', saved) && !occupied('monstros', saved) && !occupied('portais', saved);
-
-    this.player = this.actor(hero, localHeroSkin);
-    this.heroEquipment = new HeroEquipment(this);
-    this.gridEngine.create(map, {
-      numberOfDirections: NumberOfDirections.FOUR,
-      characters: [{ id: hero, sprite: this.player, startPosition: canResume ? saved : spawn, speed: walkSpeed, offsetY: 1 }]
+    const setup = new WorldSceneSetup(this, {
+      progress: this.progress,
+      muted: this.muted,
+      devMode: this.devMode,
+      playing: () => this.playing,
+      actor: (id, skin = localHeroSkin) => this.actor(id, skin),
+      gridEngine: this.gridEngine,
+      hurtPlayer: amount => this.hurtPlayer(amount),
+      say: text => this.say(text),
+      playCombat: cue => this.playCombat(cue),
+      musicPhase: phase => {
+        this.music?.destroy();
+        this.music = undefined;
+        this.velakMusic?.setPhase(phase);
+      },
+      awakenMusic: () => {
+        this.music?.destroy();
+        this.music = undefined;
+        this.varkhazMusic?.start();
+      },
+      interact: shop => this.interact(shop),
+      clearDrops: () => this.clearDrops(),
+      drop: (item, tile) => this.drop(item, tile),
+      placeSign: (tile, name, offset) => this.placeSign(tile, name, offset),
+      markTrail: (edge, start, label) => this.markTrail(edge, start, label)
     });
-    this.gridEngine.turnTowards(hero, Direction.DOWN);
-
-    for (const object of map.getObjectLayer('monstros')?.objects ?? []) {
-      const species = object.name;
-      if (!isEnemy(species)) continue;
-      const tile = this.objectTile(object);
-      if (species === 'dragao' && this.progress.dragaoDerrotado) {
-        if (this.progress.brasaPendente) this.drop(items.brasa, tile);
-        if (this.progress.fogoPendente) this.drop(items['espada-fogo-dourado'], { x: tile.x + 1, y: tile.y });
-        continue;
-      }
-      if (species === 'velak' && this.progress.velakDerrotado) {
-        if (this.progress.sonhoPendente) this.drop(items['adaga-sonho'], tile);
-        continue;
-      }
-      const id = `monstro-${object.id}`;
-      const boss = species === 'dragao' || species === 'velak';
-      const sprite = this.actor(id, species === 'velak' ? 'velak-corpo' : species);
-      const monster = new Monster(id, species, sprite, tile);
-      this.monsters.set(id, monster);
-      this.gridEngine.addCharacter({ id, sprite, startPosition: tile, speed: monster.stats.speed, offsetY: boss ? 12 : 1 });
-      this.gridEngine.turnTowards(id, Direction.DOWN);
-      if (species === 'dragao') {
-        sprite.play('dragao-idle');
-        this.dragon = monster;
-        this.varkhazMusic = new VarkhazMusic(this, this.muted);
-        this.dragonFight = new DragonFight({
-          scene: this,
-          dragon: monster,
-          playerTile: () => this.position,
-          damage: amount => this.hurtPlayer(amount),
-          announce: message => this.say(message),
-          sound: cue => this.playCombat(cue),
-          bossTile: () => this.gridEngine.getPosition(id),
-          moving: () => this.gridEngine.isMoving(id),
-          approach: (target, speed) => this.approachTile(id, target, speed),
-          halt: () => this.gridEngine.stopMovement(id),
-          awaken: () => {
-            this.music?.destroy();
-            this.music = undefined;
-            this.varkhazMusic?.start();
-          }
-        });
-      }
-      if (species === 'velak') {
-        this.velak = monster;
-        this.velakMusic = new VelakMusic(this, this.muted);
-        this.velakFight = new VelakFight({
-          scene: this,
-          boss: monster,
-          playerTile: () => this.position,
-          bossTile: () => this.gridEngine.getPosition(id),
-          walkable: tile => this.isWalkable(tile),
-          canTeleport: tile => this.isWalkable(tile) && distance(tile, this.position) > 0 && this.isLandingTile(tile),
-          teleport: tile => this.gridEngine.setPosition(id, tile),
-          damage: amount => this.hurtPlayer(amount),
-          say: message => this.say(message),
-          sound: cue => this.playCombat(cue),
-          music: phase => {
-            this.music?.destroy();
-            this.music = undefined;
-            this.velakMusic?.setPhase(phase);
-          }
-        });
-      }
-      sprite.setInteractive(boss
-        ? new Phaser.Geom.Rectangle(10, 4, 140, sprite.height - 16)
-        : new Phaser.Geom.Rectangle(9, 4, 46, 48), Phaser.Geom.Rectangle.Contains);
-    }
-
-    for (const object of map.getObjectLayer('npcs')?.objects ?? []) {
-      const tile = this.objectTile(object);
-      const id = object.name;
-      const shop = id === 'ferreiro' || id === 'mercador' ? id : undefined;
-      if (shop) this.merchants.set(shop, tile);
-      const name = id === 'ferreiro' ? 'BRAM - ARMAS' : id === 'mercador' ? 'ALDA - ITENS' : 'GUARDA';
-      const sprite = this.actor(id, id === 'ferreiro' ? 'ferreiro' : 'guarda');
-      this.gridEngine.addCharacter({ id, sprite, startPosition: tile, offsetY: 1 });
-      sprite.play(id === 'ferreiro' ? 'ferreiro-idle' : 'guarda-idle');
-      this.placeSign(tile, name, -39);
-      sprite.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        if (this.playing && pointer.leftButtonDown()) {
-          if (shop) this.interact(shop);
-          else if (distance(this.position, tile) === 1) this.say('Guarda: a estrada ao norte leva à cripta.');
-        }
-      });
-    }
-
-    for (const stairs of map.getObjectLayer('portais')?.objects ?? []) {
-      const properties = new Map<string, unknown>(
-        (stairs.properties ?? []).map((prop: { name: string; value: unknown }) => [prop.name, prop.value]));
-      const destination = properties.get('destino');
-      if (!isMap(destination)) continue;
-      const tile = this.objectTile(stairs);
-      const x = properties.get('chegadaX');
-      const y = properties.get('chegadaY');
-      const arrival = typeof x === 'number' && typeof y === 'number' ? { x, y } : undefined;
-      this.portals.push({ tile, destination, arrival });
-      const start = properties.get('trilhaInicio');
-      if (typeof start === 'number') this.markTrail(tile, start, stairs.name);
-      else {
-        const ring = this.add.ellipse(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 13, 0xe29d42, 0.32)
-          .setStrokeStyle(1, 0xf0cd89).setDepth(12);
-        this.tweens.add({
-          targets: ring, scaleX: 1.16, scaleY: 1.16, alpha: 0.55,
-          duration: 900, ease: 'Sine.InOut', yoyo: true, repeat: -1
-        });
-        this.placeSign(tile, stairs.name.toUpperCase(), 17);
-      }
-    }
-
-    this.marker = this.add.graphics().setDepth(1510).setVisible(false);
-    for (const x of [-15, 15]) for (const y of [-15, 15]) {
-      this.marker.fillStyle(0x321928).fillRect(x - 2, y - 2, 5, 5);
-      this.marker.fillStyle(0xffad57)
-        .fillRect(Math.min(x, x - Math.sign(x) * 6), y - 1, 7, 2)
-        .fillRect(x - 1, Math.min(y, y - Math.sign(y) * 6), 2, 7);
-    }
-    this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-    this.cameras.main.startFollow(this.player, true, 1, 1, -32, -32);
-    const fitWorld = ({ width, height }: Phaser.Structs.Size) => {
-      const view = Math.min(width / 540, height / 304);
-      const cover = Math.max(width / map.widthInPixels, height / map.heightInPixels);
-      this.cameras.main.setZoom(Math.max(1, Math.floor(view), Math.ceil(cover)));
-    };
-    fitWorld(this.scale.gameSize);
-    this.scale.on(Phaser.Scale.Events.RESIZE, fitWorld);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, fitWorld));
+    const world = setup.setup();
+    this.board = world.board;
+    this.tileAnimation = world.tileAnimation;
+    this.atmosphere = world.atmosphere;
+    this.player = world.player;
+    this.heroEquipment = world.heroEquipment;
+    this.gridEngine = world.gridEngine;
+    this.monsters = world.monsters;
+    this.portals = world.portals;
+    this.marker = world.marker;
+    this.merchants = world.merchants;
+    this.dragon = world.dragon;
+    this.dragonFight = world.dragonFight;
+    this.varkhazMusic = world.varkhazMusic;
+    this.velak = world.velak;
+    this.velakFight = world.velakFight;
+    this.velakMusic = world.velakMusic;
 
     for (const [id, sprite] of this.sprites) this.walks.set(id, new WalkAnimator(sprite));
     this.inventoryActions = new InventoryActions({
