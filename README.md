@@ -36,9 +36,9 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Controle | Ação |
 | --- | --- |
 | Setas ou WASD | Andar um tile por vez |
-| Espaço | Atacar o alvo marcado ou um inimigo no alcance. Com arma à distância, dispara a munição selecionada |
+| Clique esquerdo ou Espaço | Atacar. O clique mira na direção do cursor e o Espaço usa o alvo marcado ou a direção do guerreiro |
 | Shift | Esquivar um tile na direção do movimento ou para onde o guerreiro está virado |
-| Botão direito no monstro | Marcar ou desmarcar o alvo. O guerreiro ataca automaticamente quando o alvo está no alcance da arma |
+| Botão direito no monstro | Marcar ou desmarcar o alvo para mirar e usar habilidades |
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
 | I | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
@@ -59,7 +59,9 @@ Com o jogo aberto, **Esc** pausa o combate. No menu de pausa, você pode alterna
 
 ## Movimento e combate
 
-O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use **Espaço** para atacar sem precisar marcar um alvo e **Shift** para esquivar. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
+O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Cada golpe corpo a corpo recarrega em 2 segundos. Os disparos usam a recarga da arma equipada. O contador e a barra no HUD mostram quando o próximo ataque fica disponível. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
+
+O visual do guerreiro acompanha a arma e os equipamentos que você veste. A interface e o cenário se ajustam juntos ao tamanho da janela e preservam a proporção 16:9.
 
 ## Combate à distância
 

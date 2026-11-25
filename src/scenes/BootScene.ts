@@ -21,6 +21,7 @@ export class BootScene extends Phaser.Scene {
     for (const key of ['chamas', 'adaga-drop']) {
       this.load.spritesheet(`velak-${key}`, `velak/${key}.png`, { frameWidth: 48, frameHeight: 48 });
     }
+    this.load.spritesheet('cavaleiro-sem-arma', 'pacotes/cavaleiro-sem-arma.png', { frameWidth: 64, frameHeight: 64 });
     for (const skin of ['cavaleiro', 'ferreiro', 'guarda', ...Object.keys(enemies).filter(id => id !== 'velak')]) {
       this.load.spritesheet(skin, `pacotes/${skin}.png`, skin === 'dragao'
         ? { frameWidth: 160, frameHeight: 112 }

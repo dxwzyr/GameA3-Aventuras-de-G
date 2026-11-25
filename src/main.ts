@@ -9,16 +9,6 @@ const width = 480;
 const height = 270;
 const parent = document.getElementById('game')!;
 
-function fit(): void {
-  const ratio = Math.min(window.innerWidth / width, window.innerHeight / height);
-  const scale = ratio >= 1 ? Math.floor(ratio) : ratio;
-  parent.style.width = `${width * scale}px`;
-  parent.style.height = `${height * scale}px`;
-}
-
-fit();
-window.addEventListener('resize', fit);
-
 new Phaser.Game({
   type: Phaser.WEBGL,
   parent,

@@ -43,6 +43,8 @@ export class UIScene extends Phaser.Scene {
   private velakHud?: VelakHud;
   private flightStatus?: Label;
   private hudSound?: Label;
+  private cooldownLabel?: Label;
+  private cooldownFill?: Phaser.GameObjects.Rectangle;
 
   constructor() { super('UI'); }
 
@@ -64,6 +66,8 @@ export class UIScene extends Phaser.Scene {
     this.velakHud = undefined;
     this.flightStatus = undefined;
     this.hudSound = undefined;
+    this.cooldownLabel = undefined;
+    this.cooldownFill = undefined;
     this.bars = [];
     this.stats = [];
     this.statFills = [];
@@ -227,6 +231,11 @@ export class UIScene extends Phaser.Scene {
     this.ammoHud.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (pointer.leftButtonDown() && !this.blocksMovement) this.world.cycleAmmo();
     });
+
+    this.box(8, 85, 151, 26).setFillStyle(panel, 0.92);
+    this.cooldownLabel = this.label(15, 88, 'ATAQUE PRONTO', 8, gold);
+    this.box(15, 101, 137, 5, 0x47312a, 0x6e4a30);
+    this.cooldownFill = this.add.rectangle(15, 101, 137, 5, gold).setOrigin(0);
 
     const mapX = 420;
     const mapY = 63;
@@ -621,6 +630,11 @@ export class UIScene extends Phaser.Scene {
   update(time: number): void {
     if (!this.world.playing) return;
     this.updateMinimap();
+    const cooldown = this.world.attackCooldown;
+    const ready = cooldown.remaining === 0;
+    this.cooldownLabel?.setText(ready ? 'ATAQUE PRONTO' : `RECARGA  ${(Math.ceil(cooldown.remaining / 100) / 10).toFixed(1).replace('.', ',')} s`)
+      .setTint(ready ? gold : 0xffb68e);
+    this.cooldownFill?.setDisplaySize(137 * cooldown.progress, 5).setFillStyle(ready ? gold : 0xe98553);
     const selectedAmmo = this.world.selectedAmmo;
     this.ammoIcon?.setVisible(Boolean(selectedAmmo));
     this.ammoHud?.setVisible(Boolean(selectedAmmo));

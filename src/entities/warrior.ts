@@ -4,7 +4,7 @@ import { enemies } from '../config/world';
 
 export const directions = [Direction.DOWN, Direction.LEFT, Direction.RIGHT, Direction.UP];
 const row = (direction: Direction) => Math.max(0, directions.indexOf(direction));
-const framesPerDirection = (skin: string) => skin === 'cavaleiro' ? 6 : 4;
+const framesPerDirection = (skin: string) => skin.startsWith('cavaleiro') ? 6 : 4;
 
 export function idleFrame(direction: Direction, skin = 'cavaleiro'): number {
   return skin === 'dragao' || skin.startsWith('velak-') ? 0 : framesPerDirection(skin) * row(direction);
@@ -13,7 +13,7 @@ export function idleFrame(direction: Direction, skin = 'cavaleiro'): number {
 export function registerAnimations(scene: Phaser.Scene): void {
   if (scene.anims.exists('cavaleiro-walk-down')) return;
 
-  for (const skin of ['cavaleiro', ...Object.keys(enemies).filter(id => id !== 'dragao' && id !== 'velak')]) {
+  for (const skin of ['cavaleiro', 'cavaleiro-sem-arma', ...Object.keys(enemies).filter(id => id !== 'dragao' && id !== 'velak')]) {
     for (const direction of directions) {
       const start = idleFrame(direction, skin);
       const walk = scene.anims.generateFrameNumbers(skin, { start, end: start + framesPerDirection(skin) - 1 });
