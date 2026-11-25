@@ -58,11 +58,19 @@ Bram vende armas e lotes de munição em abas separadas. Equipe a arma pela moch
 
 Cada disparo consome uma unidade, inclusive se o alvo se mover antes do impacto. A arma precisa de linha de tiro livre. O fogo dá dano adicional, o gelo reduz a velocidade dos inimigos comuns e o veneno causa dano após o impacto. Com arma à distância equipada, F1–F4 são disparos especiais que gastam mana e munição. Estoque e seleção são salvos junto com o equipamento.
 
+## Velak, o chefe final
+
+Derrote Varkhaz e atravesse o portal **Covil do Sonho**, no Pico das Cinzas. Velak tem quatro fases. Primeiro, desvie do sopro e das asas do dragão. O espírito passa a se teleportar e atacar com a adaga. Nas duas últimas fases, o ataque deixa um eco que marca novos tiles. Continue se movendo até o segundo impacto.
+
+A **Adaga do Sonho** cai no chão após a vitória. Aproxime-se e clique para recolher. Se a mochila estiver cheia ou você voltar depois, a relíquia fica disponível no covil. Ao equipá-la, você ganha +72 de ataque, +12 de defesa e uma animação de golpe própria.
+
+A trilha fornecida usa três loops com sobreposição nas emendas. A fase do dragão usa os primeiros 22 segundos, as fases 2 e 3 compartilham o trecho de 0:22 a 1:00, e a fase final usa o restante da música.
+
 ## Modo dev
 
 Escolha **Modo dev** no menu inicial. A sessão tem sua própria mochila, ouro para testar compras e ferramentas que ficam disponíveis apenas enquanto você está nesse modo.
 
-- **F8** abre o painel para teleportar entre os três mapas, restaurar vida e mana, entrar na luta, reiniciar Varkhaz ou sair da arena.
+- **F8** abre o painel para teleportar entre os quatro mapas, restaurar vida e mana, testar ou reiniciar Varkhaz e Velak ou sair da arena.
 - **F9** liga ou desliga o voo. Use WASD ou as setas para atravessar o cenário. Ao desligar, o guerreiro pousa em um tile livre.
 - **Voltar ao menu** encerra a sessão de teste. Use **Continuar** para retomar o progresso normal.
 
@@ -84,6 +92,6 @@ Abra o jogo em duas abas e entre no mesmo mapa para ver o outro guerreiro se mov
 
 ## Editar mapas e arte
 
-Abra `cidade.json`, `ruinas.json` ou `cume.json` em `public/assets/maps/` no Tiled. Cada cenário usa uma imagem do pacote fornecido e uma grade de colisão invisível de 32×32. Ajuste `ge_collide` na camada `objetos` para alinhar os caminhos à arte. As camadas de objetos registram `spawns`, `monstros`, `npcs` e `portais`. Use um ponto chamado `player` para o nascimento e a propriedade textual `destino` nos portais.
+Abra `cidade.json`, `ruinas.json`, `cume.json` ou `sonho.json` em `public/assets/maps/` no Tiled. Cada cenário usa uma imagem do pacote fornecido e uma grade de colisão invisível de 32×32. Ajuste `ge_collide` na camada `objetos` para alinhar os caminhos à arte. As camadas de objetos registram `spawns`, `monstros`, `npcs` e `portais`. Use um ponto chamado `player` para o nascimento e a propriedade textual `destino` nos portais.
 
 Os cenários, personagens, ornamentos e efeitos ativos vêm dos pacotes fornecidos e ficam em `public/assets/pacotes/`. As folhas JPEG foram recortadas em quadros e tiveram o fundo magenta removido para transparência. O dragão usa quadros maiores que os personagens comuns. A tela **Créditos** lê `public/assets/characters/CREDITS.txt`.

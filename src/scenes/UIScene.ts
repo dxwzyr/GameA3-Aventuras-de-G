@@ -3,7 +3,8 @@ import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
 import { createStatusBar } from '../ui/statusBar';
 import { getItem, stock, slots, type Item, type Slot, type Shop } from '../config/items';
 import { bagSize, clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
-import { mapIds, maps } from '../config/world';
+import { VelakHud } from '../ui/VelakHud';
+import { mapIds } from '../config/world';
 import type { GameScene } from './GameScene';
 
 const ivory = 0xf3e5c3;
@@ -37,6 +38,7 @@ export class UIScene extends Phaser.Scene {
   private bossBar?: Phaser.GameObjects.Container;
   private bossFill?: Phaser.GameObjects.Image;
   private bossTitle?: Label;
+  private velakHud?: VelakHud;
   private flightStatus?: Label;
 
   constructor() { super('UI'); }
@@ -56,6 +58,7 @@ export class UIScene extends Phaser.Scene {
     this.bossBar = undefined;
     this.bossFill = undefined;
     this.bossTitle = undefined;
+    this.velakHud = undefined;
     this.flightStatus = undefined;
     this.bars = [];
     this.stats = [];
@@ -242,8 +245,14 @@ export class UIScene extends Phaser.Scene {
     });
 
     if (this.world.devMode) {
-      this.button(176, 8, 88, 'F8 Modo dev', () => this.toggleDev());
-      this.flightStatus = this.label(177, 34, '', 8, 0xa7ecff);
+      const y = this.world.progress.mapa === 'sonho' ? 75 : 8;
+      this.button(176, y, 88, 'F8 Modo dev', () => this.toggleDev());
+      this.flightStatus = this.label(177, y + 26, '', 8, 0xa7ecff);
+    }
+
+    if (this.world.progress.mapa === 'sonho') {
+      this.velakHud = new VelakHud(this);
+      return;
     }
 
     const seal = this.add.image(13, 0, 'arte-icone-dragao').setDisplaySize(40, 40);
@@ -269,10 +278,13 @@ export class UIScene extends Phaser.Scene {
       this.label(81, 95, 'TELEPORTE', 9, gold),
       this.button(380, 51, 23, 'X', () => this.closeModal())
     ]);
-    mapIds.forEach((map, index) => layer.add(this.button(81 + index * 106, 109, 102, maps[map], () => this.world.devTravel(map))));
-    const inArena = this.world.progress.mapa === 'cume';
+    const destinations = { cidade: 'Vila', ruinas: 'Cripta', cume: 'Pico', sonho: 'Covil' };
+    mapIds.forEach((map, index) => layer.add(this.button(81 + index * 79, 109, 76, destinations[map], () => this.world.devTravel(map))));
+    const inDream = this.world.progress.mapa === 'sonho';
+    const inArena = this.world.progress.mapa === 'cume' || inDream;
     layer.add([
-      this.button(81, 143, 102, inArena ? 'Reiniciar boss' : 'Entrar no boss', () => this.world.devTravel('cume'), true),
+      this.button(81, 143, 102, inDream ? 'Reiniciar Velak' : inArena ? 'Reiniciar Varkhaz' : 'Testar Varkhaz',
+        () => this.world.devTravel(inDream ? 'sonho' : 'cume'), true),
       this.button(187, 143, 102, inArena ? 'Sair do boss' : 'Restaurar vida', () => {
         if (inArena) this.world.devTravel('cidade');
         else {
@@ -286,7 +298,8 @@ export class UIScene extends Phaser.Scene {
         this.closeModal();
       }),
       this.button(81, 183, 124, 'Voltar ao menu', () => this.world.endDev()),
-      ...(inArena ? [this.button(215, 183, 132, 'Restaurar vida e mana', () => {
+      ...(!inDream ? [this.button(214, 183, 84, 'Testar Velak', () => this.world.devTravel('sonho'))] : []),
+      ...(inArena ? [this.button(inDream ? 215 : 301, 183, inDream ? 132 : 94, 'Vida e mana', () => {
         this.world.restoreHero();
         this.closeModal();
       })] : [])
@@ -469,7 +482,7 @@ export class UIScene extends Phaser.Scene {
     this.inventoryDetails?.setText(`Ouro ${progress.ouro}     Ataque ${this.world.damage}     Defesa ${this.world.defense}`);
   }
 
-  update(): void {
+  update(time: number): void {
     if (!this.world.playing) return;
     this.updateMinimap();
     const selectedAmmo = this.world.selectedAmmo;
@@ -482,7 +495,9 @@ export class UIScene extends Phaser.Scene {
       this.ammoHud?.setText(`${ammo.name} x${count}  T`).setTint(count > 0 ? ivory : 0xff9c88);
     }
     this.flightStatus?.setText(this.world.flying ? 'VOO LIGADO  F9 PARA POUSAR' : 'F9  VOO DESLIGADO');
-    const boss = this.world.bossStatus;
+    const encounter = this.world.bossStatus;
+    this.velakHud?.update(time, encounter?.id === 'velak' ? encounter : undefined);
+    const boss = encounter?.id === 'dragao' ? encounter : undefined;
     this.bossBar?.setVisible(Boolean(boss));
     this.bossTitle?.setVisible(Boolean(boss));
     if (boss) {

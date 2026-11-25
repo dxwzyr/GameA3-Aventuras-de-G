@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { velakTracks } from '../systems/VelakMusic';
 import { enemies, mapIds } from '../config/world';
 
 export class BootScene extends Phaser.Scene {
@@ -11,15 +12,24 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('municao', 'pacotes/municao.png', { frameWidth: 24, frameHeight: 24 });
     this.load.spritesheet('projeteis', 'pacotes/projeteis.png', { frameWidth: 48, frameHeight: 24 });
     this.load.spritesheet('items', 'pacotes/armas.png', { frameWidth: 16, frameHeight: 16 });
-    for (const skin of ['cavaleiro', 'ferreiro', 'guarda', ...Object.keys(enemies)]) {
+    for (const key of ['corpo', 'espirito', 'despertar', 'dissolver']) {
+      this.load.spritesheet(`velak-${key}`, `velak/${key}.png`, { frameWidth: 160, frameHeight: 128 });
+    }
+    for (const key of ['rosto', 'adaga-ataque']) {
+      this.load.spritesheet(`velak-${key}`, `velak/${key}.png`, { frameWidth: 64, frameHeight: 64 });
+    }
+    for (const key of ['chamas', 'adaga-drop']) {
+      this.load.spritesheet(`velak-${key}`, `velak/${key}.png`, { frameWidth: 48, frameHeight: 48 });
+    }
+    for (const skin of ['cavaleiro', 'ferreiro', 'guarda', ...Object.keys(enemies).filter(id => id !== 'velak')]) {
       this.load.spritesheet(skin, `pacotes/${skin}.png`, skin === 'dragao'
         ? { frameWidth: 160, frameHeight: 112 }
         : { frameWidth: 64, frameHeight: 64 });
     }
     for (const map of mapIds) {
       this.load.tilemapTiledJSON(map, `maps/${map}.json`);
-      this.load.image(`fundo-${map}`, `pacotes/${map}.jpg`);
-      this.load.image(`mini-${map}`, `pacotes/${map}-mini.png`);
+      this.load.image(`fundo-${map}`, map === 'sonho' ? 'velak/arena.jpg' : `pacotes/${map}.jpg`);
+      this.load.image(`mini-${map}`, map === 'sonho' ? 'velak/minimapa.png' : `pacotes/${map}-mini.png`);
     }
     for (const key of ['menu', 'bussola', 'barra-boss', 'lava', 'impacto', 'registro', 'loja', 'equipamento',
       'mochila', 'status', 'atalhos', 'mana', 'vida', 'icone-dragao']) {
@@ -27,6 +37,7 @@ export class BootScene extends Phaser.Scene {
     }
     this.load.bitmapFont('pixel', 'ui/pixel.png', 'ui/pixel.xml');
     for (const size of [8, 9]) this.load.bitmapFont(`pixel-${size}`, `ui/pixel-${size}.png`, `ui/pixel-${size}.xml`);
+    for (const track of velakTracks) this.load.audio(`velak-musica-${track}`, `velak/${track}.ogg`);
     this.load.text('credits', 'characters/CREDITS.txt');
     for (const key of ['golpe', 'item', 'vale']) this.load.audio(key, `audio/${key}.wav`);
   }

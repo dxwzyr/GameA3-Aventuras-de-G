@@ -5,3 +5,5 @@ Recortes, transparência e integração dos sprites: projeto Aventuras de G.
 Ícones de equipamento base, arco e besta: pixel art original do projeto.
 Fonte bitmap gerada a partir de DejaVu Sans Mono.
 Áudio sintetizado para este projeto.
+Velak, Covil do Sonho, efeitos e Adaga do Sonho: pacote Velak boss final esboco.zip fornecido pelo usuário.
+Trilha do Velak: Velak boss battlew.mp3 fornecido pelo usuário.

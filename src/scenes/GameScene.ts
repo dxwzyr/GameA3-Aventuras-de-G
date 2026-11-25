@@ -9,6 +9,8 @@ import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress
 import { isEnemy, isMap, maps, type MapId } from '../config/world';
 import { ammoIds, ammoLimit, ammunition, type AmmoId } from '../config/ranged';
 import { clearShot } from '../systems/lineOfSight';
+import { VelakFight } from '../systems/VelakFight';
+import { VelakMusic } from '../systems/VelakMusic';
 import { DragonFight } from '../systems/DragonFight';
 
 const hero = 'player';
@@ -59,6 +61,9 @@ export class GameScene extends Phaser.Scene {
   private board!: Phaser.Tilemaps.Tilemap;
   private dragon?: Monster;
   private dragonFight?: DragonFight;
+  private velak?: Monster;
+  private velakFight?: VelakFight;
+  private velakMusic?: VelakMusic;
   devMode = false;
   flying = false;
   private nextFlight = 0;
@@ -88,6 +93,9 @@ export class GameScene extends Phaser.Scene {
     this.portals = [];
     this.dragon = undefined;
     this.dragonFight = undefined;
+    this.velak = undefined;
+    this.velakFight = undefined;
+    this.velakMusic = undefined;
     this.devMode = data.dev === true;
     this.flying = false;
     this.nextFlight = 0;
@@ -121,16 +129,21 @@ export class GameScene extends Phaser.Scene {
 
     for (const object of map.getObjectLayer('monstros')?.objects ?? []) {
       const species = object.name;
-      if (!isEnemy(species) || (species === 'dragao' && this.progress.dragaoDerrotado)) continue;
-      const id = `monstro-${object.id}`;
+      if (!isEnemy(species)) continue;
       const tile = this.objectTile(object);
-      const boss = species === 'dragao';
-      const sprite = this.actor(id, species);
+      if (species === 'dragao' && this.progress.dragaoDerrotado) continue;
+      if (species === 'velak' && this.progress.velakDerrotado) {
+        if (this.progress.sonhoPendente) this.drop(items['adaga-sonho'], tile);
+        continue;
+      }
+      const id = `monstro-${object.id}`;
+      const boss = species === 'dragao' || species === 'velak';
+      const sprite = this.actor(id, species === 'velak' ? 'velak-corpo' : species);
       const monster = new Monster(id, species, sprite, tile);
       this.monsters.set(id, monster);
       this.gridEngine.addCharacter({ id, sprite, startPosition: tile, speed: monster.stats.speed, offsetY: boss ? 12 : 1 });
       this.gridEngine.turnTowards(id, Direction.DOWN);
-      if (boss) {
+      if (species === 'dragao') {
         sprite.play('dragao-idle');
         this.dragon = monster;
         this.dragonFight = new DragonFight({
@@ -141,8 +154,28 @@ export class GameScene extends Phaser.Scene {
           announce: message => this.say(message)
         });
       }
+      if (species === 'velak') {
+        this.velak = monster;
+        this.velakMusic = new VelakMusic(this, this.muted);
+        this.velakFight = new VelakFight({
+          scene: this,
+          boss: monster,
+          playerTile: () => this.position,
+          bossTile: () => this.gridEngine.getPosition(id),
+          walkable: tile => this.isWalkable(tile),
+          canTeleport: tile => this.isWalkable(tile) && distance(tile, this.position) > 0 && this.isLandingTile(tile),
+          teleport: tile => this.gridEngine.setPosition(id, tile),
+          damage: amount => this.hurtPlayer(amount),
+          say: message => this.say(message),
+          music: phase => {
+            this.music?.destroy();
+            this.music = undefined;
+            this.velakMusic?.setPhase(phase);
+          }
+        });
+      }
       sprite.setInteractive(boss
-        ? new Phaser.Geom.Rectangle(10, 4, 140, 88)
+        ? new Phaser.Geom.Rectangle(10, 4, 140, sprite.height - 16)
         : new Phaser.Geom.Rectangle(9, 4, 46, 48), Phaser.Geom.Rectangle.Contains);
       sprite.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         if (this.playing && !this.flying && pointer.rightButtonDown()) {
@@ -226,6 +259,7 @@ export class GameScene extends Phaser.Scene {
       window.removeEventListener('blur', hide);
       this.music?.destroy();
       this.music = undefined;
+      this.velakMusic?.stop();
       this.online?.close();
       this.online = undefined;
     });
@@ -258,8 +292,13 @@ export class GameScene extends Phaser.Scene {
   devTravel(destination: MapId): void {
     if (!this.devMode || this.transitioning) return;
     if (destination === 'cume') this.progress.dragaoDerrotado = false;
+    if (destination === 'sonho') {
+      this.progress.velakDerrotado = false;
+      this.progress.sonhoPendente = false;
+    }
     this.restoreHero();
-    this.travel(destination, destination === 'cume' ? { x: 22, y: 15 } : null);
+    const entrance = destination === 'sonho' ? { x: 21, y: 15 } : destination === 'cume' ? { x: 22, y: 15 } : null;
+    this.travel(destination, entrance);
   }
 
   restoreHero(): void {
@@ -289,8 +328,13 @@ export class GameScene extends Phaser.Scene {
     return this.flying;
   }
 
+  private isWalkable(tile: Tile): boolean {
+    return tile.x >= 0 && tile.x < this.board.width && tile.y >= 0 && tile.y < this.board.height
+      && !this.gridEngine.isTileBlocked(tile);
+  }
+
   private isLandingTile(tile: Tile): boolean {
-    return !this.gridEngine.isTileBlocked(tile) && this.gridEngine.getCharactersAt(tile).every(id => id === hero)
+    return this.isWalkable(tile) && this.gridEngine.getCharactersAt(tile).every(id => id === hero)
       && !this.portals.some(portal => distance(tile, portal.tile) === 0);
   }
 
@@ -318,17 +362,25 @@ export class GameScene extends Phaser.Scene {
         ...this.portals.map(({ tile }) => ({ tile, color: 0xf7bc58 })),
         ...[...this.merchants.values()].map(tile => ({ tile, color: 0x9be497 })),
         ...[...this.monsters.values()].map(monster => ({
-          tile: this.gridEngine.getPosition(monster.id), color: monster === this.dragon ? 0xff833d : 0xf05e54
+          tile: this.gridEngine.getPosition(monster.id), color: this.isBoss(monster) ? 0xff833d : 0xf05e54
         })),
         { tile: this.position, color: 0xfaf8e0 }
       ]
     };
   }
 
-  get bossStatus(): { life: number; total: number; phase: number } | undefined {
-    return this.dragon && this.dragonFight?.active
-      ? { life: this.dragon.vida, total: this.dragon.stats.health, phase: this.dragonFight.phase }
-      : undefined;
+  private isBoss(monster?: Monster): boolean {
+    return monster?.species === 'dragao' || monster?.species === 'velak';
+  }
+
+  get bossStatus(): { id: 'velak' | 'dragao'; life: number; total: number; phase: number } | undefined {
+    if (this.velak && this.velakFight?.active) {
+      return { id: 'velak', life: this.velak.vida, total: this.velak.stats.health, phase: this.velakFight.phase };
+    }
+    if (this.dragon && this.dragonFight?.active) {
+      return { id: 'dragao', life: this.dragon.vida, total: this.dragon.stats.health, phase: this.dragonFight.phase };
+    }
+    return undefined;
   }
 
   save(): void {
@@ -353,7 +405,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private startMusic(): void {
-    if (!this.muted && !this.music) {
+    if (!this.muted && !this.music && !this.velakFight?.active) {
       this.music = this.sound.add('vale', { loop: true, volume: 0.16 });
       this.music.play();
     }
@@ -361,6 +413,7 @@ export class GameScene extends Phaser.Scene {
 
   toggleAudio(): void {
     this.muted = !this.muted;
+    this.velakMusic?.setMuted(this.muted);
     if (this.muted) {
       this.music?.destroy();
       this.music = undefined;
@@ -391,13 +444,20 @@ export class GameScene extends Phaser.Scene {
 
   private animate(id: string, action: string): void {
     const sprite = this.sprites.get(id);
-    const key = sprite && `${sprite.texture.key}-${action}`;
-    if (sprite && key && this.anims.exists(key)) sprite.play(key, true);
+    if (!sprite) return;
+    const skin = id === hero
+      ? (action.startsWith('slash-') && this.progress.equipamento.arma === 'adaga-sonho' ? 'adaga-sonho' : 'cavaleiro')
+      : sprite.texture.key;
+    const key = `${skin}-${action}`;
+    if (this.anims.exists(key)) sprite.play(key, true);
   }
 
   private stand(id: string, direction: Direction): void {
     const sprite = this.sprites.get(id);
-    if (sprite && sprite.texture.key !== 'dragao') sprite.stop().setFrame(idleFrame(direction, sprite.texture.key));
+    if (!sprite || sprite.texture.key === 'dragao' || sprite.texture.key.startsWith('velak-') && id !== hero) return;
+    sprite.stop();
+    if (id === hero) sprite.setTexture('cavaleiro', idleFrame(direction)).setOrigin(0, 0);
+    else sprite.setFrame(idleFrame(direction, sprite.texture.key));
   }
 
   private pose(id: string, key: string, duration: number): void {
@@ -538,7 +598,7 @@ export class GameScene extends Phaser.Scene {
     const x = this.player.x + this.player.width / 2;
     const y = this.player.y + this.player.height - 29;
     const endX = monster.sprite.x + monster.sprite.width / 2;
-    const endY = monster.sprite.y + monster.sprite.height - (monster === this.dragon ? 37 : 28);
+    const endY = monster.sprite.y + monster.sprite.height - (this.isBoss(monster) ? 37 : 28);
     const projectile = this.add.sprite(x, y, 'projeteis', ammo.frame)
       .setRotation(Math.atan2(endY - y, endX - x)).setDepth(1520);
     this.tweens.add({
@@ -561,7 +621,7 @@ export class GameScene extends Phaser.Scene {
             if (!this.transitioning && this.monsters.has(monster.id)) this.damageMonster(monster, 6);
           });
         }
-        if (id === 'gelo' && monster !== this.dragon) this.slowMonster(monster);
+        if (id === 'gelo' && !this.isBoss(monster)) this.slowMonster(monster);
       }
     });
   }
@@ -593,10 +653,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private damageMonster(monster: Monster, amount: number): void {
+    const finalFight = monster === this.velak ? this.velakFight : undefined;
+    amount = finalFight?.limitDamage(amount) ?? amount;
+    if (amount <= 0) return;
     monster.vida -= amount;
     this.float(monster.sprite, `-${amount}`, 0xffdc94);
     this.say(`Você causou ${amount} de dano.`);
     this.pose(monster.id, 'hurt', 210);
+    finalFight?.onDamage(this.time.now);
     if (monster.vida > 0) return;
 
     const tile = this.gridEngine.getPosition(monster.id);
@@ -605,15 +669,23 @@ export class GameScene extends Phaser.Scene {
     this.performing.delete(monster.id);
     this.monsters.delete(monster.id);
     monster.sprite.clearTint().disableInteractive();
-    const boss = monster === this.dragon;
-    if (boss) {
+    const dragon = monster === this.dragon;
+    if (dragon) {
       this.dragonFight?.clear();
       this.dragonFight = undefined;
       this.dragon = undefined;
       this.progress.dragaoDerrotado = true;
       monster.sprite.play('dragao-fall');
     }
-    this.tweens.add({ targets: monster.sprite, alpha: 0, delay: boss ? 560 : 0, duration: 350,
+    if (finalFight) {
+      finalFight.defeat();
+      this.velakMusic?.stop(0.7);
+      this.velakFight = undefined;
+      this.velak = undefined;
+      this.progress.velakDerrotado = true;
+      this.progress.sonhoPendente = true;
+    }
+    this.tweens.add({ targets: monster.sprite, alpha: 0, delay: this.isBoss(monster) ? 630 : 0, duration: 350,
       onComplete: () => monster.sprite.destroy() });
     if (this.target === monster) this.selectTarget();
     this.progress.xp += monster.stats.xp;
@@ -625,7 +697,10 @@ export class GameScene extends Phaser.Scene {
       this.progress.vida = maxVida(this.progress.nivel);
       this.say(`Você chegou ao nível ${this.progress.nivel}!`);
     }
-    if (boss) {
+    if (finalFight) {
+      this.drop(items['adaga-sonho'], tile);
+      this.say('Velak caiu! Recolha a Adaga do Sonho.');
+    } else if (dragon) {
       const free = this.progress.mochila.indexOf(null);
       if (free >= 0) {
         this.progress.mochila[free] = 'brasa';
@@ -645,7 +720,11 @@ export class GameScene extends Phaser.Scene {
     const y = tile.y * tileSize + 17;
     const box = this.add.rectangle(0, 0, 16, 16, 0x211f21).setStrokeStyle(1, item.cor);
     const symbol = this.add.image(0, -1, 'items', item.icone);
-    const marker = this.add.container(x, y, [box, symbol]).setSize(20, 20).setDepth(1450);
+    const relic = item.id === 'adaga-sonho'
+      ? this.add.sprite(0, -4, 'velak-adaga-drop').play('velak-adaga-brilho')
+      : undefined;
+    const marker = this.add.container(x, y, relic ? [box, relic, symbol.setPosition(0, -19)] : [box, symbol])
+      .setSize(relic ? 42 : 20, relic ? 48 : 20).setDepth(1450);
     const drop = { id: item.id, tile, marker };
     this.drops.add(drop);
     marker.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -665,6 +744,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.progress.mochila[index] = drop.id;
+    if (drop.id === 'adaga-sonho') this.progress.sonhoPendente = false;
     drop.marker.destroy();
     this.drops.delete(drop);
     this.say(`Você recolheu ${getItem(drop.id)!.nome}.`);
@@ -717,6 +797,10 @@ export class GameScene extends Phaser.Scene {
     const id = this.progress.mochila[index];
     const item = id && getItem(id);
     if (!item || !this.canTrade(shop)) return;
+    if (item.id === 'adaga-sonho') {
+      this.say('A Adaga do Sonho é uma relíquia única.');
+      return;
+    }
     this.progress.ouro += Math.floor(item.preco / 2);
     this.progress.mochila[index] = null;
     this.say(`Você vendeu ${item.nome}.`);
@@ -747,7 +831,7 @@ export class GameScene extends Phaser.Scene {
     const now = this.time.now;
     if (!skill || this.flying || now < this.nextSkill || (weapon && this.gridEngine.isMoving(hero))) return;
     const target = this.target;
-    const range = weapon?.range ?? (skill.range + (target === this.dragon ? 1 : 0));
+    const range = weapon?.range ?? (skill.range + (this.isBoss(target) ? 1 : 0));
     if (!target || distance(this.position, this.gridEngine.getPosition(target.id)) > range) {
       this.say('Marque um alvo dentro do alcance.');
       return;
@@ -842,7 +926,7 @@ export class GameScene extends Phaser.Scene {
 
   private autoAttack(target: Monster, now: number): void {
     const weapon = this.rangedWeapon;
-    const range = weapon?.range ?? (target === this.dragon ? 2 : 1);
+    const range = weapon?.range ?? (this.isBoss(target) ? 2 : 1);
     if (distance(this.position, this.gridEngine.getPosition(target.id)) > range) return;
     const ammo = this.selectedAmmo;
     if (ammo) {
@@ -866,8 +950,12 @@ export class GameScene extends Phaser.Scene {
     this.online?.send(position, this.gridEngine.getFacingDirection(hero));
     const portal = !this.flying && this.portals.find(entry => distance(position, entry.tile) === 0);
     if (portal && !this.gridEngine.isMoving(hero)) {
-      this.travel(portal.destination);
-      return;
+      if (portal.destination !== 'sonho' || this.progress.dragaoDerrotado || this.devMode) {
+        this.travel(portal.destination, portal.destination === 'cume' && this.progress.mapa === 'sonho' ? { x: 27, y: 9 } : null);
+        return;
+      }
+      const message = 'Derrote Varkhaz para abrir o Covil do Sonho.';
+      if (this.messages.at(-1) !== message) this.say(message);
     }
 
     if (!this.uiBlocksMovement()) {
@@ -876,6 +964,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.flying) return;
     this.dragonFight?.update(now);
+    this.velakFight?.update(now);
     if (this.transitioning) return;
 
     if (this.target) {
@@ -883,7 +972,7 @@ export class GameScene extends Phaser.Scene {
       if (now >= this.nextAttack && !this.gridEngine.isMoving(hero)) this.autoAttack(this.target, now);
     }
     for (const monster of this.monsters.values()) {
-      if (monster !== this.dragon && !this.performing.has(monster.id)) this.think(monster, position, now);
+      if (!this.isBoss(monster) && !this.performing.has(monster.id)) this.think(monster, position, now);
       if (this.transitioning) break;
     }
   }

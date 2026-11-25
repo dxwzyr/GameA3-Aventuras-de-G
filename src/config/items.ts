@@ -18,6 +18,7 @@ export interface Item {
 export type Shop = 'mercador' | 'ferreiro';
 
 const catalog: Item[] = [
+  { id: 'adaga-sonho', nome: 'Adaga do Sonho', tipo: 'arma', ataque: 72, defesa: 12, icone: 12, cor: 0xa6f5ff, preco: 0 },
   { id: 'arco', nome: 'Arco de caça', tipo: 'arma', ataque: 6, defesa: 0, icone: 9, cor: 0xe0c398, preco: 27,
     disparo: { family: 'flecha', range: 6, interval: 1550 } },
   { id: 'besta', nome: 'Besta do vigia', tipo: 'arma', ataque: 13, defesa: 0, icone: 10, cor: 0xbbd0ce, preco: 51,
@@ -42,5 +43,5 @@ export function getItem(id: string): Item | undefined {
 }
 
 export function stock(shop: Shop): Item[] {
-  return catalog.filter(item => shop === 'ferreiro' ? item.tipo === 'arma' && item.id !== 'brasa' : item.tipo !== 'arma');
+  return catalog.filter(item => shop === 'ferreiro' ? item.tipo === 'arma' && item.id !== 'brasa' && item.id !== 'adaga-sonho' : item.tipo !== 'arma');
 }

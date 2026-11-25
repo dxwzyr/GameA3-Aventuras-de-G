@@ -15,6 +15,8 @@ export interface Progress {
   mana: number;
   ouro: number;
   dragaoDerrotado: boolean;
+  velakDerrotado: boolean;
+  sonhoPendente: boolean;
   mochila: (string | null)[];
   municao: Partial<Record<AmmoId, number>>;
   municaoAtiva: AmmoId | null;
@@ -28,6 +30,7 @@ export const requiredXp = (nivel: number) => 60 + (nivel - 1) * 30;
 export function newProgress(): Progress {
   return {
     mapa: 'cidade', posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false,
+    velakDerrotado: false, sonhoPendente: false,
     mochila: Array.from({ length: bagSize }, () => null),
     equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null
   };
@@ -46,6 +49,8 @@ export function loadProgress(): Progress | null {
     const progress = newProgress();
     progress.mapa = isMap(saved.mapa) ? saved.mapa : 'cidade';
     progress.dragaoDerrotado = saved.dragaoDerrotado === true;
+    progress.velakDerrotado = saved.velakDerrotado === true;
+    progress.sonhoPendente = progress.velakDerrotado && saved.sonhoPendente === true;
 
     if (Number.isSafeInteger(saved.posicao?.x) && Number.isSafeInteger(saved.posicao?.y)) {
       progress.posicao = { x: saved.posicao.x, y: saved.posicao.y };
@@ -74,6 +79,13 @@ export function loadProgress(): Progress | null {
     if (progress.mapa === 'cume' && !progress.dragaoDerrotado) {
       progress.mapa = 'ruinas';
       progress.posicao = null;
+    }
+    if (progress.mapa === 'sonho' && !progress.velakDerrotado) {
+      progress.mapa = progress.dragaoDerrotado ? 'cume' : 'ruinas';
+      progress.posicao = null;
+    }
+    if (progress.equipamento.arma === 'adaga-sonho' || progress.mochila.includes('adaga-sonho')) {
+      progress.sonhoPendente = false;
     }
     return progress;
   } catch {

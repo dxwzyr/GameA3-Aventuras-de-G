@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { Room, Server } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 
-const maps = new Map(await Promise.all(['cidade', 'ruinas', 'cume'].map(async name => {
+const maps = new Map(await Promise.all(['cidade', 'ruinas', 'cume', 'sonho'].map(async name => {
   const url = new URL(`../public/assets/maps/${name}.json`, import.meta.url);
   const map = JSON.parse(await readFile(url, 'utf8'));
   const blocked = new Set(map.tilesets.flatMap(tileset => tileset.tiles
