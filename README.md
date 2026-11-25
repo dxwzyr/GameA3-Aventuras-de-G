@@ -6,9 +6,11 @@ RPG 2D em pixel art com combate em grade. Você começa na Vila do Carvalho. Com
 
 O jogo também roda como app de desktop (Electron), sem navegador nem servidor.
 
-1. Com Node.js e Git instalados, dê dois cliques em `Atualizar-App.cmd`. Ele baixa a versão mais recente do GitHub, gera o instalador em `release/` e instala o app.
-2. Abra **Aventuras de G** pela Área de Trabalho ou pelo Menu Iniciar. F11 alterna a tela cheia.
-3. Para receber uma versão nova, rode `Atualizar-App.cmd` de novo. O progresso fica em `%APPDATA%\aventuras-de-g` e é mantido entre atualizações.
+1. Com Node.js e Git instalados, dê dois cliques em `Instalar-Rapido.cmd`. Ele baixa a versão mais recente da `main`, instala a atualização e abre o jogo.
+2. Execute o mesmo script para atualizar. Mudanças só no jogo substituem os arquivos web. A primeira instalação, a migração de `app.asar` e mudanças em `electron/`, `package.json` ou `package-lock.json` usam o instalador completo.
+3. Você também pode abrir **Aventuras de G** pela Área de Trabalho ou pelo Menu Iniciar. F11 alterna a tela cheia. O progresso fica em `%APPDATA%\aventuras-de-g`.
+
+Para automação, execute `Instalar-Rapido.cmd /auto`. Em caso de erro, o script retorna um código diferente de zero e mostra o log.
 
 Para desenvolvedores: `npm run app` abre o app a partir do código, e `npm run app:instalador` só gera o instalador.
 

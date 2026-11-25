@@ -7,10 +7,11 @@ deste repositório, inclusive as regras de desenvolvimento do `AGENTS.md`.
 ## O Claude PODE fazer apenas duas coisas
 
 1. **Instalar no PC do usuário a versão nova que o Codex publicou no GitHub.**
-   - Baixar a versão do GitHub (`git fetch` / `git pull --ff-only origin main`).
-   - Instalar dependências, gerar o build e o aplicativo e criar ou atualizar atalhos,
-     usando os scripts que já existem no repositório (`Jogar.cmd`, `Atualizar-App.cmd`,
-     `Criar-Atalho.cmd`, `npm ci`, `npm run build` e afins).
+   - Na primeira atualização, sincronize a cópia local com `git pull --ff-only origin main`.
+     Se houver uma cópia antiga de `Instalar-Rapido.cmd` que ainda não foi versionada, mova-a
+     para fora do checkout antes de sincronizar para preservar o arquivo.
+   - Rode `Instalar-Rapido.cmd /auto` na raiz do repositório. Ele busca a versão publicada,
+     aplica a atualização necessária e abre o jogo.
    - Testar se o jogo instalado abre e funciona, e informar o resultado.
 2. **Escrever prompts de acordo com o projeto.**
    - Prompts para o usuário colar no Codex (implementação, correções e novas funcionalidades).

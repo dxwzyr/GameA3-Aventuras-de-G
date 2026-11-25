@@ -34,6 +34,7 @@
   "build": {
     "appId": "br.aventurasdeg.jogo",
     "productName": "Aventuras de G",
+    "asar": false,
     "directories": {
       "output": "release"
     },
