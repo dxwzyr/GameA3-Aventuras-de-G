@@ -30,8 +30,8 @@ export class HeroEquipment {
   }
 
   update(player: Phaser.GameObjects.Sprite, equipment: Progress['equipamento'], direction: Direction): void {
-    const x = player.x - player.displayOriginX;
-    const y = player.y - player.displayOriginY;
+    const x = Math.round(player.x - player.displayOriginX);
+    const y = Math.round(player.y - player.displayOriginY);
     const angle = player.anims.isPlaying ? player.anims.currentFrame?.index ?? 1 : 1;
     const daggerSwing = player.texture.key === 'velak-adaga-ataque';
     const back = direction === Direction.UP;
@@ -69,28 +69,28 @@ export class HeroEquipment {
     const headX = front ? 35 : left ? 33 : back ? 33 : 30;
     const bob = step % 3 === 1 ? 1 : 0;
     if (equipment.elmo) {
-      this.armor.fillStyle(0x273743).fillRect(headX - 5, 10 + bob, 11, 8);
-      this.armor.fillStyle(0xc3a668).fillRect(headX - 4, 11 + bob, 9, 3);
-      this.armor.fillStyle(0xf4dca4).fillRect(headX - 3, 10 + bob, 7, 1);
-      this.armor.fillStyle(0x779ba6).fillRect(headX - 3, 14 + bob, 7, 3);
+      this.armor.fillStyle(0x29364c).fillRect(headX - 5, 10 + bob, 11, 8);
+      this.armor.fillStyle(0xb68c56).fillRect(headX - 4, 11 + bob, 9, 3);
+      this.armor.fillStyle(0xf7e3bc).fillRect(headX - 3, 10 + bob, 7, 1);
+      this.armor.fillStyle(0x91a9b7).fillRect(headX - 3, 14 + bob, 7, 3);
     }
     if (equipment.armadura) {
       const chestX = headX - (front || back ? 6 : 4);
       const width = front || back ? 12 : 9;
-      this.armor.fillStyle(0x233842).fillRect(chestX - 1, 21 + bob, width + 2, 13);
-      this.armor.fillStyle(0x57828f).fillRect(chestX, 22 + bob, width, 10);
-      this.armor.fillStyle(0xc8d4cf).fillRect(chestX + 1, 23 + bob, width - 2, 2);
-      this.armor.fillStyle(0x354c56).fillRect(chestX + 1, 29 + bob, width - 2, 3);
+      this.armor.fillStyle(0x29364c).fillRect(chestX - 1, 21 + bob, width + 2, 13);
+      this.armor.fillStyle(0x536a80).fillRect(chestX, 22 + bob, width, 10);
+      this.armor.fillStyle(0xdce6e9).fillRect(chestX + 1, 23 + bob, width - 2, 2);
+      this.armor.fillStyle(0x29364c).fillRect(chestX + 1, 29 + bob, width - 2, 3);
     }
     if (equipment.calças) {
       const leg = front || back ? headX - 5 : headX - 3;
-      this.armor.fillStyle(0x86604a).fillRect(leg, 37 + bob, 4, 7).fillRect(leg + 7, 38 - bob, 4, 6);
-      this.armor.fillStyle(0xb98c69).fillRect(leg, 38 + bob, 2, 4).fillRect(leg + 7, 39 - bob, 2, 3);
+      this.armor.fillStyle(0x754236).fillRect(leg, 37 + bob, 4, 7).fillRect(leg + 7, 38 - bob, 4, 6);
+      this.armor.fillStyle(0xa66c48).fillRect(leg, 38 + bob, 2, 4).fillRect(leg + 7, 39 - bob, 2, 3);
     }
     if (equipment.botas) {
       const foot = front || back ? headX - 6 : headX - 3;
-      this.armor.fillStyle(0x51372f).fillRect(foot, 45 + bob, 5, 4).fillRect(foot + 8, 45 - bob, 5, 4);
-      this.armor.fillStyle(0xd4a177).fillRect(foot, 45 + bob, 4, 1).fillRect(foot + 8, 45 - bob, 4, 1);
+      this.armor.fillStyle(0x51382b).fillRect(foot, 45 + bob, 5, 4).fillRect(foot + 8, 45 - bob, 5, 4);
+      this.armor.fillStyle(0xdca76b).fillRect(foot, 45 + bob, 4, 1).fillRect(foot + 8, 45 - bob, 4, 1);
     }
   }
 }
