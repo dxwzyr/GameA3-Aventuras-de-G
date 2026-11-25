@@ -9,7 +9,10 @@
     "preview": "vite preview --host 0.0.0.0",
     "online": "node server/index.mjs",
     "app": "vite build && electron .",
-    "app:instalador": "vite build && electron-builder --win nsis"
+    "app:instalador": "vite build && electron-builder --win nsis",
+    "arte:capturas": "node scripts/arte/capturas.mjs",
+    "arte:diff": "node scripts/arte/diff.mjs",
+    "arte:check": "node scripts/arte/verificar-mapas.mjs"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",
@@ -21,9 +24,21 @@
     "phaser3-rex-plugins": "1.80.20"
   },
   "devDependencies": {
+    "@tweakpane/core": "^2.0.5",
+    "@types/stats.js": "^0.17.4",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
+    "free-tex-packer-core": "^0.5.0",
+    "image-q": "^4.0.0",
+    "phaser-animated-tiles": "^2.0.2",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.65.1",
+    "pngjs": "^7.0.0",
+    "sharp": "^0.35.5",
+    "stats.js": "^0.17.0",
+    "tweakpane": "^4.0.5",
     "typescript": "~5.9.3",
+    "upng-js": "^2.1.0",
     "vite": "^7.3.0"
   },
   "engines": {
