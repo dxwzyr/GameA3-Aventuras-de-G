@@ -28,6 +28,7 @@ export class BootScene extends Phaser.Scene {
     }
     for (const map of mapIds) {
       this.load.tilemapTiledJSON(map, `maps/${map}.json`);
+      this.load.audio(`tema-${map}`, `audio/tema-${map}.ogg`);
       this.load.image(`fundo-${map}`, map === 'sonho' ? 'velak/arena.jpg' : `pacotes/${map}.jpg`);
       this.load.image(`mini-${map}`, map === 'sonho' ? 'velak/minimapa.png' : `pacotes/${map}-mini.png`);
     }
@@ -39,7 +40,7 @@ export class BootScene extends Phaser.Scene {
     for (const size of [8, 9]) this.load.bitmapFont(`pixel-${size}`, `ui/pixel-${size}.png`, `ui/pixel-${size}.xml`);
     for (const track of velakTracks) this.load.audio(`velak-musica-${track}`, `velak/${track}.ogg`);
     this.load.text('credits', 'characters/CREDITS.txt');
-    for (const key of ['golpe', 'item', 'vale']) this.load.audio(key, `audio/${key}.wav`);
+    for (const key of ['golpe', 'item']) this.load.audio(key, `audio/${key}.wav`);
   }
 
   create(): void {

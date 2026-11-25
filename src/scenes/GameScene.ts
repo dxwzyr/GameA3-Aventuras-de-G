@@ -13,6 +13,7 @@ import { clearShot } from '../systems/lineOfSight';
 import { VelakFight } from '../systems/VelakFight';
 import { VelakMusic } from '../systems/VelakMusic';
 import { DragonFight } from '../systems/DragonFight';
+import { WorldAtmosphere } from '../systems/WorldAtmosphere';
 
 const hero = 'player';
 const tileSize = 32;
@@ -23,6 +24,12 @@ const movementKeys = {
   DOWN: Direction.DOWN, S: Direction.DOWN, RIGHT: Direction.RIGHT, D: Direction.RIGHT
 };
 const movementEntries = Object.entries(movementKeys);
+const mapTints: Record<MapId, number> = {
+  cidade: 0xfff8e5,
+  ruinas: 0xdce9ed,
+  cume: 0xffe1d2,
+  sonho: 0xeae3ff
+};
 const slashAngles: Partial<Record<Direction, number>> = { down: 90, up: -90, right: 0, left: 180 };
 interface Destination {
   tile: Tile;
@@ -77,6 +84,7 @@ export class GameScene extends Phaser.Scene {
   private attackFeedback = '';
   private nextSkill = 0;
   private music?: Phaser.Sound.BaseSound;
+  private atmosphere!: WorldAtmosphere;
   private transitioning = false;
   private playTime = 0;
 
@@ -114,7 +122,9 @@ export class GameScene extends Phaser.Scene {
     registerAnimations(this);
     const map = this.make.tilemap({ key: this.progress.mapa });
     this.board = map;
-    this.add.image(0, 0, `fundo-${this.progress.mapa}`).setOrigin(0).setDepth(-100);
+    this.atmosphere = new WorldAtmosphere(this, this.progress.mapa, map.widthInPixels, map.heightInPixels);
+    this.add.image(0, 0, `fundo-${this.progress.mapa}`)
+      .setOrigin(0).setTint(mapTints[this.progress.mapa]).setDepth(-100);
     const tiles = map.addTilesetImage('vale')!;
     for (const layer of ['chao', 'objetos', 'acima']) map.createLayer(layer, tiles)!.setVisible(false);
 
@@ -223,8 +233,12 @@ export class GameScene extends Phaser.Scene {
       const start = properties.get('trilhaInicio');
       if (typeof start === 'number') this.markTrail(tile, start, stairs.name);
       else {
-        this.add.ellipse(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 13, 0xe29d42, 0.32)
+        const ring = this.add.ellipse(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 13, 0xe29d42, 0.32)
           .setStrokeStyle(1, 0xf0cd89).setDepth(12);
+        this.tweens.add({
+          targets: ring, scaleX: 1.16, scaleY: 1.16, alpha: 0.55,
+          duration: 900, ease: 'Sine.InOut', yoyo: true, repeat: -1
+        });
         this.placeSign(tile, stairs.name.toUpperCase(), 17);
       }
     }
@@ -238,6 +252,7 @@ export class GameScene extends Phaser.Scene {
     });
     const stopped = this.gridEngine.movementStopped().subscribe(({ charId, direction }) => {
       if (!this.performing.has(charId)) this.stand(charId, direction);
+      if (charId === hero && !this.flying && !this.transitioning) this.atmosphere.footstep(this, this.position);
     });
     const turned = this.gridEngine.directionChanged().subscribe(({ charId, direction }) => {
       if (!this.performing.has(charId) && !this.gridEngine.isMoving(charId)) this.stand(charId, direction);
@@ -283,6 +298,7 @@ export class GameScene extends Phaser.Scene {
 
     this.scene.launch('UI', { world: this });
     if (this.playing) {
+      this.cameras.main.fadeIn(240, 12, 13, 19);
       this.startMusic();
       const endpoint = import.meta.env.VITE_ONLINE_URL;
       if (endpoint && !this.devMode) {
@@ -470,7 +486,7 @@ export class GameScene extends Phaser.Scene {
 
   private startMusic(): void {
     if (!this.muted && !this.music && !this.velakFight?.active) {
-      this.music = this.sound.add('vale', { loop: true, volume: 0.16 });
+      this.music = this.sound.add(`tema-${this.progress.mapa}`, { loop: true, volume: 0.24 });
       this.music.play();
     }
   }
@@ -570,6 +586,7 @@ export class GameScene extends Phaser.Scene {
     const damage = Math.max(1, amount - this.defense);
     this.progress.vida = Math.max(0, this.progress.vida - damage);
     this.float(this.player, `-${damage}`, 0xfd9497);
+    this.hitSparks(this.player, 0xff9d83);
     if (!this.performing.has(hero)) this.pose(hero, 'hurt', 210);
     if (this.progress.vida > 0) return;
     this.progress.vida = maxVida(this.progress.nivel);
@@ -738,12 +755,35 @@ export class GameScene extends Phaser.Scene {
     this.damageMonster(monster, amount);
   }
 
+  private hitSparks(sprite: Phaser.GameObjects.Sprite, color: number): void {
+    const x = sprite.x + sprite.width / 2;
+    const y = sprite.y + sprite.height - (sprite.width > 80 ? 38 : 27);
+    const angleOffset = Phaser.Math.FloatBetween(0, Math.PI);
+    for (let index = 0; index < 7; index++) {
+      const angle = angleOffset + index * Math.PI * 2 / 7;
+      const distance = Phaser.Math.Between(9, 21);
+      const size = index % 3 === 0 ? 3 : 2;
+      const spark = this.add.rectangle(Math.round(x), Math.round(y), size, size, color)
+        .setDepth(1530);
+      this.tweens.add({
+        targets: spark,
+        x: Math.round(x + distance * Math.cos(angle)),
+        y: Math.round(y + distance * Math.sin(angle) * 0.75),
+        alpha: 0,
+        duration: Phaser.Math.Between(150, 260),
+        ease: 'Cubic.Out',
+        onComplete: () => spark.destroy()
+      });
+    }
+  }
+
   private damageMonster(monster: Monster, amount: number): void {
     const finalFight = monster === this.velak ? this.velakFight : undefined;
     amount = finalFight?.limitDamage(amount) ?? amount;
     if (amount <= 0) return;
     monster.vida -= amount;
     this.float(monster.sprite, `-${amount}`, 0xffdc94);
+    this.hitSparks(monster.sprite, 0xffd88e);
     this.say(`Você causou ${amount} de dano.`);
     this.pose(monster.id, 'hurt', 210);
     finalFight?.onDamage(this.playTime);
@@ -766,6 +806,7 @@ export class GameScene extends Phaser.Scene {
     if (finalFight) {
       finalFight.defeat();
       this.velakMusic?.stop(0.7);
+      this.time.delayedCall(700, () => this.startMusic());
       this.velakFight = undefined;
       this.velak = undefined;
       this.progress.velakDerrotado = true;
@@ -1030,7 +1071,8 @@ export class GameScene extends Phaser.Scene {
     this.nextAttack = now + (weapon?.interval ?? 2000);
   }
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
+    this.atmosphere.draw(time, this.cameras.main.worldView, this.sprites.values());
     if (!this.playing || this.transitioning) return;
     this.playTime += delta;
     const now = this.playTime;

@@ -82,6 +82,10 @@ Escolha **Modo dev** no menu inicial. A sessão tem sua própria mochila, ouro p
 - **F9** liga ou desliga o voo. Use WASD ou as setas para atravessar o cenário. Ao desligar, o guerreiro pousa em um tile livre.
 - **Voltar ao menu** encerra a sessão de teste. Use **Continuar** para retomar o progresso normal.
 
+Cada região tem uma trilha instrumental própria: harpa na Vila do Carvalho, sinos na Cripta do Vigia,
+percussão e metais no Pico das Cinzas e timbres de vidro no Covil do Sonho. Durante a luta com Velak,
+a música acompanha as fases do chefe. Use o botão **Som** para silenciar o jogo.
+
 ## Modo online
 
 Em um terminal, rode:
