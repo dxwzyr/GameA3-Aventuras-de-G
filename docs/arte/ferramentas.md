@@ -1,6 +1,6 @@
 # Ferramentas de arte
 
-Versões estáveis consultadas no registro npm e no GitHub. As ferramentas de Node foram instaladas como dependências de desenvolvimento e executadas no Node 24.22.3. Os requisitos declarados no npm são compatíveis com Node 22.12. Tiled roda como aplicativo independente. O runtime validado usa Phaser 3.90.
+Versões estáveis consultadas no registro npm e no GitHub. As ferramentas de Node foram instaladas como dependências de desenvolvimento e executadas no Node 24.22.3. Os requisitos declarados no npm são compatíveis com Node 22.12. O validador também passou com Node 22.23.5. Tiled roda como aplicativo independente. O runtime validado usa Phaser 3.90.
 
 | Projeto | Versão | Licença | Uso |
 | --- | --- | --- | --- |

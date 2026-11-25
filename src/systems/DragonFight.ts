@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from './progress';
 
@@ -11,6 +12,7 @@ interface DragonArena {
   playerTile: () => Tile;
   damage: (amount: number) => void;
   announce: (message: string) => void;
+  sound: (cue: CombatCue) => void;
 }
 
 export class DragonFight {
@@ -30,7 +32,7 @@ export class DragonFight {
   }
 
   update(now: number): void {
-    const { dragon, playerTile, damage, announce } = this.arena;
+    const { dragon, playerTile, damage, announce, sound } = this.arena;
     const tile = playerTile();
     if (!this.active) {
       if (gap(tile, dragon.spawn) > dragon.stats.sight) return;
@@ -47,6 +49,7 @@ export class DragonFight {
       this.paint(true);
       this.clearAt = now + 330;
       dragon.sprite.play('dragao-fire');
+      sound('fogo-varkhaz');
       if (this.hitTiles.has(key(tile))) damage(this.attackPhase === 2 ? dragon.stats.damage + 5 : dragon.stats.damage);
       return;
     }
@@ -76,6 +79,7 @@ export class DragonFight {
     this.nextAttack = now + (this.phase === 2 ? 2450 : 3200);
     announce(ring ? 'Onda de brasas: afaste-se do dragão!' : 'Sopro de fogo: saia da área marcada!');
     this.paint(false);
+    sound('aviso-varkhaz');
   }
 
   clear(): void {

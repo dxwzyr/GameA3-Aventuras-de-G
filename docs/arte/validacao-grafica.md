@@ -15,3 +15,5 @@ Desempenho medido no Chromium headless no Linux com WebGL por software (SwiftSha
 - A comparação estrutural verificou colisões, portais, pontos de surgimento e NPCs.
 - Dois clientes Colyseus por mapa entraram na mesma sala e receberam a posição publicada pelo primeiro cliente.
 - Tweakpane e stats.js são carregados por importação dinâmica em desenvolvimento. A saída de produção não contém o painel ou os módulos de ajuste.
+- A regeneração completa produziu arquivos idênticos por SHA-256. O build rápido do atualizador abriu no Chromium com o atlas e sem o painel F10.
+- Após integrar o áudio de combate da main, o build, o validador e o comparativo visual passaram novamente.

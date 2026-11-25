@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from './progress';
 
@@ -17,6 +18,7 @@ interface Arena {
   damage: (amount: number) => void;
   say: (message: string) => void;
   music: (phase: number) => void;
+  sound: (cue: CombatCue) => void;
 }
 
 interface Attack {
@@ -51,6 +53,7 @@ export class VelakFight {
     if (this.phase === 4 || this.arena.boss.vida > thresholds[this.phase - 1]) return;
     this.phase++;
     this.arena.music(this.phase);
+    this.arena.sound('fase-velak');
     this.pending = undefined;
     this.clearAt = 0;
     this.warning.clear();
@@ -120,9 +123,13 @@ export class VelakFight {
 
   private impact(attack: Attack, now: number): void {
     const arena = this.arena;
-    if (attack.destination && arena.canTeleport(attack.destination)) arena.teleport(attack.destination);
+    if (attack.destination && arena.canTeleport(attack.destination)) {
+      arena.teleport(attack.destination);
+      arena.sound('teleporte-velak');
+    }
     arena.boss.sprite.play(this.phase === 1 ? 'velak-corpo-golpe' : 'velak-espirito-golpe');
     this.paint(attack.tiles, true);
+    arena.sound('impacto-velak');
     this.clearAt = now + 330;
     const current = arena.playerTile();
     if (attack.tiles.some(tile => distance(tile, current) === 0)) {
@@ -140,6 +147,7 @@ export class VelakFight {
     const available = [...unique.values()];
     this.pending = { endsAt: now + delay, tiles: available, destination, echo };
     this.paint(available, false);
+    this.arena.sound('aviso-velak');
   }
 
   private idle(): void {
