@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { loadProgress, newProgress, saveKey, storeProgress } from './progress';
+
+const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 
 const storage = new Map<string, string>();
 const local = {
@@ -12,7 +15,7 @@ afterEach(() => storage.clear());
 
 describe('compatibilidade do save v1', () => {
   it('carrega save antigo e infere mapas visitados pelas vitórias', () => {
-    storage.set(saveKey, JSON.stringify({ version: 1, mapa: 'ruinas', nivel: 4, xp: 20, vida: 80, mana: 12, ouro: 70, dragaoDerrotado: true, mochila: ['arco', null], equipamento: { arma: 'espada' } }));
+    storage.set(saveKey, JSON.stringify(fixture('save-v1-legado.json')));
     const p = loadProgress();
     expect(p).not.toBeNull();
     expect(p).toMatchObject({ mapa: 'ruinas', descobertos: ['cidade', 'ruinas', 'cume'], nivel: 4, xp: 20, ouro: 70, dragaoDerrotado: true, brasaPendente: true, fogoPendente: true });
@@ -21,7 +24,7 @@ describe('compatibilidade do save v1', () => {
   });
 
   it('normaliza mapas, itens, valores e munição inválidos sem rejeitar o save', () => {
-    storage.set(saveKey, JSON.stringify({ version: 1, mapa: 'sonho', mochila: ['inexistente', 'espada'], nivel: -2, xp: 999999, ouro: -1, municao: { 'ferro': 999999 } }));
+    storage.set(saveKey, JSON.stringify(fixture('save-v1-invalido-normalizavel.json')));
     const p = loadProgress();
     expect(p).toMatchObject({ mapa: 'ruinas', nivel: 1, xp: 0, ouro: 15, municao: {} });
     expect(p?.mochila.slice(0, 2)).toEqual([null, 'espada']);
