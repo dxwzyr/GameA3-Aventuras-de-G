@@ -8,6 +8,7 @@ import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress
 
 import { isEnemy, isMap, maps, type MapId } from '../config/world';
 import { ammoIds, ammoLimit, ammunition, type AmmoId } from '../config/ranged';
+import { readSoundMuted, saveSoundMuted } from '../systems/settings';
 import { clearShot } from '../systems/lineOfSight';
 import { VelakFight } from '../systems/VelakFight';
 import { VelakMusic } from '../systems/VelakMusic';
@@ -23,7 +24,11 @@ const movementKeys = {
 };
 const movementEntries = Object.entries(movementKeys);
 const slashAngles: Partial<Record<Direction, number>> = { down: 90, up: -90, right: 0, left: 180 };
-interface Destination { tile: Tile; destination: MapId }
+interface Destination {
+  tile: Tile;
+  destination: MapId;
+  arrival?: Tile;
+}
 
 interface RunOptions {
   progress?: Progress;
@@ -73,6 +78,7 @@ export class GameScene extends Phaser.Scene {
   private nextSkill = 0;
   private music?: Phaser.Sound.BaseSound;
   private transitioning = false;
+  private playTime = 0;
 
   constructor() { super('Game'); }
 
@@ -80,7 +86,8 @@ export class GameScene extends Phaser.Scene {
     this.playing = Boolean(data.progress);
     this.progress = data.progress ?? newProgress();
     this.messages = data.messages ?? [];
-    this.muted = data.muted ?? false;
+    this.muted = data.muted ?? readSoundMuted();
+    this.playTime = 0;
     this.transitioning = false;
     this.sprites.clear();
     this.guests.clear();
@@ -204,14 +211,22 @@ export class GameScene extends Phaser.Scene {
     }
 
     for (const stairs of map.getObjectLayer('portais')?.objects ?? []) {
-      const destination = stairs.properties.find((property: { name: string }) => property.name === 'destino')?.value;
+      const properties = new Map<string, unknown>(
+        (stairs.properties ?? []).map((prop: { name: string; value: unknown }) => [prop.name, prop.value]));
+      const destination = properties.get('destino');
       if (!isMap(destination)) continue;
       const tile = this.objectTile(stairs);
-      this.portals.push({ tile, destination });
-      const x = tile.x * tileSize + 16;
-      const y = tile.y * tileSize + 16;
-      this.add.ellipse(x, y, 27, 13, 0xe29d42, 0.32).setStrokeStyle(1, 0xf0cd89).setDepth(12);
-      this.placeSign(tile, stairs.name.toUpperCase(), 17);
+      const x = properties.get('chegadaX');
+      const y = properties.get('chegadaY');
+      const arrival = typeof x === 'number' && typeof y === 'number' ? { x, y } : undefined;
+      this.portals.push({ tile, destination, arrival });
+      const start = properties.get('trilhaInicio');
+      if (typeof start === 'number') this.markTrail(tile, start, stairs.name);
+      else {
+        this.add.ellipse(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 13, 0xe29d42, 0.32)
+          .setStrokeStyle(1, 0xf0cd89).setDepth(12);
+        this.placeSign(tile, stairs.name.toUpperCase(), 17);
+      }
     }
 
     this.marker = this.add.rectangle(0, 0, 30, 30).setStrokeStyle(2, 0xf86f70).setDepth(1510).setVisible(false);
@@ -232,7 +247,7 @@ export class GameScene extends Phaser.Scene {
     const acceptsHotkey = () => this.playing && !this.transitioning && !this.uiBlocksMovement();
     for (const [key, direction] of movementEntries) {
       this.keys[key].on('down', () => {
-        if (acceptsHotkey()) this.moveHero(direction, this.time.now);
+        if (acceptsHotkey()) this.moveHero(direction, this.playTime);
       });
     }
     this.keys.T.on('down', () => { if (acceptsHotkey()) this.cycleAmmo(); });
@@ -249,6 +264,7 @@ export class GameScene extends Phaser.Scene {
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('blur', hide);
+    this.events.on(Phaser.Scenes.Events.PAUSE, hide);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       started.unsubscribe();
       stopped.unsubscribe();
@@ -257,6 +273,7 @@ export class GameScene extends Phaser.Scene {
       window.removeEventListener('beforeunload', save);
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('blur', hide);
+      this.events.off(Phaser.Scenes.Events.PAUSE, hide);
       this.music?.destroy();
       this.music = undefined;
       this.velakMusic?.stop();
@@ -285,8 +302,10 @@ export class GameScene extends Phaser.Scene {
     this.start(progress, true);
   }
 
-  endDev(): void {
-    if (this.devMode) this.changeScene(undefined, [], false);
+  returnToMenu(): void {
+    if (!this.playing || this.transitioning) return;
+    this.save();
+    this.changeScene(undefined, [], false);
   }
 
   devTravel(destination: MapId): void {
@@ -391,10 +410,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private travel(destination: MapId, entrance: Tile | null = null): void {
+    const discovered = !this.progress.descobertos.includes(destination);
+    if (discovered) this.progress.descobertos.push(destination);
     this.progress.mapa = destination;
     this.progress.posicao = entrance;
     if (!this.devMode) storeProgress(this.progress);
-    this.changeScene(this.progress, [maps[destination]]);
+    this.changeScene(this.progress, [discovered ? `Região descoberta: ${maps[destination]}. Veja em M.` : maps[destination]]);
   }
 
   private changeScene(progress: Progress | undefined, messages: string[], dev = this.devMode): void {
@@ -413,6 +434,7 @@ export class GameScene extends Phaser.Scene {
 
   toggleAudio(): void {
     this.muted = !this.muted;
+    saveSoundMuted(this.muted);
     this.velakMusic?.setMuted(this.muted);
     if (this.muted) {
       this.music?.destroy();
@@ -422,6 +444,27 @@ export class GameScene extends Phaser.Scene {
 
   private playSound(key: string): void {
     if (!this.muted) this.sound.play(key, { volume: 0.35 });
+  }
+
+  private markTrail(edge: Tile, start: number, label: string): void {
+    const direction = Math.sign(edge.y - start);
+    const path = this.add.graphics().setDepth(-2);
+    const center = edge.x * tileSize + 16;
+    const stone = this.progress.mapa === 'sonho' ? 0x3c436b : 0x51483f;
+    for (let y = start; y !== edge.y + direction; y += direction) {
+      const mid = y * tileSize + 16;
+      if (y !== start && this.progress.mapa !== 'cidade') {
+        path.fillStyle(0x1b1722, 0.86).fillRect(center - 16, mid - 16, 32, 32);
+        path.fillStyle(stone, 0.93).fillRect(center - 13, mid - 16, 26, 31);
+        path.lineStyle(1, 0xb4a18b, 0.30).lineBetween(center - 13, mid + 7, center + 13, mid + 7);
+      }
+      if (y === start || y === edge.y || y % 2 === 0) {
+        path.lineStyle(2, 0xffd890, 0.95)
+          .lineBetween(center - 5, mid - 3 * direction, center, mid + 3 * direction)
+          .lineBetween(center, mid + 3 * direction, center + 5, mid - 3 * direction);
+      }
+    }
+    this.placeSign({ x: edge.x, y: start }, label.toUpperCase(), direction < 0 ? 29 : -2);
   }
 
   private placeSign(tile: Tile, name: string, offset: number): void {
@@ -461,7 +504,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private pose(id: string, key: string, duration: number): void {
-    const until = this.time.now + duration;
+    const until = this.playTime + duration;
     const sprite = this.sprites.get(id);
     this.performing.set(id, until);
     if (key === 'hurt') {
@@ -627,7 +670,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private slowMonster(monster: Monster): void {
-    const until = this.time.now + 1800;
+    const until = this.playTime + 1800;
     monster.slowedUntil = until;
     this.gridEngine.setSpeed(monster.id, monster.stats.speed * 0.60);
     this.time.delayedCall(1800, () => {
@@ -660,7 +703,7 @@ export class GameScene extends Phaser.Scene {
     this.float(monster.sprite, `-${amount}`, 0xffdc94);
     this.say(`Você causou ${amount} de dano.`);
     this.pose(monster.id, 'hurt', 210);
-    finalFight?.onDamage(this.time.now);
+    finalFight?.onDamage(this.playTime);
     if (monster.vida > 0) return;
 
     const tile = this.gridEngine.getPosition(monster.id);
@@ -828,7 +871,7 @@ export class GameScene extends Phaser.Scene {
       { name: 'Golpe final', cost: 14, range: 1, power: 3 }
     ][index];
     const weapon = this.rangedWeapon;
-    const now = this.time.now;
+    const now = this.playTime;
     if (!skill || this.flying || now < this.nextSkill || (weapon && this.gridEngine.isMoving(hero))) return;
     const target = this.target;
     const range = weapon?.range ?? (skill.range + (this.isBoss(target) ? 1 : 0));
@@ -944,14 +987,16 @@ export class GameScene extends Phaser.Scene {
     this.nextAttack = now + (weapon?.interval ?? 2000);
   }
 
-  update(now: number): void {
+  update(_time: number, delta: number): void {
     if (!this.playing || this.transitioning) return;
+    this.playTime += delta;
+    const now = this.playTime;
     const position = this.gridEngine.getPosition(hero);
     this.online?.send(position, this.gridEngine.getFacingDirection(hero));
     const portal = !this.flying && this.portals.find(entry => distance(position, entry.tile) === 0);
     if (portal && !this.gridEngine.isMoving(hero)) {
       if (portal.destination !== 'sonho' || this.progress.dragaoDerrotado || this.devMode) {
-        this.travel(portal.destination, portal.destination === 'cume' && this.progress.mapa === 'sonho' ? { x: 27, y: 9 } : null);
+        this.travel(portal.destination, portal.arrival ?? null);
         return;
       }
       const message = 'Derrote Varkhaz para abrir o Covil do Sonho.';

@@ -1,5 +1,5 @@
 import { ammoIds, ammoLimit, isAmmo, type AmmoId } from '../config/ranged';
-import { isMap, type MapId } from '../config/world';
+import { isMap, mapIds, type MapId } from '../config/world';
 import { getItem, slots, type Slot } from '../config/items';
 
 export const saveKey = 'aventuras-de-g:1';
@@ -8,6 +8,7 @@ export interface Tile { x: number; y: number }
 
 export interface Progress {
   mapa: MapId;
+  descobertos: MapId[];
   posicao: Tile | null;
   nivel: number;
   xp: number;
@@ -29,7 +30,7 @@ export const requiredXp = (nivel: number) => 60 + (nivel - 1) * 30;
 
 export function newProgress(): Progress {
   return {
-    mapa: 'cidade', posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false,
+    mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false,
     velakDerrotado: false, sonhoPendente: false,
     mochila: Array.from({ length: bagSize }, () => null),
     equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null
@@ -51,6 +52,12 @@ export function loadProgress(): Progress | null {
     progress.dragaoDerrotado = saved.dragaoDerrotado === true;
     progress.velakDerrotado = saved.velakDerrotado === true;
     progress.sonhoPendente = progress.velakDerrotado && saved.sonhoPendente === true;
+    // Os saves anteriores registravam a região atual e as vitórias, mas não o mapa geral.
+    const legacyFurthest = progress.velakDerrotado ? 'sonho' : progress.dragaoDerrotado ? 'cume' : progress.mapa;
+    const visited = Array.isArray(saved.descobertos)
+      ? saved.descobertos.filter(isMap)
+      : mapIds.slice(0, mapIds.indexOf(legacyFurthest) + 1);
+    progress.descobertos = [...new Set<MapId>(['cidade', ...visited, progress.mapa])];
 
     if (Number.isSafeInteger(saved.posicao?.x) && Number.isSafeInteger(saved.posicao?.y)) {
       progress.posicao = { x: saved.posicao.x, y: saved.posicao.y };

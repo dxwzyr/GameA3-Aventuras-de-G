@@ -40,11 +40,18 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
 | F1–F4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
 | T | Alternar entre as munições compatíveis em estoque |
-| Esc | Fechar o painel atual |
+| M ou clique no minimapa | Abrir o mapa geral e ver as regiões descobertas |
+| Esc | Pausar o jogo ou fechar o painel atual |
 
 O progresso normal é salvo a cada dez segundos, ao sair e após ações como comprar ou equipar itens. Ao cair, você acorda na vila com seu equipamento e progresso. Se fechar o jogo durante uma luta com Varkhaz, **Continuar** começa na cripta. A vitória dá XP, ouro e uma lança exclusiva.
 
 O minimapa mostra o jogador em branco, lojas em verde, inimigos em vermelho e saídas em dourado. Na arena, saia dos tiles marcados antes do impacto. A segunda fase alterna o sopro com ondas de brasas ao redor do dragão.
+
+## Exploração e pausa
+
+Siga as trilhas com setas douradas até a borda para mudar de região. O norte leva da vila à cripta e depois ao Pico das Cinzas. Após derrotar Varkhaz, a trilha ao norte do pico leva ao Covil do Sonho. As trilhas ao sul permitem voltar. O mapa geral, aberto com **M** ou pelo minimapa, revela cada região assim que você chega e guarda as descobertas no save.
+
+Com o jogo aberto, **Esc** pausa o combate. No menu de pausa, você pode alternar o som e a tela cheia, continuar ou escolher **Menu inicial**. Seu progresso normal é salvo antes de voltar, e o **Modo dev** continua disponível no menu inicial.
 
 ## Combate à distância
 
@@ -92,6 +99,6 @@ Abra o jogo em duas abas e entre no mesmo mapa para ver o outro guerreiro se mov
 
 ## Editar mapas e arte
 
-Abra `cidade.json`, `ruinas.json`, `cume.json` ou `sonho.json` em `public/assets/maps/` no Tiled. Cada cenário usa uma imagem do pacote fornecido e uma grade de colisão invisível de 32×32. Ajuste `ge_collide` na camada `objetos` para alinhar os caminhos à arte. As camadas de objetos registram `spawns`, `monstros`, `npcs` e `portais`. Use um ponto chamado `player` para o nascimento e a propriedade textual `destino` nos portais.
+Abra `cidade.json`, `ruinas.json`, `cume.json` ou `sonho.json` em `public/assets/maps/` no Tiled. Cada cenário usa uma imagem do pacote fornecido e uma grade de colisão invisível de 32×32. Ajuste `ge_collide` na camada `objetos` para alinhar os caminhos à arte. As camadas de objetos registram `spawns`, `monstros`, `npcs` e `portais`. Use um ponto chamado `player` para o nascimento e a propriedade textual `destino` nos portais de borda. `chegadaX` e `chegadaY` indicam o tile de chegada na outra região, e `trilhaInicio` marca o início da trilha até a borda.
 
 Os cenários, personagens, ornamentos e efeitos ativos vêm dos pacotes fornecidos e ficam em `public/assets/pacotes/`. As folhas JPEG foram recortadas em quadros e tiveram o fundo magenta removido para transparência. O dragão usa quadros maiores que os personagens comuns. A tela **Créditos** lê `public/assets/characters/CREDITS.txt`.

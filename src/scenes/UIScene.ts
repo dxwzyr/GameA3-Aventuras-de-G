@@ -4,7 +4,7 @@ import { createStatusBar } from '../ui/statusBar';
 import { getItem, stock, slots, type Item, type Slot, type Shop } from '../config/items';
 import { bagSize, clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
 import { VelakHud } from '../ui/VelakHud';
-import { mapIds } from '../config/world';
+import { mapIds, maps } from '../config/world';
 import type { GameScene } from './GameScene';
 
 const ivory = 0xf3e5c3;
@@ -19,7 +19,7 @@ type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image 
 export class UIScene extends Phaser.Scene {
   private world!: GameScene;
   private modal?: Phaser.GameObjects.Container;
-  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | null = null;
+  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'map' | 'pause' | null = null;
   private bars: ReturnType<typeof createStatusBar>[] = [];
   private stats: Label[] = [];
   private statFills: Phaser.GameObjects.Image[] = [];
@@ -40,6 +40,7 @@ export class UIScene extends Phaser.Scene {
   private bossTitle?: Label;
   private velakHud?: VelakHud;
   private flightStatus?: Label;
+  private hudSound?: Label;
 
   constructor() { super('UI'); }
 
@@ -60,6 +61,7 @@ export class UIScene extends Phaser.Scene {
     this.bossTitle = undefined;
     this.velakHud = undefined;
     this.flightStatus = undefined;
+    this.hudSound = undefined;
     this.bars = [];
     this.stats = [];
     this.statFills = [];
@@ -67,15 +69,18 @@ export class UIScene extends Phaser.Scene {
     this.connection = undefined;
     this.lastMessage = '';
     this.input.keyboard!.addKey('I').on('down', () => {
-      if (this.world.playing) this.toggleBag();
+      if (this.world.playing && (!this.mode || this.mode === 'bag')) this.toggleBag();
     });
+    this.input.keyboard!.addKey('M').on('down', () => this.toggleWorldMap());
     this.input.keyboard!.addKey('ESC').on('down', () => {
       if (this.mode === 'credits') this.menu();
-      else if (this.mode === 'bag' || this.mode === 'trade' || this.mode === 'dev') this.closeModal();
+      else if (this.mode && this.mode !== 'menu') this.closeModal();
+      else if (this.world.playing) this.pauseMenu();
     });
     if (world.devMode) {
       this.input.keyboard!.addKey('F8').on('down', () => this.toggleDev());
       this.input.keyboard!.addKey('F9').on('down', () => {
+        if (this.mode && this.mode !== 'dev') return;
         const flying = this.world.toggleFlight();
         this.world.say(flying ? 'Voo ligado.' : 'Voo desligado.');
         if (this.mode === 'dev') this.devPanel();
@@ -106,6 +111,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   private closeModal(): void {
+    if (this.mode === 'pause') this.scene.resume('Game');
     this.hideTooltip();
     this.dragIcon?.destroy();
     this.dragIcon = undefined;
@@ -223,7 +229,12 @@ export class UIScene extends Phaser.Scene {
     this.add.image(mapX, mapY, 'arte-bussola').setDisplaySize(113, 113);
     this.box(359, 112, 112, 16);
     this.label(415, 114, this.world.location, 8, ivory).setOrigin(0.5, 0);
-    this.connection = this.label(470, 130, '', 8, ivory).setOrigin(1, 0);
+    this.label(415, 130, 'M  MAPA GERAL', 8, gold).setOrigin(0.5, 0);
+    this.add.zone(mapX, mapY + 5, 103, 133).setInteractive({ useHandCursor: true })
+      .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        if (pointer.leftButtonDown()) this.toggleWorldMap();
+      });
+    this.connection = this.label(470, 142, '', 8, ivory).setOrigin(1, 0);
 
     this.add.image(140, 235, 'arte-registro').setDisplaySize(272, 65);
     this.box(12, 207, 264, 54).setFillStyle(0x281c16, 0.92);
@@ -241,8 +252,9 @@ export class UIScene extends Phaser.Scene {
     this.button(286, 241, 92, 'I Mochila', () => this.toggleBag());
     const audioButton = this.button(422, 241, 48, this.world.muted ? 'Mudo' : 'Som', () => {
       this.world.toggleAudio();
-      (audioButton.getAt(1) as Label).setText(this.world.muted ? 'Mudo' : 'Som');
+      this.hudSound?.setText(this.world.muted ? 'Mudo' : 'Som');
     });
+    this.hudSound = audioButton.getAt(1) as Label;
 
     if (this.world.devMode) {
       const y = this.world.progress.mapa === 'sonho' ? 75 : 8;
@@ -263,8 +275,73 @@ export class UIScene extends Phaser.Scene {
     this.bossBar = this.add.container(311, 184, [backing, this.bossFill, seal, frame]).setScale(0.66).setVisible(false);
   }
 
+  private toggleWorldMap(): void {
+    if (!this.world.playing) return;
+    if (this.mode === 'map') {
+      this.closeModal();
+      return;
+    }
+    if (this.mode) return;
+    const layer = this.open('map');
+    const progress = this.world.progress;
+    layer.add([
+      this.box(64, 33, 352, 205),
+      this.label(82, 41, 'MAPA GERAL', 14, gold),
+      this.label(82, 65, `${progress.descobertos.length}/${mapIds.length} regiões descobertas`, 8, ivory),
+      this.button(377, 39, 23, 'X', () => this.closeModal()),
+      this.label(82, 219, 'Siga as setas nas trilhas para atravessar as bordas.', 8, muted)
+    ]);
+    mapIds.forEach((map, index) => {
+      const x = 82 + (index % 2) * 161;
+      const y = 84 + Math.floor(index / 2) * 65;
+      const known = progress.descobertos.includes(map);
+      const here = progress.mapa === map;
+      layer.add(this.box(x, y, 153, 58, here ? 0x51402b : 0x2d211b, here ? gold : edge));
+      if (known) {
+        layer.add(this.add.image(x + 37, y + 29, `mini-${map}`).setDisplaySize(63, 43));
+        const title = this.label(x + 75, y + 10, maps[map], 8, ivory).setMaxWidth(74, 32);
+        layer.add([title, this.label(x + 75, y + 40, here ? 'VOCÊ ESTÁ AQUI' : 'Descoberta', 8, here ? gold : muted)]);
+      } else {
+        layer.add(this.label(x + 76, y + 24, 'Região desconhecida', 8, muted).setOrigin(0.5));
+      }
+    });
+  }
+
+  private pauseMenu(): void {
+    const layer = this.open('pause');
+    this.scene.pause('Game');
+    const soundLabel = () => this.world.muted ? 'Som: desligado' : 'Som: ligado';
+    const sound = this.button(119, 108, 116, soundLabel(), () => {
+      this.world.toggleAudio();
+      (sound.getAt(1) as Label).setText(soundLabel());
+      this.hudSound?.setText(this.world.muted ? 'Mudo' : 'Som');
+    });
+    const displayLabel = () => document.fullscreenElement ? 'Modo janela' : 'Tela cheia';
+    const display = this.button(245, 108, 116, displayLabel(), () => {
+      const change = document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen();
+      void change.then(() => {
+        if (this.modal === layer) (display.getAt(1) as Label).setText(displayLabel());
+      }).catch(() => this.world.say('O modo de tela cheia não está disponível.'));
+    });
+    layer.add([
+      this.add.image(240, 135, 'arte-menu').setDisplaySize(307, 196),
+      this.box(102, 67, 276, 132, panel, gold).setFillStyle(panel, 0.95),
+      this.label(119, 73, 'JOGO PAUSADO', 15, gold),
+      this.label(119, 94, 'CONFIGURAÇÕES', 8, muted),
+      sound, display,
+      this.button(119, 146, 116, 'Continuar', () => this.closeModal(), true),
+      this.button(245, 146, 116, 'Menu inicial', () => {
+        this.closeModal();
+        this.world.returnToMenu();
+      }),
+      this.label(119, 175, 'Esc para continuar', 8, muted)
+    ]);
+  }
+
   private toggleDev(): void {
-    if (!this.world.devMode) return;
+    if (!this.world.devMode || (this.mode && this.mode !== 'dev')) return;
     if (this.mode === 'dev') this.closeModal();
     else this.devPanel();
   }
@@ -297,7 +374,7 @@ export class UIScene extends Phaser.Scene {
         this.world.toggleFlight();
         this.closeModal();
       }),
-      this.button(81, 183, 124, 'Voltar ao menu', () => this.world.endDev()),
+      this.button(81, 183, 124, 'Voltar ao menu', () => this.world.returnToMenu()),
       ...(!inDream ? [this.button(214, 183, 84, 'Testar Velak', () => this.world.devTravel('sonho'))] : []),
       ...(inArena ? [this.button(inDream ? 215 : 301, 183, inDream ? 132 : 94, 'Vida e mana', () => {
         this.world.restoreHero();
