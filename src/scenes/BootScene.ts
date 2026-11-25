@@ -8,6 +8,8 @@ export class BootScene extends Phaser.Scene {
     this.load.setPath(`${import.meta.env.BASE_URL}assets/`);
     this.load.image('vale', 'tiles/vale.png');
     this.load.spritesheet('efeito-golpe', 'pacotes/golpe.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.spritesheet('municao', 'pacotes/municao.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('projeteis', 'pacotes/projeteis.png', { frameWidth: 48, frameHeight: 24 });
     this.load.spritesheet('items', 'pacotes/armas.png', { frameWidth: 16, frameHeight: 16 });
     for (const skin of ['cavaleiro', 'ferreiro', 'guarda', ...Object.keys(enemies)]) {
       this.load.spritesheet(skin, `pacotes/${skin}.png`, skin === 'dragao'

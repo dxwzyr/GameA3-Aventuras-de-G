@@ -7,6 +7,7 @@ export class Monster {
   vida: number;
   nextAction = 0;
   nextAttack = 0;
+  slowedUntil = 0;
 
   constructor(
     readonly id: string,

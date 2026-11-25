@@ -7,6 +7,8 @@ import { getItem, items, stock, type Item, type Slot, type Shop } from '../confi
 import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress, type Tile } from '../systems/progress';
 
 import { isEnemy, isMap, maps, type MapId } from '../config/world';
+import { ammoIds, ammoLimit, ammunition, type AmmoId } from '../config/ranged';
+import { clearShot } from '../systems/lineOfSight';
 import { DragonFight } from '../systems/DragonFight';
 
 const hero = 'player';
@@ -62,6 +64,7 @@ export class GameScene extends Phaser.Scene {
   private nextFlight = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nextAttack = 0;
+  private attackFeedback = '';
   private nextSkill = 0;
   private music?: Phaser.Sound.BaseSound;
   private transitioning = false;
@@ -89,6 +92,7 @@ export class GameScene extends Phaser.Scene {
     this.flying = false;
     this.nextFlight = 0;
     this.nextAttack = 0;
+    this.attackFeedback = '';
     this.nextSkill = 0;
     this.location = maps[this.progress.mapa];
 
@@ -191,13 +195,14 @@ export class GameScene extends Phaser.Scene {
       if (!this.performing.has(charId) && !this.gridEngine.isMoving(charId)) this.stand(charId, direction);
     });
 
-    this.keys = this.input.keyboard!.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,E,F1,F2,F3,F4', true) as typeof this.keys;
+    this.keys = this.input.keyboard!.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,E,F1,F2,F3,F4,T', true) as typeof this.keys;
     const acceptsHotkey = () => this.playing && !this.transitioning && !this.uiBlocksMovement();
     for (const [key, direction] of movementEntries) {
       this.keys[key].on('down', () => {
         if (acceptsHotkey()) this.moveHero(direction, this.time.now);
       });
     }
+    this.keys.T.on('down', () => { if (acceptsHotkey()) this.cycleAmmo(); });
     this.keys.E.on('down', () => { if (acceptsHotkey()) this.interact(); });
     for (let index = 0; index < 4; index++) {
       this.keys[`F${index + 1}`].on('down', () => { if (acceptsHotkey()) this.useAbility(index); });
@@ -441,6 +446,7 @@ export class GameScene extends Phaser.Scene {
 
   private selectTarget(monster?: Monster): void {
     this.target = monster;
+    this.attackFeedback = '';
     this.marker.setVisible(Boolean(monster));
   }
 
@@ -459,6 +465,118 @@ export class GameScene extends Phaser.Scene {
     return Object.values(this.progress.equipamento).reduce((total, id) => total + (getItem(id)?.defesa ?? 0), 0);
   }
 
+  get rangedWeapon() {
+    const id = this.progress.equipamento.arma;
+    return id ? getItem(id)?.disparo : undefined;
+  }
+
+  get selectedAmmo(): AmmoId | null {
+    const weapon = this.rangedWeapon;
+    if (!weapon) return null;
+    const selected = this.progress.municaoAtiva;
+    if (selected && ammunition[selected].family === weapon.family) return selected;
+    const compatible = ammoIds.filter(id => ammunition[id].family === weapon.family);
+    return compatible.find(id => (this.progress.municao[id] ?? 0) > 0) ?? compatible[0] ?? null;
+  }
+
+  selectAmmo(id: AmmoId): void {
+    if (!this.playing || this.transitioning || this.rangedWeapon?.family !== ammunition[id].family) return;
+    this.progress.municaoAtiva = id;
+    this.attackFeedback = '';
+    this.say(`Munição: ${ammunition[id].name}.`);
+    this.save();
+  }
+
+  cycleAmmo(): void {
+    const family = this.rangedWeapon?.family;
+    if (!family) return;
+    const available = ammoIds.filter(id => ammunition[id].family === family && (this.progress.municao[id] ?? 0) > 0);
+    if (!available.length) {
+      this.say('Compre munição compatível com a arma.');
+      return;
+    }
+    const selected = this.selectedAmmo;
+    const next = selected ? available.indexOf(selected) + 1 : 0;
+    this.selectAmmo(available[next % available.length]);
+  }
+
+  buyAmmo(id: AmmoId): void {
+    if (!this.playing || this.transitioning || !this.canTrade('ferreiro')) return;
+    const ammo = ammunition[id];
+    const count = this.progress.municao[id] ?? 0;
+    if (count + ammo.pack > ammoLimit || this.progress.ouro < ammo.price) {
+      this.say(count + ammo.pack > ammoLimit ? 'Limite de munição atingido.' : 'Você precisa de mais moedas.');
+      return;
+    }
+    this.progress.ouro -= ammo.price;
+    this.progress.municao[id] = count + ammo.pack;
+    this.attackFeedback = '';
+    this.say(`Você comprou ${ammo.pack}x ${ammo.name}.`);
+    this.playSound('item');
+    this.save();
+  }
+
+  private shotProblem(monster: Monster, id: AmmoId): string | null {
+    if (!(this.progress.municao[id] ?? 0)) return 'Sem munição. Use T para trocar.';
+    if (!clearShot(this.position, this.gridEngine.getPosition(monster.id),
+      tile => this.gridEngine.isTileBlocked(tile))) return 'A linha de tiro está bloqueada.';
+    return null;
+  }
+
+  private shoot(monster: Monster, amount: number, id: AmmoId): void {
+    const ammo = ammunition[id];
+    const targetTile = this.gridEngine.getPosition(monster.id);
+    const start = this.position;
+    const facing = Math.abs(targetTile.x - start.x) >= Math.abs(targetTile.y - start.y)
+      ? targetTile.x >= start.x ? Direction.RIGHT : Direction.LEFT
+      : targetTile.y >= start.y ? Direction.DOWN : Direction.UP;
+    this.gridEngine.turnTowards(hero, facing);
+    this.pose(hero, `slash-${facing}`, 220);
+    this.progress.municao[id] = (this.progress.municao[id] ?? 0) - 1;
+    this.save();
+
+    const x = this.player.x + this.player.width / 2;
+    const y = this.player.y + this.player.height - 29;
+    const endX = monster.sprite.x + monster.sprite.width / 2;
+    const endY = monster.sprite.y + monster.sprite.height - (monster === this.dragon ? 37 : 28);
+    const projectile = this.add.sprite(x, y, 'projeteis', ammo.frame)
+      .setRotation(Math.atan2(endY - y, endX - x)).setDepth(1520);
+    this.tweens.add({
+      targets: projectile,
+      x: endX,
+      y: endY,
+      duration: 75 + distance(start, targetTile) * 23,
+      onComplete: () => {
+        projectile.destroy();
+        if (this.transitioning || !this.monsters.has(monster.id)) return;
+        if (distance(targetTile, this.gridEngine.getPosition(monster.id)) !== 0) {
+          this.say('O alvo desviou do projétil.');
+          return;
+        }
+        this.playSound('golpe');
+        this.damageMonster(monster, amount + ammo.bonus);
+        if (!this.monsters.has(monster.id)) return;
+        if (id === 'veneno') {
+          this.time.delayedCall(650, () => {
+            if (!this.transitioning && this.monsters.has(monster.id)) this.damageMonster(monster, 6);
+          });
+        }
+        if (id === 'gelo' && monster !== this.dragon) this.slowMonster(monster);
+      }
+    });
+  }
+
+  private slowMonster(monster: Monster): void {
+    const until = this.time.now + 1800;
+    monster.slowedUntil = until;
+    this.gridEngine.setSpeed(monster.id, monster.stats.speed * 0.60);
+    this.time.delayedCall(1800, () => {
+      if (!this.transitioning && this.monsters.has(monster.id) && monster.slowedUntil === until) {
+        this.gridEngine.setSpeed(monster.id, monster.stats.speed);
+      }
+    });
+  }
+
   private strike(monster: Monster, amount: number): void {
     const facing = directionFromPos(this.gridEngine.getPosition(hero), this.gridEngine.getPosition(monster.id));
     const direction = directions.includes(facing) ? facing : this.gridEngine.getFacingDirection(hero);
@@ -471,6 +589,10 @@ export class GameScene extends Phaser.Scene {
     slash.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => slash.destroy());
     slash.play('efeito-golpe');
     this.playSound('golpe');
+    this.damageMonster(monster, amount);
+  }
+
+  private damageMonster(monster: Monster, amount: number): void {
     monster.vida -= amount;
     this.float(monster.sprite, `-${amount}`, 0xffdc94);
     this.say(`Você causou ${amount} de dano.`);
@@ -493,7 +615,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.tweens.add({ targets: monster.sprite, alpha: 0, delay: boss ? 560 : 0, duration: 350,
       onComplete: () => monster.sprite.destroy() });
-    this.selectTarget();
+    if (this.target === monster) this.selectTarget();
     this.progress.xp += monster.stats.xp;
     this.progress.ouro += monster.stats.gold;
     this.say(`Você ganhou ${monster.stats.xp} de XP e ${monster.stats.gold} moedas.`);
@@ -621,8 +743,12 @@ export class GameScene extends Phaser.Scene {
       { name: 'Investida', cost: 10, range: 2, power: 2.5 },
       { name: 'Golpe final', cost: 14, range: 1, power: 3 }
     ][index];
-    if (this.flying || this.time.now < this.nextSkill) return;
-    if (!this.target || distance(this.gridEngine.getPosition(hero), this.gridEngine.getPosition(this.target.id)) > skill.range + (this.target === this.dragon ? 1 : 0)) {
+    const weapon = this.rangedWeapon;
+    const now = this.time.now;
+    if (!skill || this.flying || now < this.nextSkill || (weapon && this.gridEngine.isMoving(hero))) return;
+    const target = this.target;
+    const range = weapon?.range ?? (skill.range + (target === this.dragon ? 1 : 0));
+    if (!target || distance(this.position, this.gridEngine.getPosition(target.id)) > range) {
       this.say('Marque um alvo dentro do alcance.');
       return;
     }
@@ -630,11 +756,21 @@ export class GameScene extends Phaser.Scene {
       this.say('Mana insuficiente.');
       return;
     }
+    const ammo = this.selectedAmmo;
+    if (ammo) {
+      const problem = this.shotProblem(target, ammo);
+      if (problem) {
+        this.say(problem);
+        return;
+      }
+    }
     this.progress.mana -= skill.cost;
-    this.say(skill.name);
-    this.nextSkill = this.time.now + 1500;
-    this.nextAttack = this.time.now + 2000;
-    this.strike(this.target, Math.floor(this.damage * skill.power));
+    this.say(weapon ? `Disparo especial F${index + 1}.` : skill.name);
+    this.nextSkill = now + 1500;
+    this.nextAttack = now + (weapon?.interval ?? 2000);
+    const damage = Math.floor(this.damage * skill.power);
+    if (ammo) this.shoot(target, damage, ammo);
+    else this.strike(target, damage);
   }
 
   private think(monster: Monster, position: Tile, now: number): void {
@@ -704,6 +840,26 @@ export class GameScene extends Phaser.Scene {
     return (this.scene.get('UI') as Phaser.Scene & { blocksMovement: boolean }).blocksMovement;
   }
 
+  private autoAttack(target: Monster, now: number): void {
+    const weapon = this.rangedWeapon;
+    const range = weapon?.range ?? (target === this.dragon ? 2 : 1);
+    if (distance(this.position, this.gridEngine.getPosition(target.id)) > range) return;
+    const ammo = this.selectedAmmo;
+    if (ammo) {
+      const issue = this.shotProblem(target, ammo);
+      if (issue) {
+        if (this.attackFeedback !== issue) this.say(issue);
+        this.attackFeedback = issue;
+        return;
+      }
+      this.attackFeedback = '';
+      this.shoot(target, this.damage, ammo);
+    } else {
+      this.strike(target, this.damage);
+    }
+    this.nextAttack = now + (weapon?.interval ?? 2000);
+  }
+
   update(now: number): void {
     if (!this.playing || this.transitioning) return;
     const position = this.gridEngine.getPosition(hero);
@@ -724,11 +880,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.target) {
       this.marker.setPosition(this.target.sprite.x + this.target.sprite.width / 2, this.target.sprite.y + this.target.sprite.height - 16);
-      if (now >= this.nextAttack && !this.gridEngine.isMoving(hero)
-        && distance(position, this.gridEngine.getPosition(this.target.id)) <= (this.target === this.dragon ? 2 : 1)) {
-        this.nextAttack = now + 2000;
-        this.strike(this.target, this.damage);
-      }
+      if (now >= this.nextAttack && !this.gridEngine.isMoving(hero)) this.autoAttack(this.target, now);
     }
     for (const monster of this.monsters.values()) {
       if (monster !== this.dragon && !this.performing.has(monster.id)) this.think(monster, position, now);

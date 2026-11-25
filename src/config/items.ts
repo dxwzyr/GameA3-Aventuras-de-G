@@ -1,3 +1,5 @@
+import type { RangedWeapon } from './ranged';
+
 export const slots = ['elmo', 'armadura', 'arma', 'escudo', 'calças', 'botas'] as const;
 export type Slot = typeof slots[number];
 
@@ -10,11 +12,18 @@ export interface Item {
   icone: number;
   cor: number;
   preco: number;
+  disparo?: RangedWeapon;
 }
 
 export type Shop = 'mercador' | 'ferreiro';
 
 const catalog: Item[] = [
+  { id: 'arco', nome: 'Arco de caça', tipo: 'arma', ataque: 6, defesa: 0, icone: 9, cor: 0xe0c398, preco: 27,
+    disparo: { family: 'flecha', range: 6, interval: 1550 } },
+  { id: 'besta', nome: 'Besta do vigia', tipo: 'arma', ataque: 13, defesa: 0, icone: 10, cor: 0xbbd0ce, preco: 51,
+    disparo: { family: 'virote', range: 7, interval: 2350 } },
+  { id: 'azagaia', nome: 'Azagaias', tipo: 'arma', ataque: 10, defesa: 0, icone: 11, cor: 0xd9ac75, preco: 31,
+    disparo: { family: 'dardo', range: 4, interval: 1700 } },
   { id: 'lanca', nome: 'Lança de vigia', tipo: 'arma', ataque: 9, defesa: 0, icone: 6, cor: 0xc0c8a1, preco: 32 },
   { id: 'alabarda', nome: 'Alabarda da cripta', tipo: 'arma', ataque: 15, defesa: 0, icone: 7, cor: 0xc0c8a1, preco: 58 },
   { id: 'brasa', nome: 'Lança de Varkhaz', tipo: 'arma', ataque: 22, defesa: 2, icone: 8, cor: 0xf7ac72, preco: 120 },

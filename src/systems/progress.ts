@@ -1,3 +1,4 @@
+import { ammoIds, ammoLimit, isAmmo, type AmmoId } from '../config/ranged';
 import { isMap, type MapId } from '../config/world';
 import { getItem, slots, type Slot } from '../config/items';
 
@@ -15,6 +16,8 @@ export interface Progress {
   ouro: number;
   dragaoDerrotado: boolean;
   mochila: (string | null)[];
+  municao: Partial<Record<AmmoId, number>>;
+  municaoAtiva: AmmoId | null;
   equipamento: Partial<Record<Slot, string>>;
 }
 
@@ -26,7 +29,7 @@ export function newProgress(): Progress {
   return {
     mapa: 'cidade', posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false,
     mochila: Array.from({ length: bagSize }, () => null),
-    equipamento: { arma: 'espada' }
+    equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null
   };
 }
 
@@ -56,6 +59,11 @@ export function loadProgress(): Progress | null {
     if (Array.isArray(saved.mochila)) {
       progress.mochila = Array.from({ length: bagSize }, (_, index) => valid(saved.mochila[index]));
     }
+    for (const id of ammoIds) {
+      const count = numberBetween(saved.municao?.[id], 0, 0, ammoLimit);
+      if (count > 0) progress.municao[id] = count;
+    }
+    if (isAmmo(saved.municaoAtiva)) progress.municaoAtiva = saved.municaoAtiva;
     if (saved.equipamento && typeof saved.equipamento === 'object') {
       progress.equipamento = {};
       for (const slot of slots) {

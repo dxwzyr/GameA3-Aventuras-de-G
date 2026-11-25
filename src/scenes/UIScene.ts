@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
 import { createStatusBar } from '../ui/statusBar';
 import { getItem, stock, slots, type Item, type Slot, type Shop } from '../config/items';
 import { bagSize, clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
@@ -29,6 +30,9 @@ export class UIScene extends Phaser.Scene {
   private tooltip?: Phaser.GameObjects.Container;
   private dragIcon?: Phaser.GameObjects.Image;
   private inventoryDetails?: Label;
+  private ammoHud?: Label;
+  private ammoIcon?: Phaser.GameObjects.Image;
+  private ammoRows = new Map<AmmoId, Label>();
   private minimapDots?: Phaser.GameObjects.Graphics;
   private bossBar?: Phaser.GameObjects.Container;
   private bossFill?: Phaser.GameObjects.Image;
@@ -46,6 +50,8 @@ export class UIScene extends Phaser.Scene {
     this.tooltip = undefined;
     this.dragIcon = undefined;
     this.inventoryDetails = undefined;
+    this.ammoHud = undefined;
+    this.ammoIcon = undefined;
     this.minimapDots = undefined;
     this.bossBar = undefined;
     this.bossFill = undefined;
@@ -105,6 +111,7 @@ export class UIScene extends Phaser.Scene {
     this.mode = null;
     this.bagCells = [];
     this.gearCells.clear();
+    this.ammoRows.clear();
     this.inventoryDetails = undefined;
   }
 
@@ -198,6 +205,12 @@ export class UIScene extends Phaser.Scene {
       }
       this.stats.push(this.label(152, y - 6, '', 8, ivory).setOrigin(1, 0));
     }
+
+    this.ammoIcon = this.add.image(19, 74, 'municao').setDisplaySize(16, 16).setVisible(false);
+    this.ammoHud = this.label(30, 68, '', 8, ivory).setInteractive({ useHandCursor: true });
+    this.ammoHud.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.leftButtonDown() && !this.blocksMovement) this.world.cycleAmmo();
+    });
 
     const mapX = 420;
     const mapY = 63;
@@ -302,8 +315,9 @@ export class UIScene extends Phaser.Scene {
     if (this.world.canTrade(shop)) this.inventory('trade', shop);
   }
 
-  private inventory(mode: 'bag' | 'trade', shop?: Shop): void {
+  private inventory(mode: 'bag' | 'trade', shop?: Shop, showAmmo = false): void {
     const layer = this.open(mode);
+    const hasAmmoTab = !shop || shop === 'ferreiro';
     layer.add([
       this.add.image(240, 134, shop ? 'arte-loja' : 'arte-menu').setDisplaySize(346, 223),
       this.box(82, 40, 316, 189, panel, gold).setFillStyle(panel, 0.95),
@@ -311,9 +325,13 @@ export class UIScene extends Phaser.Scene {
       this.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar. Clique no equipamento para guardar.', 8, muted),
       this.button(363, 45, 23, 'X', () => this.closeModal()),
       this.label(96, 86, 'MOCHILA', 9, gold),
-      this.label(216, 86, shop ? 'MERCADORIAS' : 'EQUIPAMENTO', 9, gold)
+      this.label(216, 86, showAmmo ? (shop ? 'ESTOQUE' : 'ALJAVA') : shop ? 'MERCADORIAS' : 'EQUIPAMENTO', 9, gold)
     ]);
-    if (!shop) {
+    if (hasAmmoTab) {
+      const nextTab = showAmmo ? (shop ? 'Armas' : 'Equipar') : 'Munição';
+      layer.add(this.button(315, 76, 69, nextTab, () => this.inventory(mode, shop, !showAmmo)));
+    }
+    if (!shop && !showAmmo) {
       layer.add(this.add.image(148, 150, 'arte-mochila').setDisplaySize(115, 105).setAlpha(0.48));
       layer.add(this.add.image(284, 146, 'arte-equipamento').setDisplaySize(152, 104).setAlpha(0.33));
     }
@@ -354,7 +372,25 @@ export class UIScene extends Phaser.Scene {
         });
       }
     }
-    if (shop) {
+    if (showAmmo) {
+      ammoIds.forEach((id, index) => {
+        const ammo = ammunition[id];
+        const y = 100 + index * 17;
+        const hit = this.box(215, y, 168, 16, 0x362922, 0x795c40).setInteractive({ useHandCursor: true });
+        const icon = this.add.image(224, y + 8, 'municao', ammo.frame).setDisplaySize(15, 15);
+        const label = this.label(235, y + 1, '', 8);
+        this.ammoRows.set(id, label);
+        hit.on('pointerover', () => hit.setFillStyle(0x614531));
+        hit.on('pointerout', () => hit.setFillStyle(0x362922));
+        hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+          if (!pointer.leftButtonDown()) return;
+          if (shop) this.world.buyAmmo(id);
+          else if (this.world.rangedWeapon?.family === ammo.family) this.world.selectAmmo(id);
+          else this.world.say('Essa munição não é compatível com a arma equipada.');
+        });
+        layer.add([hit, icon, label]);
+      });
+    } else if (shop) {
       stock(shop).forEach((item, index) => {
         const y = 99 + index * 17;
         const hit = this.box(215, y, 168, 16, 0x362922, 0x795c40).setInteractive({ useHandCursor: true });
@@ -404,7 +440,9 @@ export class UIScene extends Phaser.Scene {
     this.tooltip = this.add.container(x, y, [
       this.box(0, 0, 122, 28, 0x172322, gold),
       this.label(5, 2, item.nome, 9, item.cor),
-      this.label(5, 14, `Ataque +${item.ataque}  Defesa +${item.defesa}`, 8, ivory)
+      this.label(5, 14, item.disparo
+        ? `Ataque +${item.ataque}  Alcance ${item.disparo.range}`
+        : `Ataque +${item.ataque}  Defesa +${item.defesa}`, 8, ivory)
     ]).setDepth(24);
   }
 
@@ -421,12 +459,28 @@ export class UIScene extends Phaser.Scene {
     };
     this.bagCells.forEach((cell, index) => update(cell, progress.mochila[index]));
     this.gearCells.forEach((cell, slot) => update(cell, progress.equipamento[slot]));
+    const selected = this.world.selectedAmmo;
+    for (const [id, label] of this.ammoRows) {
+      const ammo = ammunition[id];
+      const count = progress.municao[id] ?? 0;
+      const suffix = this.mode === 'trade' ? ` ${ammo.pack}x/${ammo.price} ou.` : ` x${count}`;
+      label.setText(ammo.name + suffix).setTint(this.mode === 'bag' && selected === id ? gold : ivory);
+    }
     this.inventoryDetails?.setText(`Ouro ${progress.ouro}     Ataque ${this.world.damage}     Defesa ${this.world.defense}`);
   }
 
   update(): void {
     if (!this.world.playing) return;
     this.updateMinimap();
+    const selectedAmmo = this.world.selectedAmmo;
+    this.ammoIcon?.setVisible(Boolean(selectedAmmo));
+    this.ammoHud?.setVisible(Boolean(selectedAmmo));
+    if (selectedAmmo) {
+      const ammo = ammunition[selectedAmmo];
+      const count = this.world.progress.municao[selectedAmmo] ?? 0;
+      this.ammoIcon?.setFrame(ammo.frame);
+      this.ammoHud?.setText(`${ammo.name} x${count}  T`).setTint(count > 0 ? ivory : 0xff9c88);
+    }
     this.flightStatus?.setText(this.world.flying ? 'VOO LIGADO  F9 PARA POUSAR' : 'F9  VOO DESLIGADO');
     const boss = this.world.bossStatus;
     this.bossBar?.setVisible(Boolean(boss));

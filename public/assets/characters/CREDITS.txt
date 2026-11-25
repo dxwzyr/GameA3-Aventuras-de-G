@@ -1,7 +1,7 @@
 Aventuras de G
 Cavaleiro, criaturas, ferreiro, guarda e dragão: pacote download.zip fornecido pelo usuário.
-Vila, cripta, pico, molduras da interface, ícones de armas e efeitos: pacote jogo.zip fornecido pelo usuário.
+Vila, cripta, pico, molduras da interface, ícones de armas, munição, projéteis e efeitos: pacote jogo.zip fornecido pelo usuário.
 Recortes, transparência e integração dos sprites: projeto Aventuras de G.
-Ícones de equipamento base: pixel art original do projeto.
+Ícones de equipamento base, arco e besta: pixel art original do projeto.
 Fonte bitmap gerada a partir de DejaVu Sans Mono.
 Áudio sintetizado para este projeto.

@@ -34,16 +34,29 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Controle | Ação |
 | --- | --- |
 | Setas ou WASD | Andar um tile por vez |
-| Botão direito no monstro | Marcar ou desmarcar o alvo. O guerreiro ataca a cada dois segundos enquanto estiver ao lado do alvo |
+| Botão direito no monstro | Marcar ou desmarcar o alvo. O guerreiro ataca automaticamente quando o alvo está no alcance da arma |
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
 | I | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
 | F1–F4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
+| T | Alternar entre as munições compatíveis em estoque |
 | Esc | Fechar o painel atual |
 
 O progresso normal é salvo a cada dez segundos, ao sair e após ações como comprar ou equipar itens. Ao cair, você acorda na vila com seu equipamento e progresso. Se fechar o jogo durante uma luta com Varkhaz, **Continuar** começa na cripta. A vitória dá XP, ouro e uma lança exclusiva.
 
 O minimapa mostra o jogador em branco, lojas em verde, inimigos em vermelho e saídas em dourado. Na arena, saia dos tiles marcados antes do impacto. A segunda fase alterna o sopro com ondas de brasas ao redor do dragão.
+
+## Combate à distância
+
+Bram vende armas e lotes de munição em abas separadas. Equipe a arma pela mochila e use a aba **Munição** ou **T** para escolher o tipo. O HUD mostra o tipo carregado e a quantidade restante.
+
+| Arma | Alcance em tiles | Munição |
+| --- | --- | --- |
+| Arco de caça | 6 | Flechas de ferro, fogo, gelo e veneno |
+| Besta do vigia | 7 | Virotes de aço |
+| Azagaias | 4 | Dardos de arremesso |
+
+Cada disparo consome uma unidade, inclusive se o alvo se mover antes do impacto. A arma precisa de linha de tiro livre. O fogo dá dano adicional, o gelo reduz a velocidade dos inimigos comuns e o veneno causa dano após o impacto. Com arma à distância equipada, F1–F4 são disparos especiais que gastam mana e munição. Estoque e seleção são salvos junto com o equipamento.
 
 ## Modo dev
 
