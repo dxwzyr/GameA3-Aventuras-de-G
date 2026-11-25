@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import GridEngine, { Direction, NumberOfDirections, directionFromPos } from 'grid-engine';
+import GridEngine, { Direction, NumberOfDirections } from 'grid-engine';
 import { OnlineSession, type OnlinePlayer } from '../systems/online';
 import { HeroEquipment } from '../entities/HeroEquipment';
 import { attackBodyFrame, localHeroSkin } from '../config/weaponArt';
@@ -25,6 +25,7 @@ import { WalkAnimator } from '../systems/WalkAnimator';
 import { HeroMovement } from '../systems/HeroMovement';
 import { InventoryActions } from '../systems/InventoryActions';
 import { PlayerCombat } from '../systems/PlayerCombat';
+import { EnemyCombat } from '../systems/EnemyCombat';
 import { GuestMotion } from '../systems/GuestMotion';
 import { getGameEventBus } from '../systems/GameEventBus';
 
@@ -88,6 +89,7 @@ export class GameScene extends Phaser.Scene {
   private heroMovement!: HeroMovement;
   private inventoryActions!: InventoryActions;
   private playerCombat!: PlayerCombat;
+  private enemyCombat!: EnemyCombat;
   private music?: Phaser.Sound.BaseSound;
   private tileAnimation!: TileAnimation;
   readonly graphics = readGraphics();
@@ -100,6 +102,7 @@ export class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
   create(data: RunOptions = {}): void {
+    this.enemyCombat?.clear();
     this.playing = Boolean(data.progress);
     this.progress = data.progress ?? newProgress();
     this.messages = data.messages ?? [];
@@ -335,6 +338,30 @@ export class GameScene extends Phaser.Scene {
       damageMonster: (monster, amount, cue) => this.damageMonster(monster, amount, cue),
       hitSparks: (sprite, color) => this.hitSparks(sprite, color)
     });
+    this.enemyCombat = new EnemyCombat({
+      playerTile: () => this.gridEngine.getPosition(hero),
+      tileOf: monster => this.gridEngine.getPosition(monster.id),
+      isMoving: monster => this.gridEngine.isMoving(monster.id),
+      isBlocked: tile => this.gridEngine.isBlocked(tile),
+      findPath: (from, to, maxPathLength) => this.gridEngine.findShortestPath(
+        { position: from, charLayer: undefined }, { position: to, charLayer: undefined }, { maxPathLength }),
+      moveTo: (monster, tile, maxPathLength) => this.gridEngine.moveTo(monster.id, tile, { maxPathLength }),
+      move: (monster, direction) => this.gridEngine.move(monster.id, direction),
+      turnTowards: (monster, direction) => this.gridEngine.turnTowards(monster.id, direction),
+      pose: (monster, name, duration) => this.pose(monster.id, name, duration),
+      hurtPlayer: amount => this.hurtPlayer(amount),
+      playCombat: cue => this.playCombat(cue),
+      hasMonster: monster => this.monsters.has(monster.id),
+      transitioning: () => this.transitioning,
+      warning: tile => this.add.rectangle(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 27, 0xb74c38, 0.28)
+        .setStrokeStyle(1, 0xffa471).setDepth(15),
+      schedule: (delay, callback) => {
+        const timer = this.time.delayedCall(delay, callback);
+        return { remove: () => timer.remove(false) };
+      },
+      randomDirection: () => Phaser.Utils.Array.GetRandom(directions),
+      randomWanderDelay: () => Phaser.Math.Between(1300, 2600)
+    });
     this.heroMovement = new HeroMovement(this, {
       isPlaying: () => this.playing,
       isTransitioning: () => this.transitioning,
@@ -390,6 +417,7 @@ export class GameScene extends Phaser.Scene {
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', visibility);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.enemyCombat.clear();
       this.clearDrops();
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateMovementVisuals, this);
       step.unsubscribe();
@@ -631,6 +659,7 @@ export class GameScene extends Phaser.Scene {
   private changeScene(progress: Progress | undefined, messages: string[], dev = this.devMode): void {
     if (this.transitioning) return;
     this.transitioning = true;
+    this.enemyCombat?.clear();
     this.scene.stop('UI');
     this.scene.restart({ progress, messages, muted: this.muted, dev });
   }
@@ -1044,49 +1073,6 @@ export class GameScene extends Phaser.Scene {
     this.gridEngine.moveTo(id, best.tile, limit);
   }
 
-  private think(monster: Monster, position: Tile, now: number): void {
-    const current = this.gridEngine.getPosition(monster.id);
-    const gap = distance(position, current);
-    if (gap === 1 && now >= monster.nextAttack && !this.gridEngine.isMoving(monster.id)) {
-      monster.nextAttack = now + 2300;
-      const direction = directionFromPos(current, position);
-      this.gridEngine.turnTowards(monster.id, direction);
-      const warning = this.add.rectangle(position.x * tileSize + 16, position.y * tileSize + 16, 27, 27, 0xb74c38, 0.28)
-        .setStrokeStyle(1, 0xffa471).setDepth(15);
-      this.playCombat('aviso-inimigo');
-      this.pose(monster.id, 'preparo', 285);
-      this.time.delayedCall(285, () => {
-        warning.destroy();
-        if (this.transitioning || !this.monsters.has(monster.id)) return;
-        this.pose(monster.id, `slash-${direction}`, 360);
-        this.playCombat('ataque-inimigo');
-        if (distance(this.position, position) === 0) this.hurtPlayer(monster.stats.damage);
-      });
-      return;
-    }
-    if (gap === 1 || now < monster.nextAction || this.gridEngine.isMoving(monster.id)) return;
-    if (gap <= monster.stats.sight) {
-      const candidates = neighbors(position)
-        .filter(tile => !this.gridEngine.isBlocked(tile))
-        .map(tile => {
-          const path = this.gridEngine.findShortestPath(
-            { position: current, charLayer: undefined },
-            { position: tile, charLayer: undefined },
-            { maxPathLength: monster.stats.sight + 4 }
-          );
-          return { tile, path };
-        })
-        .filter(result => result.path.path.length > 0)
-        .sort((a, b) => a.path.steps - b.path.steps);
-      if (candidates.length) this.gridEngine.moveTo(monster.id, candidates[0].tile, { maxPathLength: monster.stats.sight + 4 });
-      monster.nextAction = now + 500;
-    } else {
-      if (distance(current, monster.spawn) > 4) this.gridEngine.moveTo(monster.id, monster.spawn);
-      else this.gridEngine.move(monster.id, Phaser.Utils.Array.GetRandom(directions));
-      monster.nextAction = now + Phaser.Math.Between(1300, 2600);
-    }
-  }
-
   private showGuests(players: OnlinePlayer[]): void {
     const present = new Set<string>();
     const now = performance.now();
@@ -1163,9 +1149,7 @@ export class GameScene extends Phaser.Scene {
     if (this.target) {
       this.marker.setAlpha(0.78 + Math.sin(time * 0.012) * 0.20).setPosition(this.target.sprite.x + this.target.sprite.width / 2, this.target.sprite.y + this.target.sprite.height - 16);
     }
-    for (const monster of this.monsters.values()) {
-      if (!this.isBoss(monster) && !this.performing.has(monster.id)) this.think(monster, position, now);
-      if (this.transitioning) break;
-    }
+    this.enemyCombat.update([...this.monsters.values()].filter(monster =>
+      !this.isBoss(monster) && !this.performing.has(monster.id)), position, now);
   }
 }
