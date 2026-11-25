@@ -10,6 +10,12 @@
 - A cada atualização, faça um commit descritivo das alterações da tarefa, envie-o ao GitHub e confirme que o remoto recebeu o commit. Preserve alterações alheias à tarefa. Se o push falhar, informe o commit local e o motivo do bloqueio.
 - Escreva os comentários do código e os textos do jogo em português.
 
+## Reaproveitamento de ferramentas
+
+- Antes de implementar um recurso, consulte os repositórios indicados pelo usuário que possam ajudar. Priorize reaproveitar ferramentas, técnicas e exemplos compatíveis com o jogo e teste o resultado com os assets do projeto.
+- Para sprites e animações, consulte Universal LPC Spritesheet Character Generator e lpctools para folhas LPC, Aseprite, LibreSprite, Pixelorama e Piskel para edição, e Phaser Examples para integração no Phaser.
+- Para áudio, consulte as ferramentas de síntese, MIDI, edição e conversão já fornecidas pelo usuário. Mantenha ferramentas de produção em ambiente separado sempre que possível. Ao incorporar código ou assets ao jogo, confira a licença e registre a origem e os créditos exigidos.
+
 ## Responsabilidades
 
 - O Codex é responsável pelo desenvolvimento do jogo, incluindo implementação, correções, testes e publicação das atualizações no GitHub.
