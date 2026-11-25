@@ -30,8 +30,8 @@ export class HeroEquipment {
   }
 
   update(player: Phaser.GameObjects.Sprite, equipment: Progress['equipamento'], direction: Direction): void {
-    const x = Math.round(player.x - player.displayOriginX);
-    const y = Math.round(player.y - player.displayOriginY);
+    const x = Math.floor(player.x) - player.displayOriginX;
+    const y = Math.floor(player.y) - player.displayOriginY;
     const angle = player.anims.isPlaying ? player.anims.currentFrame?.index ?? 1 : 1;
     const daggerSwing = player.texture.key === 'velak-adaga-ataque';
     const back = direction === Direction.UP;

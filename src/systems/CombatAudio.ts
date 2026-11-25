@@ -21,10 +21,10 @@ export class CombatAudio {
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  play(cue: CombatCue, detune = 0): void {
+  play(cue: CombatCue, detune = 0, pan = 0): void {
     const now = this.scene.time.now;
     if (now - (this.last.get(cue) ?? -Infinity) < 65 || this.voices.size >= 12) return;
-    const voice = this.scene.sound.add(`combate-${cue}`, { volume: combatVolumes[cue], detune });
+    const voice = this.scene.sound.add(`combate-${cue}`, { volume: combatVolumes[cue], detune, pan });
     this.voices.add(voice);
     const dispose = () => {
       this.voices.delete(voice);
