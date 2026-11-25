@@ -4,6 +4,8 @@ import { velakTracks } from '../systems/VelakMusic';
 import { varkhazMusicKey } from '../systems/VarkhazMusic';
 import { mapIds } from '../config/world';
 import texturas from '../config/texturas.json';
+import { items } from '../config/items';
+import { createSwordAuras } from '../systems/SwordAura';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -49,6 +51,7 @@ export class BootScene extends Phaser.Scene {
         this.textures.addSpriteSheet('', texture, { frameWidth: width, frameHeight: height });
       }
     }
+    createSwordAuras(this, Object.values(items));
     this.scene.start('Game');
   }
 }

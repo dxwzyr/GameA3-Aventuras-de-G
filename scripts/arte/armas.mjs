@@ -9,6 +9,9 @@ const [fase = 'depois', url = 'http://127.0.0.1:5173'] = process.argv.slice(2);
 assert.ok(['antes', 'depois'].includes(fase));
 const depois = fase === 'depois';
 const ids = ['espada','lanca','alabarda','brasa','arco','besta','azagaia','adaga-sonho'];
+// Espadas recortadas da prancha (scripts/arte/espadas.mjs): golpeiam com o corpo da Espada de ferro.
+const espadas = ['espada-enferrujada','espada-madeira','gladio-bronze','espada-longa','espada-cavaleiro',
+  'cimitarra','espada-dentada','flamberge','lamina-runica','espada-sombras','espada-fogo-dourado'];
 const out = new URL(`../../docs/arte/antes-depois/armas-${fase}/`, import.meta.url);
 await mkdir(out, { recursive: true });
 const ficha = depois && JSON.parse(await readFile(new URL('../../src/config/armas-visuais.json', import.meta.url), 'utf8'));
@@ -16,7 +19,7 @@ const ficha = depois && JSON.parse(await readFile(new URL('../../src/config/arma
 if (depois) {
   const paleta = new Set(cores.map(cor => parseInt(cor, 16)));
   assert.deepEqual(ficha.ordem, ids);
-  for (const id of ids) {
+  for (const id of [...ids, ...espadas]) {
     const png = PNG.sync.read(await readFile(new URL(`arte/equipamento/${id}.png`, assets)));
     assert.deepEqual([png.width, png.height], [640, 256]);
     const arma = ficha.armas[id];
@@ -278,6 +281,45 @@ try {
       return [world.player.texture.key, world.heroAttack?.weapon];
     });
     assert.deepEqual(ataque, ['cavaleiro-ataques','adaga-sonho']);
+    await page.evaluate(() => window.__arte.scene.getScene('Game').devTravel('cidade'));
+    await page.waitForFunction(() => {
+      const world = window.__arte.scene.getScene('Game');
+      return world.progress.mapa === 'cidade' && !world.transitioning;
+    });
+    for (const [i, id] of espadas.entries()) {
+      await page.evaluate(({ id, i }) => {
+        const world = window.__arte.scene.getScene('Game');
+        world.devItem(id, true);
+        world.gridEngine.turnTowards('player', ['down','left','right','up'][i % 4]);
+      }, { id, i });
+      await page.keyboard.press('Space');
+      await page.waitForFunction(id => {
+        const world = window.__arte.scene.getScene('Game');
+        return world.heroAttack?.weapon === id && world.player.texture.key === 'cavaleiro-ataques' &&
+          world.heroEquipment.weapon.texture.key === `mao-${id}`;
+      }, id);
+      await page.waitForFunction(() => window.__arte.scene.getScene('Game').attackCooldown.remaining === 0);
+    }
+    for (const id of ['espada-sombras', 'espada-fogo-dourado']) {
+      const quadros = await page.evaluate(async id => {
+        const world = window.__arte.scene.getScene('Game');
+        world.devItem(id, true);
+        const aura = world.heroEquipment.aura;
+        const vistos = new Set();
+        for (let n = 0; n < 12; n++) {
+          await new Promise(resolve => setTimeout(resolve, 60));
+          if (!aura.visible || aura.texture.key !== `aura-${id}`) throw new Error(`Aura ausente em ${id}`);
+          if (aura.depth >= world.heroEquipment.weapon.depth) throw new Error(`Aura na frente da lâmina em ${id}`);
+          vistos.add(aura.frame.name);
+        }
+        if (!world.textures.exists(`icone-${id}`)) throw new Error(`Ícone animado ausente em ${id}`);
+        return vistos.size;
+      }, id);
+      assert.ok(quadros >= 3, `A aura de ${id} não animou`);
+    }
+    await page.evaluate(() => window.__arte.scene.getScene('Game').devItem('espada', true));
+    assert.ok(await page.evaluate(() => !window.__arte.scene.getScene('Game').heroEquipment.aura.visible));
+    console.log('Onze espadas novas golpearam; auras das sombras e do fogo dourado animam atrás da lâmina.');
     console.log('Cinco armas corpo a corpo nas quatro direções. Seis munições soltaram da mão e consumiram uma unidade. Inventário, ferreiro e golpe onírico contra Velak conferidos.');
   }
 

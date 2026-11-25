@@ -20,6 +20,7 @@
     "arte:fps": "node scripts/arte/desempenho.mjs",
     "arte:armas": "node scripts/arte/armas.mjs",
     "arte:desenhar-armas": "node scripts/arte/desenhar-armas.mjs",
+    "arte:espadas": "node scripts/arte/espadas.mjs",
     "arte:movimento": "node scripts/arte/movimento.mjs"
   },
   "dependencies": {

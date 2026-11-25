@@ -18,7 +18,9 @@ export function visualWeapon(id?: string): WeaponArtId | undefined {
 }
 
 export function attackBodyFrame(id: WeaponArtId, direction: Direction, phase: number): number {
-  return dados.ordem.indexOf(id) * 16 + directionRow(direction) * 4 + phase;
+  // As espadas novas reaproveitam o corpo de ataque da Espada de ferro.
+  const body = dados.ordem.includes(id) ? id : 'espada';
+  return dados.ordem.indexOf(body) * 16 + directionRow(direction) * 4 + phase;
 }
 
 export function weaponPose(id: WeaponArtId, direction: Direction, frame: number) {

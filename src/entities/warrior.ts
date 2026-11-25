@@ -34,12 +34,13 @@ export function registerAnimations(scene: Phaser.Scene): void {
   for (const [key, skin, frames, rate, repeat] of [
     ['velak-corpo-idle', 'velak-corpo', [0, 4, 8, 4], 5, -1],
     ['velak-corpo-golpe', 'velak-corpo', [4, 5, 6, 7, 8], 9, 0],
-    ['velak-transformacao', 'velak-despertar', [0, 1, 2, 3, 4, 5, 6], 7, 0],
+    // Termina com o espírito sobre o corpo intacto: o cadáver continua no chão (VelakSpirit).
+    ['velak-transformacao', 'velak-despertar', [0, 1, 2, 3, 4], 5, 0],
     ['velak-espirito-idle', 'velak-espirito', [0, 4, 5, 4], 5, -1],
     ['velak-espirito-golpe', 'velak-espirito', [0, 1, 2, 3, 4], 10, 0],
     ['velak-espirito-teleporte', 'velak-espirito', [6, 7, 8, 9, 10, 0], 12, 0],
     ['velak-morte', 'velak-dissolver', [0, 1, 2, 3, 4], 8, 0],
-    ['velak-adaga-brilho', 'velak-adaga-drop', [0, 1, 2, 3, 4, 5], 8, -1],
+    ['velak-adaga-brilho', 'velak-adaga-drop', [0, 1, 2, 3, 4, 5, 6, 7], 9, -1],
     ['dragao-idle', 'dragao', [0, 1, 2, 3], 5, -1],
     ['dragao-fire', 'dragao', [1, 7, 4, 4, 6], 7, 0],
     ['dragao-fall', 'dragao', [6, 7, 5], 5, 0],

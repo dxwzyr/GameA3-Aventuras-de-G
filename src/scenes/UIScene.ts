@@ -9,6 +9,7 @@ import type { GameScene } from './GameScene';
 
 const ivory = 0xf3e5c3;
 import { pixelFrame } from '../ui/PixelFrame';
+import { showItemIcon, tickItemIcons } from '../systems/SwordAura';
 import { qualities, saveGraphics } from '../systems/settings';
 
 const gold = 0xd9ad66;
@@ -422,6 +423,11 @@ export class UIScene extends Phaser.Scene {
     const layer = this.open('dev-items');
     const selected = entries.find(entry => entry.id === selectedId) ?? entries[0];
     const tabs = [['armas', 'Armas'], ['equipamentos', 'Equipamentos'], ['municao', 'Munição']] as const;
+    // Oito itens por página; a página acompanha o item selecionado.
+    const perPage = 8;
+    const pages = Math.ceil(entries.length / perPage);
+    const page = Math.floor(entries.indexOf(selected) / perPage);
+    const turn = (step: number) => this.devCatalog(tab, entries[((page + step + pages) % pages) * perPage].id);
     layer.add([
       this.box(49, 17, 382, 235),
       this.label(66, 25, 'ITENS DE TESTE', 14, gold),
@@ -429,7 +435,14 @@ export class UIScene extends Phaser.Scene {
       ...tabs.map(([id, label], index) => this.button(66 + index * 109, 50, 102, label,
         () => this.devCatalog(id), tab === id))
     ]);
-    entries.forEach(({ id, label, icon }, index) => {
+    if (pages > 1) {
+      layer.add([
+        this.button(250, 23, 23, '<', () => turn(-1)),
+        this.label(296, 28, `${page + 1}/${pages}`, 8, muted).setOrigin(0.5, 0),
+        this.button(318, 23, 23, '>', () => turn(1))
+      ]);
+    }
+    entries.slice(page * perPage, (page + 1) * perPage).forEach(({ id, label, icon }, index) => {
       const x = 66 + (index % 2) * 178;
       const y = 83 + Math.floor(index / 2) * 27;
       const active = id === selected.id;
@@ -442,7 +455,9 @@ export class UIScene extends Phaser.Scene {
       });
       layer.add([
         hit,
-        this.add.image(x + 14, y + 11, tab === 'municao' ? 'municao-ui' : 'items', icon),
+        tab === 'municao'
+          ? this.add.image(x + 14, y + 11, 'municao-ui', icon)
+          : showItemIcon(this.add.image(x + 14, y + 11, 'items', icon), item),
         this.label(x + 29, y + 4, label, 8, equipped ? gold : ivory)
       ]);
     });
@@ -483,10 +498,10 @@ export class UIScene extends Phaser.Scene {
   }
 
   private openTrade(shop: Shop): void {
-    if (this.world.canTrade(shop)) this.inventory('trade', shop);
+    if (this.world.canTrade(shop)) this.inventory('trade', shop, false, 0);
   }
 
-  private inventory(mode: 'bag' | 'trade', shop?: Shop, showAmmo = false): void {
+  private inventory(mode: 'bag' | 'trade', shop?: Shop, showAmmo = false, page = 0): void {
     const layer = this.open(mode);
     const hasAmmoTab = !shop || shop === 'ferreiro';
     layer.add([
@@ -500,7 +515,7 @@ export class UIScene extends Phaser.Scene {
     ]);
     if (hasAmmoTab) {
       const nextTab = showAmmo ? (shop ? 'Armas' : 'Equipar') : 'Munição';
-      layer.add(this.button(315, 76, 69, nextTab, () => this.inventory(mode, shop, !showAmmo)));
+      layer.add(this.button(315, 76, 69, nextTab, () => this.inventory(mode, shop, !showAmmo, page)));
     }
     if (!shop && !showAmmo) {
       layer.add(this.add.image(148, 150, 'arte-mochila').setDisplaySize(115, 105).setAlpha(0.48));
@@ -528,7 +543,7 @@ export class UIScene extends Phaser.Scene {
           if (!id) return;
           this.hideTooltip();
           const point = this.uiPoint(pointer);
-          this.dragIcon = this.add.image(point.x, point.y, 'items', getItem(id)!.icone).setDepth(25);
+          this.dragIcon = showItemIcon(this.add.image(point.x, point.y, 'items'), getItem(id)).setDepth(25);
         });
         cell.hit.on('drag', (pointer: Phaser.Input.Pointer) => {
           const point = this.uiPoint(pointer);
@@ -567,10 +582,23 @@ export class UIScene extends Phaser.Scene {
         layer.add([hit, icon, label]);
       });
     } else if (shop) {
-      stock(shop).forEach((item, index) => {
+      // Cinco mercadorias por página; a linha de baixo fica livre para o ouro e os atributos.
+      const goods = stock(shop);
+      const perPage = 5;
+      const pages = Math.ceil(goods.length / perPage);
+      const current = Math.min(page, pages - 1);
+      if (pages > 1) {
+        const turn = (step: number) => this.inventory(mode, shop, showAmmo, (current + step + pages) % pages);
+        layer.add([
+          this.button(215, 184, 23, '<', () => turn(-1)),
+          this.label(299, 190, `Página ${current + 1} de ${pages}`, 8, muted).setOrigin(0.5, 0),
+          this.button(360, 184, 23, '>', () => turn(1))
+        ]);
+      }
+      goods.slice(current * perPage, (current + 1) * perPage).forEach((item, index) => {
         const y = 99 + index * 17;
         const hit = this.box(215, y, 168, 16, 0x362922, 0x795c40).setInteractive({ useHandCursor: true });
-        const icon = this.add.image(225, y + 8, 'items', item.icone);
+        const icon = showItemIcon(this.add.image(225, y + 8, 'items', item.icone), item);
         const label = this.label(235, y + 1, `${item.nome}  ${item.preco} ou.`, 8);
         hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.leftButtonDown()) this.world.buy(item.id, shop); });
         hit.on('pointerover', () => hit.setFillStyle(0x614531));
@@ -636,7 +664,7 @@ export class UIScene extends Phaser.Scene {
     const progress = this.world.progress;
     const update = (cell: Cell, id?: string | null) => {
       const item = id ? getItem(id) : undefined;
-      cell.icon.setFrame(item?.icone ?? 0).setVisible(Boolean(item));
+      showItemIcon(cell.icon, item).setVisible(Boolean(item));
     };
     this.bagCells.forEach((cell, index) => update(cell, progress.mochila[index]));
     this.gearCells.forEach((cell, slot) => update(cell, progress.equipamento[slot]));
@@ -651,6 +679,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   update(time: number): void {
+    tickItemIcons(time);
     if (!this.world.playing) return;
     this.updateMinimap();
     const cooldown = this.world.attackCooldown;

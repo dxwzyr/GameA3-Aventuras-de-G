@@ -2,14 +2,18 @@ import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import { directionRow, shieldPose, visualWeapon, weaponPose, type WeaponArtId } from '../config/weaponArt';
 import type { Progress } from '../systems/progress';
+import { getItem } from '../config/items';
+import { auraFrame, auraFrameCount } from '../systems/SwordAura';
 
 export class HeroEquipment {
   private readonly armor: Phaser.GameObjects.Graphics;
   private readonly weapon: Phaser.GameObjects.Image;
   private readonly shield: Phaser.GameObjects.Image;
+  private readonly aura: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(private readonly scene: Phaser.Scene) {
     this.armor = scene.add.graphics();
+    this.aura = scene.add.image(0, 0, 'mao-espada', 0).setOrigin(0).setVisible(false);
     this.shield = scene.add.image(0, 0, 'mao-escudo').setVisible(false);
     this.weapon = scene.add.image(0, 0, 'mao-espada', 0).setOrigin(0).setVisible(false);
   }
@@ -40,10 +44,19 @@ export class HeroEquipment {
 
     const showWeapon = Boolean(id && !(id === 'azagaia' && attack?.phase === 2));
     this.weapon.setVisible(showWeapon);
+    const aura = id ? getItem(id)?.aura : undefined;
+    this.aura.setVisible(Boolean(showWeapon && aura));
     if (id && showWeapon) {
       const pose = weaponPose(id, facing, frame);
-      this.weapon.setTexture(`mao-${id}`, directionRow(facing) * 10 + frame)
-        .setPosition(x, y).setDepth(depth + (pose.atras ? -0.04 : 0.03)).setAlpha(player.alpha);
+      const poseFrame = directionRow(facing) * 10 + frame;
+      const weaponDepth = depth + (pose.atras ? -0.04 : 0.03);
+      this.weapon.setTexture(`mao-${id}`, poseFrame)
+        .setPosition(x, y).setDepth(weaponDepth).setAlpha(player.alpha);
+      if (aura) {
+        // A aura fica logo atrás da lâmina e acompanha a pose e o tempo da cena.
+        this.aura.setTexture(`aura-${id}`, poseFrame * auraFrameCount + auraFrame(aura, this.scene.time.now))
+          .setPosition(x, y).setDepth(weaponDepth - 0.005).setAlpha(player.alpha);
+      }
     }
 
     this.shield.setVisible(Boolean(equipment.escudo));

@@ -5,7 +5,8 @@ import { HeroEquipment } from '../entities/HeroEquipment';
 import { attackBodyFrame, localHeroSkin, visualWeapon, weaponArt, type WeaponArtId } from '../config/weaponArt';
 import { Monster } from '../entities/Monster';
 import { directions, idleFrame, registerAnimations } from '../entities/warrior';
-import { getItem, items, stock, type Item, type Slot, type Shop } from '../config/items';
+import { getItem, items, stock, swordLoot, type Item, type Slot, type Shop } from '../config/items';
+import { showItemIcon, tickItemIcons } from '../systems/SwordAura';
 import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress, type Tile } from '../systems/progress';
 
 import { isEnemy, isMap, maps, type MapId } from '../config/world';
@@ -205,6 +206,7 @@ export class GameScene extends Phaser.Scene {
       const tile = this.objectTile(object);
       if (species === 'dragao' && this.progress.dragaoDerrotado) {
         if (this.progress.brasaPendente) this.drop(items.brasa, tile);
+        if (this.progress.fogoPendente) this.drop(items['espada-fogo-dourado'], { x: tile.x + 1, y: tile.y });
         continue;
       }
       if (species === 'velak' && this.progress.velakDerrotado) {
@@ -657,7 +659,8 @@ export class GameScene extends Phaser.Scene {
 
   get bossStatus(): { id: 'velak' | 'dragao'; life: number; total: number; phase: number } | undefined {
     if (this.velak && this.velakFight?.active) {
-      return { id: 'velak', life: this.velak.vida, total: this.velak.stats.health, phase: this.velakFight.phase };
+      // A barra de Velak é por fase: zera, enche de novo na troca e só a fase 4 vale a morte.
+      return { id: 'velak', life: this.velakFight.displayLife, total: this.velakFight.phaseTotal, phase: this.velakFight.phase };
     }
     if (this.dragon && this.dragonFight?.active) {
       return { id: 'dragao', life: this.dragon.vida, total: this.dragon.stats.health, phase: this.dragonFight.phase };
@@ -1013,8 +1016,9 @@ export class GameScene extends Phaser.Scene {
       slash.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => slash.destroy());
       slash.play('efeito-golpe');
       if (weapon === 'adaga-sonho') {
-        slash.setTint(0xa6f5ff);
-        this.hitSparks(slash, 0xa6f5ff);
+        // Violeta das chamas espirituais da adaga.
+        slash.setTint(0xb7a2ff);
+        this.hitSparks(slash, 0xd8c7ff);
       }
       if (hit && monster) this.damageMonster(monster, amount);
     });
@@ -1119,18 +1123,34 @@ export class GameScene extends Phaser.Scene {
         this.drop(items.brasa, tile);
         this.say('Mochila cheia. A lança fica guardada no pico até ser recolhida.');
       }
+      // A Espada do Fogo Dourado fica cravada ao lado do dragão até ser recolhida.
+      this.progress.fogoPendente = true;
+      this.drop(items['espada-fogo-dourado'], { x: tile.x + 1, y: tile.y });
+      this.say('Uma lâmina em chamas douradas surgiu ao lado de Varkhaz.');
       this.say('Varkhaz caiu! O caminho para o Covil do Sonho está aberto.');
+    } else if (Math.random() < 0.06) {
+      this.drop(this.rareSword(), tile);
     } else if (Math.random() < 0.65) {
       this.drop(Phaser.Utils.Array.GetRandom(stock('mercador')), tile);
     }
     this.save();
   }
 
+  /** Sorteia uma espada rara pelos pesos de swordLoot. */
+  private rareSword(): Item {
+    let roll = Math.random() * swordLoot.reduce((sum, [, weight]) => sum + weight, 0);
+    for (const [id, weight] of swordLoot) {
+      roll -= weight;
+      if (roll < 0) return items[id];
+    }
+    return items[swordLoot[0][0]];
+  }
+
   private drop(item: Item, tile: Tile): void {
     const x = tile.x * tileSize + 16;
     const y = tile.y * tileSize + 17;
     const box = this.add.rectangle(0, 0, 20, 20, 0x211f21).setStrokeStyle(1, item.cor);
-    const symbol = this.add.image(0, -1, 'items', item.icone);
+    const symbol = showItemIcon(this.add.image(0, -1, 'items', item.icone), item);
     const relic = item.id === 'adaga-sonho'
       ? this.add.sprite(0, -4, 'velak-adaga-drop').play('velak-adaga-brilho')
       : undefined;
@@ -1162,6 +1182,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.progress.mochila[index] = drop.id;
     if (drop.id === 'brasa') this.progress.brasaPendente = false;
+    if (drop.id === 'espada-fogo-dourado') this.progress.fogoPendente = false;
     if (drop.id === 'adaga-sonho') this.progress.sonhoPendente = false;
     drop.marker.destroy();
     this.drops.delete(drop);
@@ -1493,6 +1514,7 @@ export class GameScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     this.tileAnimation.update(delta);
+    tickItemIcons(time);
     if (!this.playing || this.transitioning) return;
     this.playTime += delta;
     this.updateHeroAttack();

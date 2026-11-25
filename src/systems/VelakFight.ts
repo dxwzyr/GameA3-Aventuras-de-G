@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from './progress';
+import { VelakSpirit } from './VelakSpirit';
 
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-const thresholds = [315, 210, 105, 0];
+// Cada fase tem a própria barra de vida: quando ela zera, Velak "morre", a barra enche de novo
+// e a luta passa para a fase seguinte. Só a morte na fase 4 derrota Velak.
+export const velakPhaseLife = [140, 120, 120, 140];
 const key = ({ x, y }: Tile) => `${x},${y}`;
 
 interface Arena {
@@ -36,37 +39,56 @@ export class VelakFight {
   private turn = 0;
   private pending?: Attack;
   private clearAt = 0;
+  private transitionStart = 0;
+  private now = 0;
+  private spirit?: VelakSpirit;
   private readonly warning: Phaser.GameObjects.Graphics;
 
   constructor(private readonly arena: Arena) {
     this.warning = arena.scene.add.graphics().setDepth(17);
+    arena.boss.vida = velakPhaseLife[0];
     arena.boss.sprite.play('velak-corpo-idle');
+  }
+
+  /** Vida máxima da fase atual (a barra do HUD é relativa a ela). */
+  get phaseTotal(): number {
+    return velakPhaseLife[this.phase - 1];
+  }
+
+  /** Vida mostrada na barra: durante a troca de fase ela enche de 0 a 100%. */
+  get displayLife(): number {
+    if (!this.transitionUntil) return Math.max(0, this.arena.boss.vida);
+    const span = this.transitionUntil - this.transitionStart;
+    const progress = Phaser.Math.Clamp((this.now - this.transitionStart) / span, 0, 1);
+    return Math.round(this.phaseTotal * Phaser.Math.Easing.Cubic.Out(progress));
   }
 
   limitDamage(amount: number): number {
     if (this.transitionUntil) return 0;
-    const floor = thresholds[this.phase - 1];
-    return Math.min(amount, Math.max(0, this.arena.boss.vida - floor));
+    return Math.min(amount, Math.max(0, this.arena.boss.vida));
   }
 
   onDamage(now: number): void {
-    if (this.phase === 4 || this.arena.boss.vida > thresholds[this.phase - 1]) return;
+    if (this.phase === 4 || this.arena.boss.vida > 0) return;
     this.phase++;
+    this.arena.boss.vida = this.phaseTotal;
     this.arena.music(this.phase);
     this.arena.sound('fase-velak');
     this.pending = undefined;
     this.clearAt = 0;
     this.warning.clear();
     this.turn = 0;
+    this.transitionStart = now;
     this.transitionUntil = now + (this.phase === 2 ? 1150 : 950);
     this.arena.boss.sprite.clearTint().play(this.phase === 2 ? 'velak-transformacao' : 'velak-espirito-teleporte');
     this.arena.say(this.phase === 2
-      ? 'O corpo caiu. O espírito de Velak empunha a adaga!'
+      ? 'O dragão morreu, mas o espírito de Velak se ergue do corpo com a Adaga do Sonho!'
       : this.phase === 3 ? 'Pesadelo! Os ataques de Velak agora deixam um eco.'
         : 'Abismo do Sonho! Velak libera a última chama espiritual.');
   }
 
   update(now: number): void {
+    this.now = now;
     const arena = this.arena;
     if (!this.active) {
       if (distance(arena.playerTile(), arena.bossTile()) > arena.boss.stats.sight) return;
@@ -80,6 +102,7 @@ export class VelakFight {
       this.transitionUntil = 0;
       this.nextAttack = now + 1100;
       this.idle();
+      if (this.phase === 2) this.leaveBody();
     }
 
     if (this.pending && now >= this.pending.endsAt) {
@@ -118,7 +141,33 @@ export class VelakFight {
     this.pending = undefined;
     this.active = false;
     this.warning.destroy();
+    this.spirit?.release();
+    this.spirit = undefined;
     this.arena.boss.sprite.clearTint().play('velak-morte');
+  }
+
+  /**
+   * Fim da transformação: o corpo do dragão fica caído onde morreu, ligado ao espírito pelo
+   * cordão, e o espírito se afasta dele. A partir daqui só o espírito recebe dano.
+   */
+  private leaveBody(): void {
+    const arena = this.arena;
+    this.spirit ??= new VelakSpirit(arena.scene, arena.boss.sprite);
+    // A área de clique deixa de ser o dragão largo e passa a cobrir só o espírito.
+    const hitArea = arena.boss.sprite.input?.hitArea;
+    if (hitArea instanceof Phaser.Geom.Rectangle) hitArea.setTo(38, 2, 84, 110);
+    const body = arena.bossTile();
+    // Prefere subir um pouco acima do corpo, para o cordão ficar visível.
+    const candidates = this.diamond(body, 3).filter(tile => distance(tile, body) >= 2 && arena.canTeleport(tile))
+      .sort((a, b) => Math.abs(a.y - body.y + 2) - Math.abs(b.y - body.y + 2));
+    const destination = candidates[0];
+    if (!destination) return;
+    arena.teleport(destination);
+    arena.sound('teleporte-velak');
+    arena.boss.sprite.play('velak-espirito-teleporte');
+    arena.boss.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+      if (arena.boss.sprite.active && this.active && !this.pending) this.idle();
+    });
   }
 
   private impact(attack: Attack, now: number): void {
