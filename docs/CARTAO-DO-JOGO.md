@@ -45,6 +45,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - A.4 Front feito: 3 arenas ampliadas (`npm run arte:arenas`, fundo provisório gerado por código), sprite provisório do Grakkar (`troll-chefe`, `npm run arte:troll`; a config ainda usa a textura `troll`), F8 "Matar chefe".
 - A.5 Back feito (Grakkar com a textura `troll-chefe`, fixtures reais de save antigo, teste do molde das arenas, teste de Destravar todas, smoke confere o Grakkar na tela). Marco A fechado no Back; falta só o aceite do usuário.
 - Próximo: Marco 2.
+- Pacote de economia feito (checar, mapa, gancho pre-push, atualizador PT-BR). Medir próximo marco em `docs/custos-bots.md`.
 
 ## Documentos grandes: abrir só na etapa que precisa
 | Documento | Quando |

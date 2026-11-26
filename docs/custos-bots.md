@@ -42,3 +42,32 @@ Arquiteto só planeja e faz a revisão final (não programa); revisão do meio d
 (`new-chat` com o bot parado); cartão do jogo (`docs/CARTAO-DO-JOGO.md`) como leitura padrão; documentos grandes só na etapa
 que precisa; ordens completas do G-Gerente (trecho da etapa, arquivos, critério de pronto); menos mensagens; resultados
 curtos (`npm run smoke` nas tarefas pequenas); correções pequenas da mesma área num lote.
+
+## Depois do pacote de economia
+
+### O que mudou
+- `npm run checar` roda test, build, `git diff --check` e smoke em uma linha de resultado.
+- `docs/MAPA-DO-CODIGO.md` gerado por `npm run mapa`: os bots leem o mapa antes de abrir arquivos.
+- Gancho `pre-push` (`.githooks/pre-push`) roda `npm run checar` no push. Clone novo: `npm run hooks`.
+- Atualizador do launcher avisa em português.
+- `rg` (ripgrep) instalado para buscas.
+- Esforço do Arquiteto = médio.
+- Conversa nova de todos os bots a cada passo.
+- Marco = uma tarefa por passo.
+
+### Meta
+- Marco A custou ~US$ 14 (G-Back ~US$ 5,20; Arquiteto ~US$ 4,10).
+- O próximo marco deve custar menos; comparar por bot.
+
+### Como medir
+Na pasta do time `C:\Users\KykSolana\OneDrive\Documentos\OpenBot-Equipes\Aventuras-de-G`, rode:
+
+```
+node custo.mjs --desde <data ISO>
+```
+
+Preencha a tabela no fim do marco:
+
+| Bot | Custo | Turnos | Obs |
+|---|---|---|---|
+| | | | |
