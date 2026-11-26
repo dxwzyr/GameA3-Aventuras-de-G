@@ -33,7 +33,8 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - Feito: 4 regiões, combate com esquiva/alvo/F1–F4, armas à distância, Varkhaz e Velak, 13 itens, 2 lojas, save, arte 0–7, modo dev, online básico, instalador.
 - Refatoração do `GameScene` concluída (1.550 → 549 linhas, meta < 600). Smoke automático pronto.
 - Marco A aprovado pelo usuário em 26/11/2026, decisões definitivas: item único por chefe, Grakkar chefe da arena 1, morte sem penalidade.
-- 1.1 (movimento fluido) fechada (`a7ba2d9`; `arte:movimento` e `arte:diff` passam, baseline regerado). Próximo = 1.2 (armas, ainda a conferir).
+- 1.1 (movimento fluido) fechada (`a7ba2d9`; `arte:movimento` e `arte:diff` passam, baseline regerado). 
+- 1.2 (armas) fechada: arma em mão 1:1 com camadas, escudo único, ataque por família, Adaga do Sonho no corpo do herói; `arte:armas` ajustado ao GameScene refatorado e ao Velak 4×4; baseline do `arte:diff` regerado (Marco A). **Marco 1 fechado; próximo = Marco 2, aguardando aprovação do usuário.**
 - **Visão nova: jogo de arenas.** Vila de Adriel com praça de 12 portais (3 ativos), cada um leva a uma arena instanciada com chefe. **O Marco A (Arenas) vem antes do Marco 2.**
 - Marco A: passo A.0 (visão, plano e molde) feito. Plano técnico em `docs/planos/marco-a-arenas.md`; arenas 4–12 em `docs/planos/molde-arena-chefe.md`.
 - A.1 Front feito: praça de 12 portais (`praca-1..12`) no mapa da cidade, bordas sem trilhas, `PortalPlaza` e `WorldMapPanel` prontos (falta o Back ligar `PortalPlaza.set` e `plazaItems()` no GameScene).

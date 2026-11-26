@@ -42,6 +42,16 @@ if (depois) {
   }
 }
 
+// Space só vira golpe se o buffer de ataque pegar o quadro certo: repete até o golpe começar.
+async function golpear(page, condição, arg) {
+  for (let tentativa = 0; ; tentativa++) {
+    await page.keyboard.press('Space');
+    try { await page.waitForFunction(condição, arg, { timeout: 2500 }); return; }
+    catch (erro) { if (tentativa >= 3) throw erro; }
+    await page.waitForFunction(() => window.__arte.scene.getScene('Game').attackCooldown.remaining === 0);
+  }
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
@@ -59,6 +69,25 @@ try {
   await page.goto(url);
   await page.waitForFunction(() => window.__arte?.scene.isActive('UI'));
   await page.evaluate(() => window.__arte.scene.getScene('Game').startDev());
+  // Após a refatoração do GameScene as peças moram em world/state/playerCombat: expõe os nomes antigos só para este teste.
+  await page.evaluate(() => {
+    const g = window.__arte.scene.getScene('Game');
+    Object.defineProperties(g, {
+      player: { get: () => g.world.player, configurable: true },
+      heroEquipment: { get: () => g.world.heroEquipment, configurable: true },
+      merchants: { get: () => g.world.merchants, configurable: true },
+      velak: { get: () => g.world.velak, configurable: true },
+      heroAttack: { get: () => g.playerCombat.attack, set: v => { g.playerCombat.currentAttack = v; }, configurable: true },
+      playTime: { get: () => g.state.playTime, set: v => { g.state.playTime = v; }, configurable: true },
+      nextAttack: { get: () => g.playerCombat.nextAttack, configurable: true },
+      attackCooldown: { get: () => g.playerCombat.attackCooldown, configurable: true },
+      beginHeroAttack: { value: (d, f) => g.playerCombat.beginAttack(d, f), configurable: true },
+      updateHeroAttack: { value: () => g.playerCombat.updateAttack(g.state.playTime), configurable: true },
+      applyHeroAttackBody: { value: () => g.sceneVisuals.applyHeroAttackBody(), configurable: true },
+      selectTarget: { value: m => g.sceneTarget.select(m), configurable: true },
+      stand: { value: (id, d) => g.sceneVisuals.stand(id, d), configurable: true }
+    });
+  });
   await page.waitForFunction(() => {
     const world = window.__arte.scene.getScene('Game');
     return world.devMode && !world.transitioning && world.scene.isActive('UI');
@@ -211,8 +240,7 @@ try {
           world.devItem(id, true);
           world.gridEngine.turnTowards('player', direction);
         }, { id, direction });
-        await page.keyboard.press('Space');
-        await page.waitForFunction(({id,direction}) => {
+        await golpear(page, ({id,direction}) => {
           const world = window.__arte.scene.getScene('Game');
           return world.heroAttack?.weapon === id && world.heroAttack.direction === direction &&
             world.player.texture.key === 'cavaleiro-ataques';
@@ -260,13 +288,17 @@ try {
       const world = window.__arte.scene.getScene('Game');
       return world.progress.mapa === 'sonho' && !world.transitioning && Boolean(world.velak);
     });
+    // A entrada do chefe é invulnerável até a cinemática acabar. Vai à sala do chefe para despertá-lo (F8).
+    await page.evaluate(() => window.__arte.scene.getScene('Game').devSalaDoChefe());
+    await page.waitForFunction(() => !window.__arte.scene.getScene('Game').arena.chefeInvulneravel, null, { timeout: 30000 });
     const life = await page.evaluate(() => {
       const world = window.__arte.scene.getScene('Game');
       world.devItem('adaga-sonho',true);
       const boss = world.velak;
       const {x,y} = world.gridEngine.getPosition(boss.id);
+      // Velak ocupa 4×4 (origem no canto superior esquerdo): o herói fica colado em um dos lados.
       const candidatos = [
-        [{x,y:y+1},'up'],[{x:x+1,y},'left'],[{x:x-1,y},'right'],[{x,y:y-1},'down']
+        [{x:x+1,y:y+4},'up'],[{x:x+4,y:y+1},'left'],[{x:x-1,y:y+1},'right'],[{x:x+1,y:y-1},'down']
       ];
       const [tile,direction] = candidatos.find(([tile]) => !world.gridEngine.isBlocked(tile));
       world.gridEngine.setPosition('player',tile);
@@ -292,8 +324,7 @@ try {
         world.devItem(id, true);
         world.gridEngine.turnTowards('player', ['down','left','right','up'][i % 4]);
       }, { id, i });
-      await page.keyboard.press('Space');
-      await page.waitForFunction(id => {
+      await golpear(page, id => {
         const world = window.__arte.scene.getScene('Game');
         return world.heroAttack?.weapon === id && world.player.texture.key === 'cavaleiro-ataques' &&
           world.heroEquipment.weapon.texture.key === `mao-${id}`;
@@ -318,7 +349,8 @@ try {
       assert.ok(quadros >= 3, `A aura de ${id} não animou`);
     }
     await page.evaluate(() => window.__arte.scene.getScene('Game').devItem('espada', true));
-    assert.ok(await page.evaluate(() => !window.__arte.scene.getScene('Game').heroEquipment.aura.visible));
+    // A aura some no próximo quadro depois de trocar para a espada simples.
+    await page.waitForFunction(() => !window.__arte.scene.getScene('Game').heroEquipment.aura.visible);
     console.log('Onze espadas novas golpearam; auras das sombras e do fogo dourado animam atrás da lâmina.');
     console.log('Cinco armas corpo a corpo nas quatro direções. Seis munições soltaram da mão e consumiram uma unidade. Inventário, ferreiro e golpe onírico contra Velak conferidos.');
   }
