@@ -30,6 +30,8 @@ export interface DevToolsActions {
   destravarTodas?(): string;
   /** Mata o chefe da arena atual (GameScene.devMatarChefe). */
   matarChefe?(): string;
+  /** Sobe 1 nível (GameScene.devSubirNivel). */
+  subirNivel?(): string;
 }
 
 export interface DevToolsPanelRenderer {
@@ -54,7 +56,7 @@ export class DevToolsPanel {
     const state = this.actions.getState();
     const layer = this.ui.open('dev');
     layer.add([
-      this.ui.box(64, 46, 352, 179),
+      this.ui.box(64, 46, 352, 205),
       this.ui.label(81, 54, 'MODO DEV', 14, gold),
       this.ui.label(81, 76, 'Sessão separada do seu progresso normal.', 9, ivory),
       this.ui.label(81, 95, 'TELEPORTE', 9, gold),
@@ -85,6 +87,7 @@ export class DevToolsPanel {
       this.ui.button(81, 162, 102, 'Sala do chefe', () => this.run(this.actions.salaDoChefe, 'Sala do chefe indisponível aqui.')),
       this.ui.button(187, 162, 102, 'Destravar todas', () => this.run(this.actions.destravarTodas, 'Destravar ainda não está ligado.')),
       this.ui.button(293, 162, 102, 'Matar chefe', () => this.run(this.actions.matarChefe, 'Sem chefe aqui.')),
+      this.ui.button(81, 216, 102, 'Subir nível', () => this.run(this.actions.subirNivel, 'Subir nível indisponível.')),
       this.ui.button(81, 189, 124, 'Voltar ao menu', () => this.actions.returnToMenu()),
       ...(!inDream ? [this.ui.button(214, 189, 84, 'Testar Velak', () => this.actions.devTravel('sonho'))] : []),
       ...(inArena ? [this.ui.button(inDream ? 215 : 301, 189, inDream ? 132 : 94, 'Vida e mana', () => {

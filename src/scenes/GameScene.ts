@@ -35,6 +35,7 @@ import type { WorldPieces } from '../systems/WorldSceneSetup';
 import { RunState, type RunOptions } from '../systems/RunState';
 import { createEnemyCombat, createPlayerCombat, createSceneCombat } from '../systems/wiring/combatWiring';
 import { createConsumables } from '../systems/wiring/consumablesWiring';
+import { ligarEfeitoNivel } from '../ui/EfeitoNivel';
 import { regenerarMana, recargaEsquivaMs, vidaMax } from '../systems/stats';
 import { atributos } from '../config/atributos';
 import type { Consumables } from '../systems/Consumables';
@@ -290,6 +291,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.playerCombat = createPlayerCombat(this);
     this.consumables = createConsumables(this);
+    ligarEfeitoNivel(this);
     this.enemyCombat = createEnemyCombat(this);
     this.heroMovement = new HeroMovement(this, {
       isPlaying: () => this.state.playing,

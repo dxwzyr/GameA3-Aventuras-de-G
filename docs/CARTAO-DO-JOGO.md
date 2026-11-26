@@ -51,6 +51,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - A.4 Front feito: 3 arenas ampliadas (`npm run arte:arenas`, fundo provisório gerado por código), sprite provisório do Grakkar (`troll-chefe`, `npm run arte:troll`; a config ainda usa a textura `troll`), F8 "Matar chefe".
 - A.5 Back feito (Grakkar com a textura `troll-chefe`, fixtures reais de save antigo, teste do molde das arenas, teste de Destravar todas, smoke confere o Grakkar na tela). Marco A fechado.
 - 2.1 feita (Back `303246d` + Front `e9437c1`): consumíveis, barra de 5 atalhos (F1–F5, arrastar da mochila, recarga 1,5 s, veneno), som e efeito ao usar, 4 ícones novos (`npm run arte:pocoes`). **Teclas das habilidades agora são 1–4; poções F1–F5.**
+- 2.2 feita (Back `0d670c8` + Front HASHFRONT): tela de status na tecla **C** (`StatusPanel`, lista simples, [+] nos 4 atributos, dica "C: pontos livres N" no HUD), efeito/som/texto ao subir de nível (`EfeitoNivel`), F8 "Subir nível". Teclas: 1–4 habilidades, F1–F5 poções, C status. HUD e tela leem só `stats.resumo`.
 - Pacote de economia feito (checar, mapa, gancho pre-push, atualizador PT-BR). Medir próximo marco em `docs/custos-bots.md`.
 
 ## Documentos grandes: abrir só na etapa que precisa

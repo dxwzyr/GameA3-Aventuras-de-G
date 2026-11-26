@@ -3,7 +3,7 @@ import { ammunition } from '../config/ranged';
 import { createStatusBar } from '../ui/statusBar';
 import type { Shop } from '../config/items';
 import { clearProgress, loadProgress, newProgress } from '../systems/progress';
-import { manaMax, vidaMax, xpProximo } from '../systems/stats';
+import { resumo } from '../systems/stats';
 import { BossBar, statusGeralDe } from '../ui/BossBar';
 import { buildWorldMapPanel } from '../ui/WorldMapPanel';
 import { defaultPlazaItems, type PlazaSource } from '../ui/PortalPlaza';
@@ -17,6 +17,7 @@ import { getGameEventBus } from '../systems/GameEventBus';
 import { InventoryPanel } from '../ui/InventoryPanel';
 import { PotionBar } from '../ui/PotionBar';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
+import { StatusPanel } from '../ui/StatusPanel';
 
 const gold = 0xd9ad66;
 const muted = 0xa0ad97;
@@ -28,8 +29,10 @@ export class UIScene extends Phaser.Scene {
   private world!: GameScene;
   private inventoryPanel!: InventoryPanel;
   private devToolsPanel!: DevToolsPanel;
+  private statusPanel!: StatusPanel;
+  private dica?: Label;
   private modal?: Phaser.GameObjects.Container;
-  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | null = null;
+  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'status' | null = null;
   private bars: ReturnType<typeof createStatusBar>[] = [];
   private stats: Label[] = [];
   private statGhosts: Phaser.GameObjects.Rectangle[] = [];
@@ -88,8 +91,17 @@ export class UIScene extends Phaser.Scene {
       devAmmo: id => world.devAmmo(id),
       salaDoChefe: () => world.devSalaDoChefe(),
       destravarTodas: () => world.devDestravarTodas(),
-      matarChefe: () => world.devMatarChefe()
+      matarChefe: () => world.devMatarChefe(),
+      subirNivel: () => world.devSubirNivel()
     });
+    this.statusPanel = new StatusPanel({
+      scene: this,
+      open: () => this.open('status'),
+      closeModal: () => this.closeModal(),
+      label: (x, y, text, size, color) => this.label(x, y, text, size, color),
+      button: (x, y, width, title, run, primary) => this.button(x, y, width, title, run, primary)
+    }, () => world.progress);
+    this.dica = undefined;
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
     this.minimapDots = undefined;
@@ -116,6 +128,11 @@ export class UIScene extends Phaser.Scene {
     });
     this.input.keyboard!.addKey('L').on('down', () => {
       if (!this.mode && this.world.playing) this.toggleLog();
+    });
+    this.input.keyboard!.addKey('C').on('down', () => {
+      if (!this.world.playing || document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return;
+      if (this.mode === 'status') this.closeModal();
+      else if (!this.mode) this.statusPanel.show();
     });
     this.input.keyboard!.addKey('M').on('down', () => this.toggleWorldMap());
     this.input.keyboard!.addKey('ESC').on('down', () => {
@@ -253,6 +270,7 @@ export class UIScene extends Phaser.Scene {
       this.stats.push(this.label(123, y - 6, '', 8, ivory).setOrigin(1, 0));
     }
 
+    this.dica = this.label(135, 11, '', 8, 0xffe28a);
     this.cooldownLabel = this.label(15, 46, 'ATAQUE PRONTO', 8, gold);
     this.cooldownFill = this.add.rectangle(9, 55, 119, 2, gold).setOrigin(0);
     this.ammoIcon = this.add.image(14, 65, 'municao-ui').setVisible(false);
@@ -405,10 +423,12 @@ export class UIScene extends Phaser.Scene {
     if (encounter) this.bossBar?.atualizar(statusGeralDe(encounter));
     else this.bossBar?.esconder();
     this.connection?.setText(this.world.onlineStatus);
-    const { nivel, vida, mana, xp } = this.world.progress;
-    const maximum = [vidaMax(this.world.progress), manaMax(this.world.progress), xpProximo(nivel)];
-    this.stats[0]?.setText(`NÍVEL ${nivel}`);
-    [vida, mana, xp].forEach((value, index) => {
+    const r = resumo(this.world.progress);
+    const { vida, mana } = this.world.progress;
+    const maximum = [r.vidaMax, r.manaMax, r.xpProximo];
+    this.dica?.setText(r.pontosLivres > 0 ? `C: pontos livres ${r.pontosLivres}` : '');
+    this.stats[0]?.setText(`NÍVEL ${r.nivel}`);
+    [vida, mana, r.xp].forEach((value, index) => {
       const ratio = value / maximum[index];
       this.bars[index]?.setValue(index === 2 ? ratio : 0);
       const fill = this.statFills[index];
