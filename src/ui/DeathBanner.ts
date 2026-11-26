@@ -1,28 +1,34 @@
 import Phaser from 'phaser';
 import { getGameEventBus } from '../systems/GameEventBus';
+import { telaMorte } from '../config/death';
+import { ControleMorte } from './ControleMorte';
 
 export interface DadosDaMorte { xpPerdido: number; ouroPerdido: number; jaTinhaMarca: boolean }
 type Botao = (x: number, y: number, width: number, title: string, run: () => void, primary?: boolean) => Phaser.GameObjects.Container;
 
 const ivory = 0xf3e5c3;
-const vermelho = 0xc8102e;
-const escuro = 0x1a0508;
 const profundidade = 100;
 
-/** Letreiro "VOCÊ MORREU" com a perda da penalidade; só desenha, a regra e o save são do Back. */
+/**
+ * Tela de morte: o jogo escurece aos poucos, o letreiro (imagem `letreiro-morte`) entra com fade e zoom, a música toca uma vez,
+ * e só depois aparecem a perda, a Marca da Queda e o botão. Só desenha; a regra e o save são do Back. Tempos em `config/death.ts`.
+ */
 export class DeathBanner {
   private camada?: Phaser.GameObjects.Container;
   private fechando = false;
   private pronto = false;
   private avisar = false;
+  private readonly controle: ControleMorte;
 
-  constructor(private readonly scene: Phaser.Scene, private readonly botao: Botao) {
+  constructor(private readonly scene: Phaser.Scene, private readonly botao: Botao, mudo: () => boolean = () => false) {
+    this.controle = new ControleMorte(volume => { scene.sound.play('morte-som', { volume }); }, mudo);
     const bus = getGameEventBus(scene.game);
     bus.on('heroi-morreu', this.mostrar, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       bus.off('heroi-morreu', this.mostrar, this);
       this.camada?.destroy();
       this.camada = undefined;
+      this.controle.encerrar();
       scene.input.keyboard?.off('keydown', this.tecla, this);
     });
   }
@@ -32,38 +38,49 @@ export class DeathBanner {
   mostrar = (dados: DadosDaMorte, avisar = true): void => {
     if (this.camada) return;
     const s = this.scene;
+    this.controle.iniciar();
     this.fechando = false;
     this.pronto = false;
     this.avisar = avisar;
-    const veu = s.add.rectangle(0, 0, 480, 270, 0x0a0305, 0.8).setOrigin(0).setAlpha(0).setInteractive();
-    const titulo = s.add.container(240, 104).setScale(3.2).setAlpha(0);
-    // Contorno grosso: cópias escuras deslocadas em volta do texto vermelho.
-    const letreiro = (dx: number, dy: number, cor: number) => s.add.bitmapText(dx, dy, 'pixel', 'VOCÊ MORREU', 32).setOrigin(0.5).setTint(cor);
-    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2]]) titulo.add(letreiro(dx, dy, escuro));
-    titulo.add(letreiro(3, 4, 0x000000));
-    titulo.add(letreiro(0, 0, vermelho));
+    const veu = s.add.rectangle(0, 0, 480, 270, 0x050204, 1).setOrigin(0).setAlpha(0).setInteractive();
+
+    const titulo = s.add.container(240, 100).setScale(telaMorte.letreiroZoomInicial).setAlpha(0);
+    let brilho: Phaser.GameObjects.Image | undefined;
+    if (s.textures.exists('letreiro-morte')) {
+      s.textures.get('letreiro-morte').setFilter(Phaser.Textures.FilterMode.LINEAR);
+      const quadro = s.textures.getFrame('letreiro-morte');
+      const largura = telaMorte.letreiroLargura, altura = largura * quadro.height / quadro.width;
+      const imagem = s.add.image(0, 0, 'letreiro-morte').setDisplaySize(largura, altura);
+      brilho = s.add.image(0, 0, 'letreiro-morte').setDisplaySize(largura, altura).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff3020).setAlpha(0);
+      titulo.add([imagem, brilho]);
+    }
+    const brasas = Array.from({ length: telaMorte.brasas }, () =>
+      s.add.rectangle(Phaser.Math.Between(110, 370), Phaser.Math.Between(110, 125), 1, 1, 0xff7a2a).setAlpha(0));
 
     const partes: string[] = [];
     if (dados.xpPerdido > 0) partes.push(`${dados.xpPerdido} XP`);
     if (dados.ouroPerdido > 0) partes.push(`${dados.ouroPerdido} ouro`);
-    const perda = partes.length ? s.add.bitmapText(240, 148, 'pixel-9', `Perdeu ${partes.join(' e ')}`, 9).setTint(ivory).setOrigin(0.5) : undefined;
-    const marca = s.add.bitmapText(240, 162, 'pixel-8', dados.jaTinhaMarca ? 'A Marca da Queda continua em você.' : 'Você recebeu a Marca da Queda.', 8)
-      .setTint(0xa0ad97).setOrigin(0.5);
-    const voltar = this.botao(189, 182, 102, 'Voltar à vila', () => this.fechar(), true);
+    const perda = partes.length ? s.add.bitmapText(240, 164, 'pixel-9', `Perdeu ${partes.join(' e ')}`, 9).setTint(ivory).setOrigin(0.5) : undefined;
+    const marca = s.add.bitmapText(240, 177, 'pixel-8', dados.jaTinhaMarca ? 'A Marca da Queda continua em você.' : 'Você recebeu a Marca da Queda.', 8)
+      .setTint(0xc4cdbb).setOrigin(0.5);
+    const voltar = this.botao(189, 192, 102, 'Voltar à vila', () => this.fechar(), true);
     const extras = [perda, marca, voltar].filter(Boolean) as Phaser.GameObjects.Container[];
     extras.forEach(o => o.setAlpha(0));
 
-    this.camada = s.add.container(0, 0, [veu, titulo, ...extras]).setDepth(profundidade);
-    s.tweens.add({ targets: veu, alpha: 0.8, duration: 300 });
+    this.camada = s.add.container(0, 0, [veu, ...brasas, titulo, ...extras]).setDepth(profundidade);
+    s.tweens.add({ targets: veu, alpha: telaMorte.escurecerAlfa, duration: telaMorte.escurecerMs, ease: 'Sine.easeInOut' });
     s.tweens.add({
-      targets: titulo, scale: 1, alpha: 1, duration: 420, ease: 'Back.easeOut',
+      targets: titulo, scale: 1, alpha: 1, delay: telaMorte.letreiroAtrasoMs, duration: telaMorte.letreiroEntradaMs, ease: 'Cubic.easeOut',
       onComplete: () => {
-        s.cameras.main.shake(180, 0.004);
-        s.tweens.add({ targets: titulo, scale: 1.05, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        s.tweens.add({ targets: titulo, x: 241, duration: 45, yoyo: true, repeat: 5, onComplete: () => titulo.setX(240) });
+        if (brilho?.active) s.tweens.add({ targets: brilho, alpha: { from: telaMorte.brilhoMin, to: telaMorte.brilhoMax }, duration: telaMorte.brilhoPulsoMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
     });
-    s.tweens.add({ targets: extras, alpha: 1, duration: 350, delay: 1200, onComplete: () => { this.pronto = true; } });
+    // Brasas: sobem devagar e somem, sem piscar.
+    brasas.forEach((b, i) => s.tweens.add({
+      targets: b, y: b.y - Phaser.Math.Between(30, 70), alpha: { from: 0.8, to: 0 }, delay: telaMorte.letreiroAtrasoMs + i * 140,
+      duration: Phaser.Math.Between(1400, 2400), repeat: -1, repeatDelay: Phaser.Math.Between(200, 900)
+    }));
+    s.tweens.add({ targets: extras, alpha: 1, duration: telaMorte.textosEntradaMs, delay: telaMorte.textosAtrasoMs, onComplete: () => { this.pronto = true; } });
     s.input.keyboard?.on('keydown', this.tecla, this);
   };
 
@@ -80,7 +97,7 @@ export class DeathBanner {
     if (this.avisar) getGameEventBus(this.scene.game).emit('morte-confirmada', undefined);
     this.scene.tweens.add({
       targets: camada, alpha: 0, duration: 250,
-      onComplete: () => { camada.destroy(); if (this.camada === camada) this.camada = undefined; }
+      onComplete: () => { camada.destroy(); if (this.camada === camada) { this.camada = undefined; this.controle.encerrar(); } }
     });
   }
 }

@@ -113,7 +113,7 @@ export class UIScene extends Phaser.Scene {
     this.minimapDots = undefined;
     this.bossBar = undefined;
     this.potionBar = undefined;
-    this.deathBanner = new DeathBanner(this, (x, y, w, title, run, primary) => this.button(x, y, w, title, run, primary));
+    this.deathBanner = new DeathBanner(this, (x, y, w, title, run, primary) => this.button(x, y, w, title, run, primary), () => this.world.muted);
     this.debuffIcons = undefined;
     this.flightStatus = undefined;
     this.hudSound = undefined;

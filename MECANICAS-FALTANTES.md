@@ -159,10 +159,11 @@ têm monstros comuns.
 
 **Hoje:** ao cair, você acorda na vila com tudo.
 - Ao morrer: perde 10% do XP do nível atual (nunca perde nível) e 10% do ouro carregado (`src/config/death.ts`).
-- Tela "VOCÊ MORREU" em maiúsculas, vermelho, estilo letreiro, sem sons, com o botão **Voltar à vila**.
+- Tela "VOCÊ MORREU" (letreiro em imagem, com música — 2.4b), com o botão **Voltar à vila**.
 - Debuff **Marca da Queda**: ícone de caveira vermelha perto da barra de vida, sem efeito por enquanto, nenhuma poção
   remove, permanente; morrer de novo não duplica (`progress.debuffs`).
 - Modo dev continua imortal (sem penalidade nem debuff). O chefe reinicia a luta como hoje.
+- **2.4b (Front, ver commit no log):** letreiro agora é a imagem do usuário sem fundo rosa (`public/assets/ui/letreiro-morte.png`, originais em `docs/arte/recebidos/tela-morte/`); a tela escurece aos poucos, o letreiro entra com fade+zoom e brilho pulsando, brasas; música `audio/morte.mp3` toca 1x por morte (respeita Som/Mudo); tempos em `telaMorte` (`src/config/death.ts`); `scripts/arte/letreiro-morte.py` refaz o recorte.
 - **Aceite:** os números ficam em `src/config/`. Fechar o jogo durante a tela de morte não duplica
   nem apaga a penalidade.
 

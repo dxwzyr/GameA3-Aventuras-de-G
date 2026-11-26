@@ -20,3 +20,22 @@ export const debuffs = {
 export type DebuffId = keyof typeof debuffs;
 export const debuffIds = Object.keys(debuffs) as DebuffId[];
 export const ehDebuff = (id: unknown): id is DebuffId => typeof id === 'string' && id in debuffs;
+
+/** Tela de morte (2.4b): tempos em ms, volume 0-1 e brasas. O jogo escurece aos poucos; o letreiro entra durante o escurecer. */
+export const telaMorte = {
+  escurecerMs: 1600,
+  escurecerAlfa: 0.9,
+  letreiroAtrasoMs: 450,
+  letreiroEntradaMs: 1000,
+  letreiroZoomInicial: 1.25,
+  /** Largura do letreiro em pixels do jogo (480x270): 300 = 1:1 do PNG de 1200 px em 1920x1080. */
+  letreiroLargura: 300,
+  brilhoMin: 0.04,
+  brilhoMax: 0.26,
+  brilhoPulsoMs: 1500,
+  brasas: 14,
+  /** Texto, frase e botão aparecem depois do letreiro. */
+  textosAtrasoMs: 1900,
+  textosEntradaMs: 450,
+  volumeMusica: 0.6
+} as const;

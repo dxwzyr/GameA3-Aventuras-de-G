@@ -30,6 +30,8 @@ export class BootScene extends Phaser.Scene {
     for (const track of velakTracks) this.load.audio(`velak-musica-${track}`, `velak/${track}.ogg`);
     this.load.audio(varkhazMusicKey, 'audio/batalha-varkhaz.ogg');
     this.load.text('credits', 'characters/CREDITS.txt');
+    this.load.image('letreiro-morte', 'ui/letreiro-morte.png');
+    this.load.audio('morte-som', 'audio/morte.mp3');
     this.load.audio('item', 'audio/item.wav');
     for (const cue of Object.keys(combatVolumes)) this.load.audio(`combate-${cue}`, `audio/combate/${cue}.wav`);
   }
