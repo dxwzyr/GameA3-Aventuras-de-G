@@ -3,6 +3,7 @@ import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from './progress';
 import { VelakSpirit } from './VelakSpirit';
+import { areaUnitaria, distanciaAoChefe, tilesAoRedor, type AreaChefe } from './bossFootprint';
 
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 // Cada fase tem a própria barra de vida: quando ela zera, Velak "morre", a barra enche de novo
@@ -22,6 +23,8 @@ interface Arena {
   say: (message: string) => void;
   music: (phase: number) => void;
   sound: (cue: CombatCue) => void;
+  /** Área do chefe em tiles (padrão 1×1). `bossTile` é o canto superior esquerdo. */
+  area?: AreaChefe;
 }
 
 interface Attack {
@@ -122,7 +125,7 @@ export class VelakFight {
     const player = arena.playerTile();
     if (this.phase === 1) {
       const wings = this.turn % 3 === 0;
-      this.queue(now, wings ? 1300 : 1150, this.diamond(wings ? arena.bossTile() : player, wings ? 3 : 2));
+      this.queue(now, wings ? 1300 : 1150, wings ? tilesAoRedor(arena.bossTile(), arena.area ?? areaUnitaria, 3) : this.diamond(player, 2));
       arena.say(wings ? 'Asas do Sonho: recue para fora do círculo.' : 'Sopro do Sonho: saia dos tiles marcados.');
       this.nextAttack = now + 3400;
       return;
@@ -131,7 +134,7 @@ export class VelakFight {
     const destination = this.teleportNear(player);
     if (destination) arena.boss.sprite.play('velak-espirito-teleporte');
     const center = destination ?? arena.bossTile();
-    const tiles = this.turn % 2 === 0 ? this.diamond(center, this.phase >= 3 ? 3 : 2) : this.cross(player);
+    const tiles = this.turn % 2 === 0 ? tilesAoRedor(center, arena.area ?? areaUnitaria, this.phase >= 3 ? 3 : 2) : this.cross(player);
     this.queue(now, this.phase === 4 ? 920 : this.phase === 3 ? 1050 : 1150, tiles, destination, this.phase >= 3 ? true : undefined);
     arena.say(this.turn % 2 === 0 ? 'Adaga do Sonho: saia do corte circular.' : 'Sombras cruzadas: esquive na diagonal.');
     this.nextAttack = now + (this.phase === 4 ? 2850 : this.phase === 3 ? 3150 : 3200);
@@ -224,7 +227,7 @@ export class VelakFight {
 
   private teleportNear(player: Tile): Tile | undefined {
     const candidates = this.diamond(player, 3).filter(tile =>
-      distance(tile, player) >= 2 && this.arena.canTeleport(tile));
+      distanciaAoChefe(player, tile, this.arena.area ?? areaUnitaria) >= 2 && this.arena.canTeleport(tile));
     if (!candidates.length) return undefined;
     return candidates[(this.turn * 7) % candidates.length];
   }

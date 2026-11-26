@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import { clearShot } from './lineOfSight';
+import { areaUnitaria, distanciaAoChefe, tileMaisProximo, type AreaChefe } from './bossFootprint';
 import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import { ammunition, type AmmoId } from '../config/ranged';
@@ -41,6 +42,8 @@ export interface PlayerCombatHost {
   monsters(): Iterable<Monster>;
   hasMonster(monster: Monster): boolean;
   tileOf(monster: Monster): Tile;
+  /** Área em tiles do monstro (chefe grande); sem isso vale 1×1. */
+  areaOf?(monster: Monster): AreaChefe;
   rangedWeapon(): RangedWeapon | undefined;
   selectedAmmo(): AmmoId | null;
   damage(): number;
@@ -142,12 +145,12 @@ export class PlayerCombat {
     if (!skill || this.host.flying() || now < this.host.invulnerableUntil() || now < this.nextAttack ||
         (weapon && this.host.heroMoving())) return;
     const target = this.host.target();
-    const range = weapon?.range ?? (skill.range + (this.host.isBoss(target) ? 1 : 0));
-    if (!target || distance(this.host.playerTile(), this.host.tileOf(target)) > range) {
+    const range = weapon?.range ?? skill.range;
+    if (!target || this.gapTo(target, this.host.playerTile()) > range) {
       this.host.say('Marque um alvo dentro do alcance.');
       return;
     }
-    if (!weapon && !clearShot(this.host.playerTile(), this.host.tileOf(target), tile => !this.host.isWalkable(tile))) {
+    if (!weapon && !clearShot(this.host.playerTile(), this.aimTile(target), tile => !this.host.isWalkable(tile))) {
       this.host.say('O caminho até o alvo está bloqueado.');
       return;
     }
@@ -167,14 +170,14 @@ export class PlayerCombat {
     this.host.say(weapon ? `Disparo especial F${index + 1}.` : skill.name);
     this.startAttackCooldown();
     const damage = Math.floor(this.host.damage() * skill.power);
-    const targetTile = this.host.tileOf(target);
+    const targetTile = this.aimTile(target);
     if (ammo) this.shoot(targetTile, damage, ammo, target);
     else this.strike(faceTile(this.host.playerTile(), targetTile), damage, range, target);
   }
 
   private shotProblem(monster: Monster, id: AmmoId): string | null {
     if (!(this.host.progress.municao[id] ?? 0)) return 'Sem munição. Use T para trocar.';
-    if (!clearShot(this.host.playerTile(), this.host.tileOf(monster), tile => !this.host.isWalkable(tile))) {
+    if (!clearShot(this.host.playerTile(), this.aimTile(monster), tile => !this.host.isWalkable(tile))) {
       return 'A linha de tiro está bloqueada.';
     }
     return null;
@@ -206,9 +209,9 @@ export class PlayerCombat {
 
     const { scene } = this.host;
     const { x, y } = origin;
-    const endX = monster ? monster.sprite.x + monster.sprite.width / 2 : targetTile.x * tileSize + 16;
+    const endX = monster ? monster.sprite.x + monster.sprite.displayWidth / 2 : targetTile.x * tileSize + 16;
     const endY = monster
-      ? monster.sprite.y + monster.sprite.height - (this.host.isBoss(monster) ? 37 : 28)
+      ? monster.sprite.y + monster.sprite.displayHeight - (this.host.isBoss(monster) ? 37 : 28) * monster.sprite.scaleY
       : targetTile.y * tileSize + 4;
     let trailAt = -Infinity;
     const angle = Math.atan2(endY - y, endX - x);
@@ -229,7 +232,7 @@ export class PlayerCombat {
       onComplete: () => {
         projectile.destroy();
         if (this.host.transitioning() || !monster || !this.host.hasMonster(monster)) return;
-        if (distance(targetTile, this.host.tileOf(monster)) !== 0) {
+        if (this.gapTo(monster, targetTile) !== 0) {
           this.host.say('O alvo desviou do projétil.');
           return;
         }
@@ -263,7 +266,7 @@ export class PlayerCombat {
     this.beginAttack(direction, () => {
       this.host.playCombat(weapon === 'adaga-sonho' ? 'adaga' :
         weapon === 'lanca' || weapon === 'brasa' || weapon === 'alabarda' ? 'estocada' : 'corte');
-      const targetTile = monster && this.host.hasMonster(monster) ? this.host.tileOf(monster) : undefined;
+      const targetTile = monster && this.host.hasMonster(monster) ? this.aimTile(monster) : undefined;
       const from = this.host.playerTile();
       const hit = targetTile && distance(from, targetTile) <= reach &&
         clearShot(from, targetTile, tile => !this.host.isWalkable(tile));
@@ -286,10 +289,10 @@ export class PlayerCombat {
     const weapon = this.host.rangedWeapon();
     const facing = input.aim && distance(from, input.aim) > 0 ? faceTile(from, input.aim) : this.host.facing();
     const monster = this.manualTarget(input, facing, weapon?.range);
-    const targetTile = monster ? this.host.tileOf(monster) : undefined;
+    const targetTile = monster ? this.aimTile(monster) : undefined;
     if (!weapon) {
       this.startAttackCooldown();
-      this.strike(targetTile ? faceTile(from, targetTile) : facing, this.host.damage(), this.host.isBoss(monster) ? 2 : 1, monster);
+      this.strike(targetTile ? faceTile(from, targetTile) : facing, this.host.damage(), 1, monster);
       return;
     }
 
@@ -329,23 +332,35 @@ export class PlayerCombat {
     const from = this.host.playerTile();
     const reachable = (monster: Monster) => {
       if (!this.host.hasMonster(monster)) return false;
-      const tile = this.host.tileOf(monster);
-      return distance(from, tile) <= (range ?? (this.host.isBoss(monster) ? 2 : 1)) &&
+      const tile = this.aimTile(monster);
+      return distance(from, tile) <= (range ?? 1) &&
         clearShot(from, tile, cell => !this.host.isWalkable(cell));
     };
     if (input.clicked) return reachable(input.clicked) ? input.clicked : undefined;
     const directionMatches = (monster: Monster) => !input.aim ||
-      faceTile(from, this.host.tileOf(monster)) === facing;
+      faceTile(from, this.aimTile(monster)) === facing;
     const target = this.host.target();
     if (target && directionMatches(target) && reachable(target)) return target;
     return [...this.host.monsters()].filter(monster => directionMatches(monster) && reachable(monster))
       .sort((a, b) => {
         const score = (monster: Monster) => {
-          const tile = this.host.tileOf(monster);
+          const tile = this.aimTile(monster);
           return distance(from, tile) + (faceTile(from, tile) === facing ? 0 : 1);
         };
         return score(a) - score(b);
       })[0];
+  }
+
+  private areaDe(monster: Monster): AreaChefe { return this.host.areaOf?.(monster) ?? areaUnitaria; }
+
+  /** Distância em tiles de `tile` até a área do monstro (0 = dentro). */
+  private gapTo(monster: Monster, tile: Tile): number {
+    return distanciaAoChefe(tile, this.host.tileOf(monster), this.areaDe(monster));
+  }
+
+  /** Tile do monstro mais perto do herói: o ponto de mira (chefe grande tem vários tiles). */
+  private aimTile(monster: Monster): Tile {
+    return tileMaisProximo(this.host.playerTile(), this.host.tileOf(monster), this.areaDe(monster));
   }
 
   private startAttackCooldown(): void {

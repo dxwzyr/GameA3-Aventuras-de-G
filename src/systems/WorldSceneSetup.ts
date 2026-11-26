@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import GridEngine from 'grid-engine';
 import { Direction, NumberOfDirections } from 'grid-engine';
 import type { Tile } from '../systems/progress';
+import { areaUnitaria, origemDoChefe, origensColadas, tilesDoChefe, type AreaChefe } from './bossFootprint';
+import { chefePorEspecie } from '../config/chefes';
 import { lerArena, type ArenaLayout } from './arenaLayout';
 import { Monster } from '../entities/Monster';
 import { isEnemy, isMap, type MapId } from '../config/world';
@@ -129,7 +131,9 @@ export class WorldSceneSetup {
     for (const object of map.getObjectLayer('monstros')?.objects ?? []) {
       const species = object.name;
       if (!isEnemy(species)) continue;
-      const tile = (species === 'dragao' || species === 'velak') && arenaLayout ? arenaLayout.chefe : this.objectTile(object);
+      const chefeCfg = chefePorEspecie(species);
+      const tile = chefeCfg && arenaLayout
+        ? origemDoChefe(arenaLayout.chefe, chefeCfg.area, arenaLayout.salaChefe) : this.objectTile(object);
       // Com a camada `arena` o chefe renasce a cada entrada (arena repetível); sem ela, vale o comportamento antigo.
       if (species === 'dragao' && host.progress.dragaoDerrotado) {
         if (host.progress.brasaPendente) host.drop(items.brasa, tile);
@@ -141,11 +145,17 @@ export class WorldSceneSetup {
         if (!arenaLayout) continue;
       }
       const id = `monstro-${object.id}`;
-      const boss = species === 'dragao' || species === 'velak';
-      const sprite = host.actor(id, species === 'velak' ? 'velak-corpo' : species);
+      const cfg = chefePorEspecie(species);
+      const area = cfg?.area ?? areaUnitaria;
+      const sprite = host.actor(id, cfg?.textura ?? species);
+      if (cfg) sprite.setScale(cfg.escala);
       const monster = new Monster(id, species, sprite, tile);
       monsters.set(id, monster);
-      gridEngine.addCharacter({ id, sprite, startPosition: tile, speed: monster.stats.speed, offsetY: boss ? 12 : 1 });
+      gridEngine.addCharacter({
+        id, sprite, startPosition: tile, speed: monster.stats.speed, // O grid-engine alinha o sprite ao tile de origem: o chefe grande é centrado e apoiado na área toda.
+        offsetX: (area.largura - 1) * tileSize / 2, offsetY: (cfg?.offsetY ?? 1) + (area.altura - 1) * tileSize,
+        tileWidth: area.largura, tileHeight: area.altura
+      });
       gridEngine.turnTowards(id, Direction.DOWN);
       if (species === 'dragao') {
         sprite.play('dragao-idle');
@@ -160,9 +170,10 @@ export class WorldSceneSetup {
           sound: cue => host.playCombat(cue),
           bossTile: () => gridEngine.getPosition(id),
           moving: () => gridEngine.isMoving(id),
-          approach: (target, speed) => this.approachTile(id, target, speed, gridEngine),
+          approach: (target, speed) => this.approachTile(id, target, speed, gridEngine, area),
           halt: () => gridEngine.stopMovement(id),
-          awaken: host.awakenMusic
+          awaken: host.awakenMusic,
+          area
         });
       }
       if (species === 'velak') {
@@ -174,16 +185,17 @@ export class WorldSceneSetup {
           playerTile: () => gridEngine.getPosition(hero),
           bossTile: () => gridEngine.getPosition(id),
           walkable: tile => this.isWalkable(tile, gridEngine, map),
-          canTeleport: tile => this.canTeleport(tile, gridEngine, map, portals),
+          canTeleport: tile => this.canTeleport(tile, gridEngine, map, portals, id, area),
           teleport: tile => gridEngine.setPosition(id, tile),
           damage: amount => host.hurtPlayer(amount),
           say: message => host.say(message),
           music: phase => host.musicPhase(phase),
-          sound: cue => host.playCombat(cue)
+          sound: cue => host.playCombat(cue),
+          area
         });
       }
-      sprite.setInteractive(boss
-        ? new Phaser.Geom.Rectangle(10, 4, 140, sprite.height - 16)
+      sprite.setInteractive(cfg
+        ? new Phaser.Geom.Rectangle(cfg.clique.x, cfg.clique.y, cfg.clique.largura, sprite.height - cfg.clique.recuoBaixo)
         : new Phaser.Geom.Rectangle(9, 4, 46, 48), Phaser.Geom.Rectangle.Contains);
     }
 
@@ -262,21 +274,29 @@ export class WorldSceneSetup {
       && !gridEngine.isTileBlocked(tile);
   }
 
-  private canTeleport(tile: Tile, gridEngine: GridEngine, map: Phaser.Tilemaps.Tilemap, portals: Destination[]): boolean {
+  /** O chefe (área inteira a partir de `tile`) cabe ali: sem parede, herói, outro ator ou portal. */
+  private canTeleport(tile: Tile, gridEngine: GridEngine, map: Phaser.Tilemaps.Tilemap, portals: Destination[],
+    self: string, area: AreaChefe): boolean {
     const position = gridEngine.getPosition(hero);
-    return this.isWalkable(tile, gridEngine, map)
-      && distance(tile, position) > 0
-      && gridEngine.getCharactersAt(tile).every(id => id === hero)
-      && !portals.some(portal => distance(tile, portal.tile) === 0);
+    return tilesDoChefe(tile, area).every(cell => this.isWalkable(cell, gridEngine, map)
+      && distance(cell, position) > 0
+      && gridEngine.getCharactersAt(cell).every(id => id === self)
+      && !portals.some(portal => distance(cell, portal.tile) === 0));
   }
 
-  private approachTile(id: string, target: Tile, speed: number, gridEngine: GridEngine): void {
+  private approachTile(id: string, target: Tile, speed: number, gridEngine: GridEngine, area: AreaChefe): void {
     const current = gridEngine.getPosition(id);
     const limit = { maxPathLength: 24 };
     const route = (tile: Tile) => gridEngine.findShortestPath(
       { position: current, charLayer: undefined }, { position: tile, charLayer: undefined }, limit);
-    const options = (gridEngine.isTileBlocked(target) ? neighbors(target) : [target])
-      .filter(tile => distance(tile, current) === 0 || !gridEngine.isTileBlocked(tile))
+    const grande = area.largura * area.altura > 1;
+    const own = new Set(tilesDoChefe(current, area).map(cell => `${cell.x},${cell.y}`));
+    // Chefe grande: o destino é um canto de área colado no alvo, e a área toda precisa caber.
+    const alvoEhHeroi = distance(target, gridEngine.getPosition(hero)) === 0;
+    const options = (grande ? (alvoEhHeroi ? origensColadas(target, area) : [target])
+      : gridEngine.isTileBlocked(target) ? neighbors(target) : [target])
+      .filter(tile => distance(tile, current) === 0 || tilesDoChefe(tile, area).every(cell =>
+        own.has(`${cell.x},${cell.y}`) || !gridEngine.isTileBlocked(cell)))
       .map(tile => ({ tile, path: route(tile) }))
       .filter(option => option.path.path.length > 0)
       .sort((a, b) => a.path.steps - b.path.steps);

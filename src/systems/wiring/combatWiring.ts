@@ -8,6 +8,8 @@ import { maxVida, requiredXp } from '../progress';
 import type { DragonFight } from '../DragonFight';
 import type { VelakFight } from '../VelakFight';
 import type { VarkhazMusic } from '../VarkhazMusic';
+import { chefePorEspecie } from '../../config/chefes';
+import { areaUnitaria } from '../bossFootprint';
 import { EnemyCombat } from '../EnemyCombat';
 import { PlayerCombat } from '../PlayerCombat';
 import { SceneCombat } from '../SceneCombat';
@@ -80,6 +82,7 @@ export function createPlayerCombat(scene: GameScene): PlayerCombat {
       monsters: () => scene.world.monsters.values(),
       hasMonster: monster => scene.world.monsters.has(monster.id),
       tileOf: monster => scene.gridEngine.getPosition(monster.id),
+      areaOf: monster => chefePorEspecie(monster.species)?.area ?? areaUnitaria,
       rangedWeapon: () => scene.rangedWeapon,
       selectedAmmo: () => scene.selectedAmmo,
       damage: () => scene.damage,
@@ -108,6 +111,8 @@ export function createEnemyCombat(scene: GameScene): EnemyCombat {
       playerTile: () => scene.gridEngine.getPosition(hero),
       tileOf: monster => scene.gridEngine.getPosition(monster.id),
       isMoving: monster => scene.gridEngine.isMoving(monster.id),
+      areaOf: monster => chefePorEspecie(monster.species)?.area ?? areaUnitaria,
+      multOf: monster => scene.arena.multiplicadores(monster),
       isBlocked: tile => scene.gridEngine.isBlocked(tile),
       findPath: (from, to, maxPathLength) => scene.gridEngine.findShortestPath(
         { position: from, charLayer: undefined }, { position: to, charLayer: undefined }, { maxPathLength }),

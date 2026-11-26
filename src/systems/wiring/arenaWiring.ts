@@ -6,6 +6,11 @@ import { ArenaExitPortal } from '../../ui/ArenaExitPortal';
 import { tileSize } from '../../config/movimento';
 import { aplicarRecompensa, ArenaRun } from '../ArenaRun';
 import { dentroDe, tilesDe } from '../arenaLayout';
+import { BossEncounter, type BossHud } from '../BossEncounter';
+import { BossCinematics } from '../../ui/BossCinematics';
+import type { BossStatusGeral } from '../SceneGetters';
+import { chefePorEspecie } from '../../config/chefes';
+import type { Monster } from '../../entities/Monster';
 import { maxMana, maxVida, requiredXp, storeProgress, type Tile } from '../progress';
 
 const hero = 'player';
@@ -15,17 +20,24 @@ export class ArenaWiring {
   run?: ArenaRun;
   private readonly bloqueios: { id: string; sprite: Phaser.GameObjects.Sprite }[] = [];
   private tileDoChefe?: Tile;
+  private chefe?: Monster;
+  encounter?: BossEncounter;
+  /** Último status publicado pelo BossEncounter; a `BossBar` (no UIScene) o lê pelo `bossStatus` da cena. */
+  statusGeral?: BossStatusGeral;
 
   constructor(private readonly scene: GameScene) {
     const arena = arenaPorMapa(scene.progress.mapa);
     if (!arena) return;
     const layout = scene.world.arenaLayout;
     const comuns = [...scene.world.monsters.values()].filter(monster => !scene.isBoss(monster)).length;
+    this.montarEncontro(!layout);
     this.run = new ArenaRun({
       abrirPassagem: () => this.abrirPassagem(),
       iniciarChefe: () => {
         scene.say('O chefe desperta!');
-        scene.time.delayedCall(1200, () => this.run?.chefeEntrou());
+        const { chefe } = this;
+        if (!chefe || !this.encounter) { this.run?.chefeEntrou(); return; }
+        void this.encounter.entrar(chefe.sprite, chefe.vida, chefe.stats.health).then(() => this.run?.chefeEntrou());
       },
       mostrarPortalDeVolta: () => this.portalDeVolta(),
       darRecompensa: () => {
@@ -54,8 +66,73 @@ export class ArenaWiring {
 
   monstroMorreu(): void { this.run?.monstroMorreu(); }
 
-  chefeMorreu(tile: Tile): void {
+  /** Chefe invulnerável durante a entrada em cena. */
+  get chefeInvulneravel(): boolean { return !!this.encounter?.invulneravel && !this.encounter.morreu; }
+
+  /** Morte do chefe: saída (efeito), apagar o sprite e só então a vitória da arena, uma única vez. */
+  chefeMorreu(tile: Tile, sprite: Phaser.GameObjects.Sprite): void {
     this.tileDoChefe = tile;
+    if (!this.encounter) { this.apagarChefe(sprite); return; }
+    void this.encounter.morrer(sprite, tile);
+  }
+
+  /** Quem pensa pela IA comum: monstro comum sempre; chefe de cérebro básico só com a luta liberada. */
+  podeAgir(monster: Monster): boolean {
+    if (!this.scene.isBoss(monster)) return true;
+    return chefePorEspecie(monster.species)?.cerebro === 'basico' && this.lutaLiberada && !this.encounter?.invulneravel;
+  }
+
+  /** Dano e velocidade da fase atual do chefe (1 fora de chefe). */
+  multiplicadores(monster: Monster): { dano: number; velocidade: number } {
+    if (!this.encounter || monster !== this.chefe) return { dano: 1, velocidade: 1 };
+    return {
+      dano: this.encounter.danoMult(monster.vida, monster.stats.health),
+      velocidade: this.encounter.velocidadeMult(monster.vida, monster.stats.health)
+    };
+  }
+
+  /** A cada quadro: roda os cérebros de Varkhaz e Velak e publica o status na barra. */
+  atualizar(now: number): void {
+    if (!this.lutaLiberada) return;
+    const { world } = this.scene;
+    world.dragonFight?.update(now);
+    world.velakFight?.update(now);
+    const { chefe } = this;
+    if (chefe && this.encounter && this.scene.world.monsters.has(chefe.id)) {
+      this.encounter.publicar(chefe.vida, chefe.stats.health);
+    }
+  }
+
+  private montarEncontro(semCamada: boolean): void {
+    const { scene } = this;
+    this.chefe = [...scene.world.monsters.values()].find(monster => scene.isBoss(monster));
+    const cfg = this.chefe && chefePorEspecie(this.chefe.species);
+    if (!cfg) return;
+    const { world } = scene;
+    const hud: BossHud = {
+      mostrar: status => { this.statusGeral = status; },
+      atualizar: status => { this.statusGeral = status; },
+      esconder: () => { this.statusGeral = undefined; }
+    };
+    this.encounter = new BossEncounter(cfg, {
+      esperar: ms => new Promise(resolve => scene.time.delayedCall(ms, () => resolve())),
+      chefeMorreu: (_tile, alvo) => this.apagarChefe(alvo as Phaser.GameObjects.Sprite),
+      transicao: () => scene.state.transitioning
+    }, {
+      fx: new BossCinematics(scene),
+      hud,
+      leitura: () => {
+        const luta = world.velakFight;
+        return luta?.active ? { life: luta.displayLife, total: luta.phaseTotal, phase: luta.phase } : undefined;
+      }
+    }, semCamada);
+  }
+
+  private apagarChefe(sprite: Phaser.GameObjects.Sprite): void {
+    const { scene } = this;
+    if (sprite?.active) {
+      scene.tweens.add({ targets: sprite, alpha: 0, delay: 630, duration: 350, onComplete: () => sprite.destroy() });
+    }
     this.run?.chefeMorreu();
   }
 

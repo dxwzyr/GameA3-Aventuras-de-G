@@ -92,7 +92,8 @@ export class GameScene extends Phaser.Scene {
       velakFight: () => this.world.velakFight,
       dragon: () => this.world.dragon,
       dragonFight: () => this.world.dragonFight,
-      attackCooldown: () => this.playerCombat.attackCooldown
+      attackCooldown: () => this.playerCombat.attackCooldown,
+      bossGeral: () => this.arena.statusGeral
     });
     this.combatAudio = new CombatAudio(this);
     const scene = this;
@@ -385,6 +386,8 @@ export class GameScene extends Phaser.Scene {
     this.changeScene(undefined, [], false);
   }
 
+  devDestravarTodas(): string { return this.sceneDev.destravarTodas(); }
+
   devTravel(destination: MapId): void {
     this.sceneDev.devTravel(destination);
   }
@@ -535,14 +538,14 @@ export class GameScene extends Phaser.Scene {
     if (!this.sceneTarget.uiBlocksMovement()) this.heroMovement.update(now);
     if (this.state.flying) return;
     this.arena.heroiEntrou(position);
-    if (this.arena.lutaLiberada) { this.world.dragonFight?.update(now); this.world.velakFight?.update(now); }
+    this.arena.atualizar(now);
     if (this.state.transitioning) return;
     this.sceneVisuals.updateBossVisuals();
 
     if (this.target) {
-      this.world.marker.setAlpha(0.78 + Math.sin(time * 0.012) * 0.20).setPosition(this.target.sprite.x + this.target.sprite.width / 2, this.target.sprite.y + this.target.sprite.height - 16);
+      this.world.marker.setAlpha(0.78 + Math.sin(time * 0.012) * 0.20).setPosition(this.target.sprite.x + this.target.sprite.displayWidth / 2, this.target.sprite.y + this.target.sprite.displayHeight - 16);
     }
     this.enemyCombat.update([...this.world.monsters.values()].filter(monster =>
-      !this.isBoss(monster) && !this.state.performing.has(monster.id)), position, now);
+      this.arena.podeAgir(monster) && !this.state.performing.has(monster.id)), position, now);
   }
 }

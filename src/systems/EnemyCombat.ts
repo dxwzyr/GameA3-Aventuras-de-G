@@ -2,6 +2,7 @@ import { directionFromPos, type Direction } from 'grid-engine';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from './progress';
 import type { CombatCue } from './CombatAudio';
+import { areaUnitaria, distanciaAoChefe, origensColadas, tilesDoChefe, type AreaChefe } from './bossFootprint';
 
 export interface EnemyPath {
   path: unknown[];
@@ -26,6 +27,10 @@ export interface EnemyCombatHost {
   schedule(delay: number, callback: () => void): { remove(): void };
   randomDirection(): Direction;
   randomWanderDelay(): number;
+  /** Área em tiles (chefe grande com cérebro básico); sem isso vale 1×1. */
+  areaOf?(monster: Monster): AreaChefe;
+  /** Multiplicadores da fase atual do chefe (dano e velocidade de ataque). */
+  multOf?(monster: Monster): { dano: number; velocidade: number };
 }
 
 const neighbors = ({ x, y }: Tile): Tile[] => [
@@ -66,7 +71,8 @@ export class EnemyCombat {
 
   private think(monster: Monster, playerTile: Tile, now: number): void {
     const current = this.host.tileOf(monster);
-    const gap = distance(playerTile, current);
+    const area = this.host.areaOf?.(monster) ?? areaUnitaria;
+    const gap = distanciaAoChefe(playerTile, current, area);
     if (gap === 1 && now >= monster.nextAttack && !this.host.isMoving(monster)) {
       this.attack(monster, current, playerTile, now);
       return;
@@ -74,8 +80,7 @@ export class EnemyCombat {
     if (gap === 1 || now < monster.nextAction || this.host.isMoving(monster)) return;
     if (gap <= monster.stats.sight) {
       const maxPathLength = monster.stats.sight + 4;
-      const candidates = neighbors(playerTile)
-        .filter(tile => !this.host.isBlocked(tile))
+      const candidates = this.stopTiles(playerTile, current, area)
         .map(tile => ({ tile, path: this.host.findPath(current, tile, maxPathLength) }))
         .filter(result => result.path.path.length > 0)
         .sort((a, b) => a.path.steps - b.path.steps);
@@ -88,8 +93,18 @@ export class EnemyCombat {
     }
   }
 
+  /** Tiles onde o monstro pode parar para ficar colado no herói (no chefe grande, o canto superior esquerdo da área). */
+  private stopTiles(playerTile: Tile, current: Tile, area: AreaChefe): Tile[] {
+    if (area.largura * area.altura === 1) return neighbors(playerTile).filter(tile => !this.host.isBlocked(tile));
+    const own = new Set(tilesDoChefe(current, area).map(cell => `${cell.x},${cell.y}`));
+    const origins = origensColadas(playerTile, area).filter(origin =>
+      tilesDoChefe(origin, area).every(cell => own.has(`${cell.x},${cell.y}`) || !this.host.isBlocked(cell)));
+    return origins;
+  }
+
   private attack(monster: Monster, current: Tile, playerTile: Tile, now: number): void {
-    monster.nextAttack = now + 2300;
+    const mult = this.host.multOf?.(monster) ?? { dano: 1, velocidade: 1 };
+    monster.nextAttack = now + 2300 / mult.velocidade;
     const direction = directionFromPos(current, playerTile);
     this.host.turnTowards(monster, direction);
     const warning = this.host.warning(playerTile);
@@ -103,7 +118,7 @@ export class EnemyCombat {
       if (!this.active || generation !== this.generation || this.host.transitioning() || !this.host.hasMonster(monster)) return;
       this.host.pose(monster, `slash-${direction}`, 360);
       this.host.playCombat('ataque-inimigo');
-      if (distance(this.host.playerTile(), playerTile) === 0) this.host.hurtPlayer(monster.stats.damage);
+      if (distance(this.host.playerTile(), playerTile) === 0) this.host.hurtPlayer(Math.round(monster.stats.damage * mult.dano));
     });
     pending = { timer, warning };
     this.pending.add(pending);

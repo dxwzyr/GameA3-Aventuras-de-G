@@ -63,13 +63,26 @@ try {
   await page.waitForTimeout(3000);
   await page.screenshot({ path: join(shotDir, '03-cripta.png') });
   // Arenas com a camada `arena` (entrada, passagem, sala do chefe): Pico, Covil e volta à Vila pelo F8.
-  // Faltam: o F8 ainda não tem botão "sala do chefe" (GameScene.devSalaDoChefe pronto, falta o botão do G-Front).
   for (const [nome, x] of [['pico', 713], ['covil', 871], ['vila', 397]]) {
     await page.keyboard.press('F8');
     await page.waitForTimeout(800);
     await page.mouse.click(x, 330);
     await page.waitForTimeout(3000);
     await page.screenshot({ path: join(shotDir, `04-${nome}.png`) });
+  }
+  // Sala do chefe (F8): entrada do chefe enorme (BossEncounter) em Varkhaz e em Velak, sem erro.
+  for (const [nome, x] of [['varkhaz', 713], ['velak', 871]]) {
+    await page.keyboard.press('F8');
+    await page.waitForTimeout(800);
+    await page.mouse.click(x, 330);
+    await page.waitForTimeout(3000);
+    await page.keyboard.press('F8');
+    await page.waitForTimeout(800);
+    await page.mouse.click(423, 435);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: join(shotDir, `05-${nome}-entrada.png`) });
+    await page.waitForTimeout(3200);
+    await page.screenshot({ path: join(shotDir, `06-${nome}-luta.png`) });
   }
   await page.keyboard.press('F8');
   await page.waitForTimeout(400);
@@ -89,5 +102,5 @@ if (erros.length) {
   if (devSaida.trim()) console.error('--- saída do dev server ---\n' + devSaida.slice(-1500));
   process.exit(1);
 }
-console.log('SMOKE OK: modo dev, painel F8, teleporte à Cripta, Pico, Covil e Vila e F1 sem erro de página ou console.');
+console.log('SMOKE OK: modo dev, painel F8, teleporte à Cripta, Pico, Covil e Vila, sala do chefe de Varkhaz e Velak e F1 sem erro de página ou console.');
 process.exit(0);

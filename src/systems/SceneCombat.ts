@@ -74,7 +74,13 @@ export interface SceneCombatHost {
   swordLoot: [string, number][];
   stock: (shopId: string) => Item[];
   /** Arena da cena: recebe a morte de monstros comuns e do chefe (recompensa e vitória). */
-  arena?: { monstroMorreu(): void; chefeMorreu(tile: Tile): void };
+  arena?: {
+    monstroMorreu(): void;
+    /** `sprite` fica vivo até a saída do chefe terminar (a arena apaga depois). */
+    chefeMorreu(tile: Tile, sprite: Phaser.GameObjects.Sprite): void;
+    /** Chefe ainda entrando em cena: não recebe dano. */
+    readonly chefeInvulneravel: boolean;
+  };
 }
 
 /** Resolução de dano, recompensas e derrota de monstros (incluindo chefões). */
@@ -83,6 +89,7 @@ export class SceneCombat {
 
   damageMonster(monster: Monster, amount: number, cue: CombatCue = 'impacto-fisico'): void {
     const { host } = this;
+    if (host.isBoss(monster) && host.arena?.chefeInvulneravel) return;
     const finalFight = monster === host.velak ? host.velakFight : undefined;
     amount = finalFight?.limitDamage(amount) ?? amount;
     if (amount <= 0) return;
@@ -133,13 +140,13 @@ export class SceneCombat {
       host.velak = undefined as unknown as typeof host.velak;
     }
     host.hitSparks(monster.sprite, 0xcbbaa4);
-    host.tweens.add({ targets: monster.sprite, alpha: 0, delay: host.isBoss(monster) ? 630 : 0, duration: 350,
-      onComplete: () => monster.sprite.destroy() });
     if (host.target === monster) host.selectTarget();
     if (host.isBoss(monster)) {
       host.say(`${monster.stats.name} caiu!`);
-      host.arena?.chefeMorreu(tile);
+      // A saída do chefe (e o apagar do sprite) fica com a arena: ver BossEncounter.
+      host.arena?.chefeMorreu(tile, monster.sprite);
     } else {
+      host.tweens.add({ targets: monster.sprite, alpha: 0, duration: 350, onComplete: () => monster.sprite.destroy() });
       this.recompensaComum(monster, tile);
       host.arena?.monstroMorreu();
     }

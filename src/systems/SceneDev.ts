@@ -1,4 +1,5 @@
 import type { MapId } from '../config/world';
+import { arenas } from '../config/arenas';
 import type { Item } from '../config/items';
 import type { AmmoId } from '../config/ranged';
 import type { Progress, Tile } from '../systems/progress';
@@ -70,6 +71,15 @@ export class SceneDev {
     }
     const entrance = destination === 'sonho' ? { x: 21, y: 15 } : destination === 'cume' ? { x: 22, y: 15 } : null;
     host.travel(destination, entrance);
+  }
+
+  /** Abre todas as arenas na praça (marca como vencidas as anteriores à última). Só na sessão: o modo dev não salva. */
+  destravarTodas(): string {
+    const { host } = this;
+    if (!host.getDevMode()) return 'Só no modo dev.';
+    const abertas = arenas.slice(0, -1).map(arena => arena.id);
+    for (const id of abertas) if (!host.progress.arenasVencidas.includes(id)) host.progress.arenasVencidas.push(id);
+    return 'Todas as arenas foram destravadas (só nesta sessão).';
   }
 
   devItem(id: string, equipNow: boolean): string {

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from './progress';
+import { areaUnitaria, distanciaAoChefe, tilesAoRedor, type AreaChefe } from './bossFootprint';
 
 const key = (tile: Tile) => `${tile.x},${tile.y}`;
 const gap = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -19,6 +20,8 @@ interface DragonArena {
   approach: (target: Tile, speed: number) => void;
   halt: () => void;
   awaken: () => void;
+  /** Área do chefe em tiles (padrão 1×1). `bossTile` é o canto superior esquerdo. */
+  area?: AreaChefe;
 }
 
 const chaseSpeed = { 1: 1.4, 2: 2.1 } as const;
@@ -87,19 +90,13 @@ export class DragonFight {
     this.turn++;
     this.attackPhase = this.phase;
     const ring = this.phase === 2 && this.turn % 2 === 0;
-    const claw = !ring && gap(tile, boss) <= 1;
-    const center = ring || claw ? boss : tile;
+    const area = this.arena.area ?? areaUnitaria;
+    const claw = !ring && distanciaAoChefe(tile, boss, area) <= 1;
     const radius = ring ? 3 : claw ? 1 : this.phase === 2 ? 2 : 1;
-    this.tiles = [];
+    // Anel e garras saem da área do chefe; o sopro cai em volta do herói.
+    this.tiles = ring || claw ? tilesAoRedor(boss, area, radius) : tilesAoRedor(tile, areaUnitaria, radius);
     this.hitTiles.clear();
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
-        if (Math.abs(dx) + Math.abs(dy) > radius) continue;
-        const target = { x: center.x + dx, y: center.y + dy };
-        this.tiles.push(target);
-        this.hitTiles.add(key(target));
-      }
-    }
+    for (const target of this.tiles) this.hitTiles.add(key(target));
     this.impactAt = now + (this.phase === 2 ? 850 : 1150);
     this.nextAttack = now + (this.phase === 2 ? 2450 : 3200);
     announce(ring ? 'Onda de brasas: afaste-se do dragão!'
@@ -119,7 +116,7 @@ export class DragonFight {
       if (gap(boss, dragon.spawn) > 0 && !moving()) approach(dragon.spawn, chaseSpeed[1]);
       return;
     }
-    if (gap(player, boss) <= reach[phase]) {
+    if (distanciaAoChefe(player, boss, this.arena.area ?? areaUnitaria) <= reach[phase]) {
       if (moving()) halt();
       return;
     }

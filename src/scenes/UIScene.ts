@@ -83,7 +83,8 @@ export class UIScene extends Phaser.Scene {
       say: text => world.say(text),
       devItem: (id, equipNow) => world.devItem(id, equipNow),
       devAmmo: id => world.devAmmo(id),
-      salaDoChefe: () => world.devSalaDoChefe()
+      salaDoChefe: () => world.devSalaDoChefe(),
+      destravarTodas: () => world.devDestravarTodas()
     });
     this.ammoHud = undefined;
     this.ammoIcon = undefined;

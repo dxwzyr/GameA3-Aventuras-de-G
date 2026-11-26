@@ -1,4 +1,4 @@
-import type { BossId } from '../config/chefes';
+import { chefePorEspecie, type BossId } from '../config/chefes';
 import type { Monster } from '../entities/Monster';
 import { getItem } from '../config/items';
 import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
@@ -6,7 +6,7 @@ import type { Progress, Tile } from './progress';
 
 const hero = 'player';
 
-export interface BossStatus { id: 'velak' | 'dragao'; life: number; total: number; phase: number }
+export interface BossStatus { id: BossId; life: number; total: number; phase: number }
 /** Status genérico de chefe (plano 3.3); a barra passa a ler este tipo quando o BossEncounter existir. */
 export interface BossStatusGeral {
   id: BossId; nome: string; titulo: string;
@@ -29,6 +29,8 @@ export interface SceneGettersHost {
   dragon(): Monster | undefined;
   dragonFight(): { active: boolean; phase: number } | undefined;
   attackCooldown(): { remaining: number; progress: number };
+  /** Status do BossEncounter (chefe de cérebro básico, que não tem luta própria). */
+  bossGeral?(): BossStatusGeral | undefined;
 }
 
 /** Leituras derivadas do estado da cena (só leitura, sem efeito colateral). */
@@ -63,7 +65,13 @@ export class SceneGetters {
   get attackCooldown(): { remaining: number; progress: number } { return this.host.attackCooldown(); }
 
   isBoss(monster?: Monster): boolean {
-    return monster?.species === 'dragao' || monster?.species === 'velak';
+    return !!monster && !!chefePorEspecie(monster.species);
+  }
+
+  /** Chefe que usa a IA comum de perseguição e golpe (`EnemyCombat`): os demais têm cérebro próprio. */
+  usaIaBasica(monster: Monster): boolean {
+    const chefe = chefePorEspecie(monster.species);
+    return !chefe || chefe.cerebro === 'basico';
   }
 
   get minimap(): MinimapData {
@@ -94,6 +102,7 @@ export class SceneGetters {
     if (dragon && dragonFight?.active) {
       return { id: 'dragao', life: dragon.vida, total: dragon.stats.health, phase: dragonFight.phase };
     }
-    return undefined;
+    const geral = this.host.bossGeral?.();
+    return geral && { id: geral.id, life: geral.life, total: geral.total, phase: geral.phase };
   }
 }

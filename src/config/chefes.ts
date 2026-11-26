@@ -30,6 +30,10 @@ export interface BossConfig {
   saida: { tipo: 'desabar' | 'dissolver'; duracaoMs: number };
   cor: { barra: number; titulo: number };
   cerebro: BossBrain;
+  /** Ajuste fino em px do sprite no grid-engine, além de apoiá-lo na base da área (pés do chefe). */
+  offsetY: number;
+  /** Retângulo de clique no sprite (coordenadas da textura, antes da escala). `recuoBaixo` é cortado da altura. */
+  clique: { x: number; y: number; largura: number; recuoBaixo: number };
 }
 
 export const chefes: Record<BossId, BossConfig> = {
@@ -39,13 +43,15 @@ export const chefes: Record<BossId, BossConfig> = {
     nome: 'GRAKKAR',
     titulo: 'O Troll do Gelo Eterno',
     textura: 'troll',
-    escala: 2,
-    area: { largura: 2, altura: 2 },
+    escala: 3,
+    area: { largura: 3, altura: 3 },
     fases: [{ aPartirDe: 1 }, { aPartirDe: 0.5, nome: 'Fúria do gelo', danoMult: 1.25, velocidadeMult: 1.2 }],
     entrada: { tipo: 'queda', duracaoMs: 1800 },
     saida: { tipo: 'desabar', duracaoMs: 2000 },
     cor: { barra: 0x6fc7e8, titulo: 0xcfefff },
-    cerebro: 'basico'
+    cerebro: 'basico',
+    offsetY: 4,
+    clique: { x: 9, y: 4, largura: 46, recuoBaixo: 16 }
   },
   dragao: {
     id: 'dragao',
@@ -53,13 +59,15 @@ export const chefes: Record<BossId, BossConfig> = {
     nome: 'VARKHAZ',
     titulo: 'O Dragão das Cinzas',
     textura: 'dragao',
-    escala: 1,
-    area: { largura: 1, altura: 1 },
+    escala: 2,
+    area: { largura: 4, altura: 4 },
     fases: [{ aPartirDe: 1 }, { aPartirDe: 0.5, nome: 'Furioso' }],
     entrada: { tipo: 'rugido', duracaoMs: 1500 },
     saida: { tipo: 'desabar', duracaoMs: 2000 },
     cor: { barra: 0xe5482a, titulo: 0xffb089 },
-    cerebro: 'varkhaz'
+    cerebro: 'varkhaz',
+    offsetY: 32,
+    clique: { x: 10, y: 4, largura: 140, recuoBaixo: 16 }
   },
   velak: {
     id: 'velak',
@@ -67,12 +75,18 @@ export const chefes: Record<BossId, BossConfig> = {
     nome: 'Velak',
     titulo: 'O Dragão do Sonho',
     textura: 'velak-corpo',
-    escala: 1,
-    area: { largura: 1, altura: 1 },
+    escala: 2,
+    area: { largura: 4, altura: 4 },
     fases: [{ aPartirDe: 1 }, { aPartirDe: 0.75 }, { aPartirDe: 0.5 }, { aPartirDe: 0.25 }],
     entrada: { tipo: 'surgir', duracaoMs: 1500 },
     saida: { tipo: 'dissolver', duracaoMs: 2200 },
     cor: { barra: 0x9a6bff, titulo: 0xd8c4ff },
-    cerebro: 'velak'
+    cerebro: 'velak',
+    offsetY: 32,
+    clique: { x: 10, y: 4, largura: 140, recuoBaixo: 16 }
   }
 };
+
+/** Chefe de uma espécie de monstro (undefined = monstro comum). */
+export const chefePorEspecie = (especie: string): BossConfig | undefined =>
+  Object.values(chefes).find(chefe => chefe.especie === especie);
