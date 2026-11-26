@@ -18,7 +18,10 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - Decisão de jogo (história, balanceamento grande, o que entra ou sai) é do usuário.
 
 ## Testes rápidos
-- `npm test` (vitest, 80 testes, ~2 s) · `npm run build` · `npm run smoke` (abre o jogo no modo dev, troca de mapa, falha em erro de console).
+- Durante a tarefa: `npm run checar -- --rapido` (test + tsc, ~20 s). No fim, **uma vez**: `npm run checar` (completo, ~2 min, grava
+  carimbo; o push não repete se nada mudou). Já testado? `npm run checar -- --ja-testado`. Nunca smoke em loop.
+- Ver no jogo = abrir **uma vez**: lista inteira num roteiro (`.roteiros/<tarefa>.mjs`, modelo `scripts/roteiros/exemplo.mjs`) e
+  `npm run testar -- .roteiros/<tarefa>.mjs` (✓/✗ por passo + capturas). Nada de script avulso que abre o jogo.
 - Arte: `npm run arte:check` (obrigatório se mexeu em arte), `arte:diff`, `arte:capturas`. Instalar no PC: `Instalar-Rapido.cmd /auto`.
 - Relate só o resumo ("test 80/80 ok, build ok, smoke ok") e, se falhar, só as linhas do erro.
 
