@@ -12,16 +12,20 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - Save antigo: na 2.1 o usuário liberou quebrar o formato (ele apaga o save antigo). Fora isso, campo novo = valor padrão + migração em `src/systems/progress.ts`.
 - Teclas: habilidades **1–4**; poções **F1–F5** (barra de 5 atalhos); F8 = modo dev.
 - Novidade ganha atalho no modo dev (F8). Textos do jogo e comentários em português.
-- Fim de tarefa: `npm test` + `npm run build` passando, `git diff --check` limpo, commit descritivo em português só dos seus arquivos, `git pull --rebase origin main`, push confirmado (`git log origin/main -1`).
+- Fim de tarefa: `npm run checar -- --rapido` passando e commit descritivo em português só dos seus arquivos, **sem push e sem `git pull`** (todos os bots usam esta mesma pasta).
+- **Um envio ao GitHub por etapa:** no fim da etapa inteira, depois da revisão, o G-QA roda `npm run entregar` (teste completo uma vez, junta com o GitHub, envia e confere). O GitHub nunca recebe etapa pela metade.
 - Nunca: `push --force`, `--amend` em commit enviado, rebase em `main`, mexer no `CLAUDE.md`, apagar trabalho dos outros. Voltar atrás = `git revert`.
 - Mexeu em arte/animação: rode `arte:folha` e o alarme (`arte:alarme`); nunca regere baseline sem `--aceitar` e motivo (`npm run arte:diff -- --aceitar "motivo"`, registra em `docs/arte/baseline-log.md`).
 - Decisão de jogo (história, balanceamento grande, o que entra ou sai) é do usuário.
 
 ## Testes rápidos
-- Durante a tarefa: `npm run checar -- --rapido` (test + tsc, ~20 s). No fim, **uma vez**: `npm run checar` (completo, ~2 min, grava
-  carimbo; o push não repete se nada mudou). Já testado? `npm run checar -- --ja-testado`. Nunca smoke em loop.
+- Devs: `npm run checar -- --rapido` (test + tsc, ~20 s). O completo (`npm run checar`, ~2 min com smoke) roda **uma vez por etapa**,
+  dentro do `npm run entregar`. Já testado? `npm run checar -- --ja-testado` (commit só de `.md` depois do carimbo conta como testado).
 - Ver no jogo = abrir **uma vez**: lista inteira num roteiro (`.roteiros/<tarefa>.mjs`, modelo `scripts/roteiros/exemplo.mjs`) e
-  `npm run testar -- .roteiros/<tarefa>.mjs` (✓/✗ por passo + capturas). Nada de script avulso que abre o jogo.
+  `npm run testar -- .roteiros/<tarefa>.mjs` (✓/✗ por passo + capturas). Nada de script avulso que abre o jogo, `npm run dev` à mão
+  nem mouse/teclado de verdade.
+- G-QA: `npm run revisar -- .roteiros/<tarefa>.mjs` (commits e arquivos da etapa, alerta de GameScene/UIScene, testes sem repetir,
+  roteiro com o jogo aberto uma vez) e, no fim, `npm run entregar`.
 - Arte: `npm run arte:check` (obrigatório se mexeu em arte), `arte:diff`, `arte:capturas`. Instalar no PC: `Instalar-Rapido.cmd /auto`.
 - Relate só o resumo ("test 80/80 ok, build ok, smoke ok") e, se falhar, só as linhas do erro.
 
