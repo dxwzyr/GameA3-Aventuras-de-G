@@ -23,6 +23,8 @@ import { getGameEventBus } from '../systems/GameEventBus';
 import { WorldSceneSetup } from '../systems/WorldSceneSetup';
 import { SceneAudio } from '../systems/SceneAudio';
 import { SceneDev } from '../systems/SceneDev';
+import { ArenaGate } from '../systems/ArenaGate';
+import { montarPraca, plazaItems } from '../systems/wiring/plazaWiring';
 import { SceneVisuals } from '../systems/SceneVisuals';
 import { SceneCombat } from '../systems/SceneCombat';
 import { SceneTravel } from '../systems/SceneTravel';
@@ -49,6 +51,7 @@ export class GameScene extends Phaser.Scene {
   music?: Phaser.Sound.BaseSound;
   sceneAudio!: SceneAudio;
   private sceneDev!: SceneDev;
+  private readonly arenaGate = new ArenaGate({ progress: () => this.state.progress, devMode: () => this.state.devMode });
   sceneVisuals!: SceneVisuals;
   sceneCombat!: SceneCombat;
   private getters!: SceneGetters;
@@ -213,12 +216,11 @@ export class GameScene extends Phaser.Scene {
       interact: shop => this.interact(shop),
       clearDrops: () => this.sceneDrops.clear(),
       drop: (item, tile) => this.sceneDrops.drop(item, tile),
-      placeSign: (tile, name, offset) => this.sceneVisuals.placeSign(tile, name, offset),
-      markTrail: (edge, start, label) => this.sceneVisuals.markTrail(edge, start, label)
+      placeSign: (tile, name, offset) => this.sceneVisuals.placeSign(tile, name, offset)
     });
     const world = setup.setup();
     this.state.world = world;
-    this.gridEngine = world.gridEngine;
+    this.gridEngine = world.gridEngine; montarPraca(this, world.board, this.state.progress);
 
     this.sceneDev = new SceneDev({
       get progress() { return scene.state.progress; },
@@ -317,9 +319,8 @@ export class GameScene extends Phaser.Scene {
     const step = this.gridEngine.positionChangeStarted().subscribe(({ charId, enterTile }) => {
       if (charId !== hero) return;
       this.heroMovement.stepStarted(this.gridEngine.getFacingDirection(hero));
-      this.state.stepEndsAtPortal = this.world.portals.some(({ tile, destination }) =>
-        tile.x === enterTile.x && tile.y === enterTile.y &&
-        (destination !== 'sonho' || this.state.progress.dragaoDerrotado || this.state.devMode));
+      this.state.stepEndsAtPortal = this.world.portals.some(portal =>
+        portal.tile.x === enterTile.x && portal.tile.y === enterTile.y && this.arenaGate.pode(portal).ok);
     });
 
     const finished = this.gridEngine.positionChangeFinished().subscribe(({ charId }) => {
@@ -404,6 +405,7 @@ export class GameScene extends Phaser.Scene {
   get position(): Tile { return this.getters.position; }
   get minimap(): MinimapData { return this.getters.minimap; }
   get bossStatus(): BossStatus | undefined { return this.getters.bossStatus; }
+  plazaItems() { return plazaItems(this.state.progress); }
   isBoss(monster?: Monster): boolean { return this.getters.isBoss(monster); }
 
   save(): void { this.sceneTravel.save(); }
@@ -525,12 +527,9 @@ export class GameScene extends Phaser.Scene {
     this.online?.send(position, this.gridEngine.getFacingDirection(hero));
     const portal = !this.state.flying && !this.gridEngine.isMoving(hero) && this.world.portals.find(entry => distance(position, entry.tile) === 0);
     if (portal) {
-      if (portal.destination !== 'sonho' || this.state.progress.dragaoDerrotado || this.state.devMode) {
-        this.travel(portal.destination, portal.arrival ?? null);
-        return;
-      }
-      const message = 'Derrote Varkhaz para abrir o Covil do Sonho.';
-      if (this.state.messages.at(-1) !== message) this.say(message);
+      const gate = this.arenaGate.pode(portal);
+      if (gate.ok && portal.destination) return this.travel(portal.destination, portal.arrival ?? null);
+      if (gate.mensagem && this.state.messages.at(-1) !== gate.mensagem) this.say(gate.mensagem);
     }
 
     if (!this.sceneTarget.uiBlocksMovement()) this.heroMovement.update(now);

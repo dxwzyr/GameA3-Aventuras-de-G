@@ -35,6 +35,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - **Visão nova: jogo de arenas.** Vila de Adriel com praça de 12 portais (3 ativos), cada um leva a uma arena instanciada com chefe. **O Marco A (Arenas) vem antes do Marco 2.**
 - Marco A: passo A.0 (visão, plano e molde) feito. Plano técnico em `docs/planos/marco-a-arenas.md`; arenas 4–12 em `docs/planos/molde-arena-chefe.md`.
 - A.1 Front feito: praça de 12 portais (`praca-1..12`) no mapa da cidade, bordas sem trilhas, `PortalPlaza` e `WorldMapPanel` prontos (falta o Back ligar `PortalPlaza.set` e `plazaItems()` no GameScene).
+- A.1 Back feito (config, arenaProgress, ArenaGate, save migrado, sem troca pelas bordas, praça ligada ao PortalPlaza).
 - Próximo: **A.1** (Vila de Adriel, praça dos portais, fim da troca pelas bordas). Depois A.2–A.5 e só então o Marco 2.
 
 ## Documentos grandes: abrir só na etapa que precisa

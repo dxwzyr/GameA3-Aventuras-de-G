@@ -3,6 +3,7 @@ import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from '../systems/progress';
 import type { Item } from '../config/items';
+import { registrarVitoria } from './arenaProgress';
 
 /**
  * ATENÇÃO: estado mutável do host (tempo, flags, alvo, música, chefes…) deve ser lido sempre vivo —
@@ -118,7 +119,7 @@ export class SceneCombat {
       host.dragonFight?.clear();
       host.dragonFight = undefined as unknown as typeof host.dragonFight;
       host.dragon = undefined as unknown as typeof host.dragon;
-      host.progress.dragaoDerrotado = true;
+      registrarVitoria(host.progress, 'pico');
       monster.sprite.play('dragao-fall');
       host.varkhazMusic?.stop(0.7);
       host.varkhazMusic = undefined as unknown as typeof host.varkhazMusic;
@@ -130,7 +131,7 @@ export class SceneCombat {
       host.time.delayedCall(700, () => host.startMusic());
       host.velakFight = undefined as unknown as typeof host.velakFight;
       host.velak = undefined as unknown as typeof host.velak;
-      host.progress.velakDerrotado = true;
+      registrarVitoria(host.progress, 'covil');
       host.progress.sonhoPendente = true;
     }
     host.hitSparks(monster.sprite, 0xcbbaa4);

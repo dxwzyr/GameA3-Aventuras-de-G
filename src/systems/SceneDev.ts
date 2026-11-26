@@ -56,10 +56,12 @@ export class SceneDev {
     if (!host.getDevMode() || host.getTransitioning()) return;
     if (destination === 'cume') {
       host.progress.dragaoDerrotado = false;
+      host.progress.arenasVencidas = host.progress.arenasVencidas.filter(id => id !== 'pico' && id !== 'covil');
       host.progress.brasaPendente = false;
     }
     if (destination === 'sonho') {
       host.progress.velakDerrotado = false;
+      host.progress.arenasVencidas = host.progress.arenasVencidas.filter(id => id !== 'covil');
       host.progress.sonhoPendente = false;
     }
     if (host.getDevMode()) {

@@ -4,6 +4,7 @@ import { Direction, NumberOfDirections } from 'grid-engine';
 import type { Tile } from '../systems/progress';
 import { Monster } from '../entities/Monster';
 import { isEnemy, isMap, type MapId } from '../config/world';
+import { arenaPorId, portaisDaPraca } from '../config/arenas';
 import { items, type Item, type Shop } from '../config/items';
 import { movimento, tileSize } from '../config/movimento';
 import { visual } from '../config/visual';
@@ -26,7 +27,10 @@ const { walkSpeed } = movimento;
 
 interface Destination {
   tile: Tile;
-  destination: MapId;
+  /** Sem destino = portal da praça ainda "em breve". */
+  destination?: MapId;
+  /** Número do portal na praça (1..12). */
+  ordem?: number;
   arrival?: Tile;
 }
 
@@ -65,7 +69,6 @@ export interface WorldSceneSetupHost {
   clearDrops(): void;
   drop(item: Item, tile: Tile): void;
   placeSign(tile: Tile, name: string, offset: number): void;
-  markTrail(edge: Tile, start: number, label: string): void;
 }
 
 /** Monta o cenário do mundo: mapa, camadas, grid, herói, monstros, NPCs, portais e câmera. */
@@ -199,16 +202,19 @@ export class WorldSceneSetup {
     for (const stairs of map.getObjectLayer('portais')?.objects ?? []) {
       const properties = new Map<string, unknown>(
         (stairs.properties ?? []).map((prop: { name: string; value: unknown }) => [prop.name, prop.value]));
-      const destination = properties.get('destino');
-      if (!isMap(destination)) continue;
+      // Portal da praça: o destino vem da config pela ordem (`praca-N`), não do mapa.
+      const ordem = properties.get('ordem');
+      const slot = typeof ordem === 'number' ? portaisDaPraca.find(item => item.ordem === ordem) : undefined;
+      const destination = slot ? (slot.arena ? arenaPorId(slot.arena).mapa : undefined) : properties.get('destino');
+      // Sem troca de mapa pelas bordas: portal sem ordem só vale se tiver destino válido e sem trilha.
+      if (!slot && (!isMap(destination) || properties.has('trilhaInicio'))) continue;
       const tile = this.objectTile(stairs);
       const x = properties.get('chegadaX');
       const y = properties.get('chegadaY');
       const arrival = typeof x === 'number' && typeof y === 'number' ? { x, y } : undefined;
-      portals.push({ tile, destination, arrival });
-      const start = properties.get('trilhaInicio');
-      if (typeof start === 'number') host.markTrail(tile, start, stairs.name);
-      else {
+      portals.push({ tile, destination: isMap(destination) ? destination : undefined, ordem: slot?.ordem, arrival });
+      // Os portais da praça são desenhados pelo PortalPlaza; os demais ganham anel e placa.
+      if (!slot) {
         const ring = scene.add.ellipse(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 13, 0xe29d42, 0.32)
           .setStrokeStyle(1, 0xf0cd89).setDepth(12);
         scene.tweens.add({

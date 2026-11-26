@@ -1,6 +1,8 @@
 import { ammoIds, ammoLimit, isAmmo, type AmmoId } from '../config/ranged';
 import { isMap, mapIds, type MapId } from '../config/world';
 import { getItem, slots, type Slot } from '../config/items';
+import { arenaPorMapa, type ArenaId } from '../config/arenas';
+import { layoutVilaAtual, migrarArenas } from './arenaProgress';
 
 export const saveKey = 'aventuras-de-g:1';
 export const bagSize = 20;
@@ -20,6 +22,10 @@ export interface Progress {
   /** Espada do Fogo Dourado deixada no pico de Varkhaz, esperando ser recolhida. */
   fogoPendente: boolean;
   velakDerrotado: boolean;
+  /** Arenas cujo chefe já caiu; `dragaoDerrotado`/`velakDerrotado` são o espelho legado. */
+  arenasVencidas: ArenaId[];
+  /** Versão da praça da vila; se for outra, a posição salva na vila é descartada. */
+  layoutVila: number;
   sonhoPendente: boolean;
   mochila: (string | null)[];
   municao: Partial<Record<AmmoId, number>>;
@@ -34,7 +40,7 @@ export const requiredXp = (nivel: number) => 60 + (nivel - 1) * 30;
 export function newProgress(): Progress {
   return {
     mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false, brasaPendente: false, fogoPendente: false,
-    velakDerrotado: false, sonhoPendente: false,
+    velakDerrotado: false, sonhoPendente: false, arenasVencidas: [], layoutVila: layoutVilaAtual,
     mochila: Array.from({ length: bagSize }, () => null),
     equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null
   };
@@ -54,6 +60,7 @@ export function loadProgress(): Progress | null {
     progress.mapa = isMap(saved.mapa) ? saved.mapa : 'cidade';
     progress.dragaoDerrotado = saved.dragaoDerrotado === true;
     progress.velakDerrotado = saved.velakDerrotado === true;
+    migrarArenas(saved, progress);
     progress.sonhoPendente = progress.velakDerrotado && saved.sonhoPendente === true;
     // Os saves anteriores registravam a região atual e as vitórias, mas não o mapa geral.
     const legacyFurthest = progress.velakDerrotado ? 'sonho' : progress.dragaoDerrotado ? 'cume' : progress.mapa;
@@ -93,14 +100,13 @@ export function loadProgress(): Progress | null {
     const hasFire = progress.equipamento.arma === fogo || progress.mochila.includes(fogo);
     // Quem já venceu Varkhaz antes desta versão também encontra a espada no pico.
     progress.fogoPendente = progress.dragaoDerrotado && !hasFire && saved.fogoPendente !== false;
-    if (progress.mapa === 'cume' && !progress.dragaoDerrotado) {
-      progress.mapa = 'ruinas';
+    // A arena não é salva no meio: quem fechou o jogo dentro de uma volta à vila.
+    if (arenaPorMapa(progress.mapa)) {
+      progress.mapa = 'cidade';
       progress.posicao = null;
     }
-    if (progress.mapa === 'sonho' && !progress.velakDerrotado) {
-      progress.mapa = progress.dragaoDerrotado ? 'cume' : 'ruinas';
-      progress.posicao = null;
-    }
+    // A praça mudou de lugar: a posição antiga na vila pode cair em parede ou portal.
+    if (saved.layoutVila !== layoutVilaAtual && progress.mapa === 'cidade') progress.posicao = null;
     if (progress.equipamento.arma === 'adaga-sonho' || progress.mochila.includes('adaga-sonho')) {
       progress.sonhoPendente = false;
     }

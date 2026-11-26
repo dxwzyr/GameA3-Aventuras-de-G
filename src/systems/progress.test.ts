@@ -18,7 +18,7 @@ describe('compatibilidade do save v1', () => {
     storage.set(saveKey, JSON.stringify(fixture('save-v1-legado.json')));
     const p = loadProgress();
     expect(p).not.toBeNull();
-    expect(p).toMatchObject({ mapa: 'ruinas', descobertos: ['cidade', 'ruinas', 'cume'], nivel: 4, xp: 20, ouro: 70, dragaoDerrotado: true, brasaPendente: true, fogoPendente: true });
+    expect(p).toMatchObject({ mapa: 'cidade', posicao: null, arenasVencidas: ['cripta', 'pico'], descobertos: ['cidade', 'ruinas', 'cume'], nivel: 4, xp: 20, ouro: 70, dragaoDerrotado: true, brasaPendente: true, fogoPendente: true });
     expect(p?.mochila).toHaveLength(20);
     expect(p?.mochila[0]).toBe('arco');
   });
@@ -26,7 +26,7 @@ describe('compatibilidade do save v1', () => {
   it('normaliza mapas, itens, valores e munição inválidos sem rejeitar o save', () => {
     storage.set(saveKey, JSON.stringify(fixture('save-v1-invalido-normalizavel.json')));
     const p = loadProgress();
-    expect(p).toMatchObject({ mapa: 'ruinas', nivel: 1, xp: 0, ouro: 15, municao: {} });
+    expect(p).toMatchObject({ mapa: 'cidade', nivel: 1, xp: 0, ouro: 15, municao: {} });
     expect(p?.mochila.slice(0, 2)).toEqual([null, 'espada']);
   });
 
