@@ -32,6 +32,10 @@ export interface DevToolsActions {
   matarChefe?(): string;
   /** Sobe 1 nível (GameScene.devSubirNivel). */
   subirNivel?(): string;
+  /** Só mostra o painel VOCÊ MORREU, sem penalidade. */
+  verTelaDeMorte?(): string;
+  /** Põe/tira a Marca da Queda no save de teste. */
+  alternarMarca?(): string;
 }
 
 export interface DevToolsPanelRenderer {
@@ -88,6 +92,8 @@ export class DevToolsPanel {
       this.ui.button(187, 162, 102, 'Destravar todas', () => this.run(this.actions.destravarTodas, 'Destravar ainda não está ligado.')),
       this.ui.button(293, 162, 102, 'Matar chefe', () => this.run(this.actions.matarChefe, 'Sem chefe aqui.')),
       this.ui.button(81, 216, 102, 'Subir nível', () => this.run(this.actions.subirNivel, 'Subir nível indisponível.')),
+      this.ui.button(187, 216, 102, 'Ver tela morte', () => this.run(this.actions.verTelaDeMorte, 'Indisponível.')),
+      this.ui.button(293, 216, 102, 'Marca da Queda', () => this.run(this.actions.alternarMarca, 'Indisponível.')),
       this.ui.button(81, 189, 124, 'Voltar ao menu', () => this.actions.returnToMenu()),
       ...(!inDream ? [this.ui.button(214, 189, 84, 'Testar Velak', () => this.actions.devTravel('sonho'))] : []),
       ...(inArena ? [this.ui.button(inDream ? 215 : 301, 189, inDream ? 132 : 94, 'Vida e mana', () => {

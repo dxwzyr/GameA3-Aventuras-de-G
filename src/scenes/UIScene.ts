@@ -18,6 +18,8 @@ import { InventoryPanel } from '../ui/InventoryPanel';
 import { PotionBar } from '../ui/PotionBar';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
 import { StatusPanel } from '../ui/StatusPanel';
+import { DeathBanner } from '../ui/DeathBanner';
+import { DebuffIcons, alternarMarca } from '../ui/DebuffIcons';
 
 const gold = 0xd9ad66;
 const muted = 0xa0ad97;
@@ -47,6 +49,8 @@ export class UIScene extends Phaser.Scene {
   private minimapDots?: Phaser.GameObjects.Graphics;
   private bossBar?: BossBar;
   private potionBar?: PotionBar;
+  private deathBanner?: DeathBanner;
+  private debuffIcons?: DebuffIcons;
   private flightStatus?: Label;
   private hudSound?: Label;
   private cooldownLabel?: Label;
@@ -54,7 +58,7 @@ export class UIScene extends Phaser.Scene {
 
   constructor() { super('UI'); }
 
-  get blocksMovement(): boolean { return this.mode !== null; }
+  get blocksMovement(): boolean { return this.mode !== null || Boolean(this.deathBanner?.aberto); }
 
   create({ world }: { world: GameScene }): void {
     this.world = world;
@@ -92,7 +96,9 @@ export class UIScene extends Phaser.Scene {
       salaDoChefe: () => world.devSalaDoChefe(),
       destravarTodas: () => world.devDestravarTodas(),
       matarChefe: () => world.devMatarChefe(),
-      subirNivel: () => world.devSubirNivel()
+      subirNivel: () => world.devSubirNivel(),
+      verTelaDeMorte: () => { this.deathBanner?.mostrar({ xpPerdido: 120, ouroPerdido: 35, jaTinhaMarca: false }); return 'Tela de morte (teste).'; },
+      alternarMarca: () => alternarMarca(world.progress.debuffs)
     });
     this.statusPanel = new StatusPanel({
       scene: this,
@@ -107,6 +113,8 @@ export class UIScene extends Phaser.Scene {
     this.minimapDots = undefined;
     this.bossBar = undefined;
     this.potionBar = undefined;
+    this.deathBanner = new DeathBanner(this, (x, y, w, title, run, primary) => this.button(x, y, w, title, run, primary));
+    this.debuffIcons = undefined;
     this.flightStatus = undefined;
     this.hudSound = undefined;
     this.cooldownLabel = undefined;
@@ -312,6 +320,7 @@ export class UIScene extends Phaser.Scene {
     }
     this.bossBar = new BossBar(this);
     this.potionBar = new PotionBar(this, () => this.world.consumables);
+    this.debuffIcons = new DebuffIcons(this, () => this.world.progress.debuffs);
   }
 
   private toggleLog(): void {
@@ -448,6 +457,7 @@ export class UIScene extends Phaser.Scene {
       this.message?.setText(message);
     }
     this.potionBar?.update();
+    this.debuffIcons?.update();
     this.inventoryPanel.update();
   }
 }
