@@ -167,6 +167,14 @@ têm monstros comuns.
 - **Aceite:** os números ficam em `src/config/`. Fechar o jogo durante a tela de morte não duplica
   nem apaga a penalidade.
 
+### [ ] L.1 Launcher novo (pedido do usuário, 26/11/2026; ligada à 6.2; fazer antes da 2.5)
+- Launcher = app de desktop (Electron), janela gráfica simples com a arte do jogo (pixel art, logo, fundo).
+- Mostra a versão do jogo, botão ATUALIZAR e, ao lado, botão JOGAR. Mensagens: "Verificando…", "Atualizando…",
+  "Seu jogo está atualizado", erro amigável sem internet. Atualização vem do GitHub (kykgirahdolaq-sys/GameA3-Aventuras-de-G, main),
+  reaproveitando scripts/atualizar-repo.mjs. Jogo aberto = ATUALIZAR desligado.
+- Versão numa fonte única (package.json → config), igual no launcher e no menu do jogo (arquivo novo em src/ui/ ou src/config/).
+- Jogar.cmd e Criar-Atalho.cmd abrem o launcher novo; o caminho antigo (scripts/launcher.mjs) continua como alternativa.
+- **Aceite:** versão igual no launcher e no menu; "Seu jogo está atualizado" coberto em teste automático; save intacto.
 ### [ ] 2.5 Loot por monstro e raridade
 **Hoje:** 65% de chance de derrubar um item aleatório do estoque do mercador.
 - Tabela de loot por inimigo em `src/config/loot.ts` (item, chance e quantidade), incluindo ouro
