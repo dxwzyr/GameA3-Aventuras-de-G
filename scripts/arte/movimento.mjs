@@ -21,7 +21,7 @@ try {
   if (process.env.MOVIMENTO_VIDEO) {
     await page.evaluate(() => {
       const w = window.__arte.scene.getScene('Game');
-      const free = (x, y) => w.isLandingTile({ x, y }) && !w.gridEngine.isBlocked({ x, y });
+      const free = (x, y) => w.sceneVisuals.isLandingTile({ x, y }) && !w.gridEngine.isBlocked({ x, y });
       for (let y = 1; y < w.board.height - 5; y++) for (let x = 1; x < w.board.width - 5; x++) {
         const run = [0, 1, 2, 3, 4];
         if (!run.every(i => free(x + i, y) && free(x + i, y + 4) && free(x, y + i) && free(x + 4, y + i))) continue;
@@ -45,7 +45,7 @@ try {
         let best = 0;
         let start = w.position;
         for (let y = 1; y < w.board.height - 1; y++) for (let x = 1; x < w.board.width - 1; x++) {
-          const free = (x, y) => w.isLandingTile({ x, y }) && !w.gridEngine.isBlocked({ x, y });
+          const free = (x, y) => w.sceneVisuals.isLandingTile({ x, y }) && !w.gridEngine.isBlocked({ x, y });
           if (!free(x, y)) continue;
           let n = 0;
           while (n < 16 && free(x + (n + 1) * dx, y + (n + 1) * dy)) n++;
@@ -110,7 +110,7 @@ try {
       const w = game.scene.getScene('Game');
       const grid = w.gridEngine;
       game.loop.sleep();
-      const free = (x, y) => w.isLandingTile({ x, y }) && !grid.isBlocked({ x, y });
+      const free = (x, y) => w.sceneVisuals.isLandingTile({ x, y }) && !grid.isBlocked({ x, y });
       let start;
       for (let y = 2; y < w.board.height - 8 && !start; y++) for (let x = 2; x < w.board.width - 4; x++) {
         if ([0, 1, 2, 3].every(i => free(x + i, y)) &&

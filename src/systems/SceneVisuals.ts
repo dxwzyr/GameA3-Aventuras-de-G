@@ -1,9 +1,11 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
+import { idleFrame } from '../entities/warrior';
 import { attackBodyFrame, localHeroSkin } from '../config/weaponArt';
 import { movimento, tileSize } from '../config/movimento';
 import { visual } from '../config/visual';
 import type { Tile } from '../systems/progress';
+import type { BossStatus } from './SceneGetters';
 import type { CombatCue } from './CombatAudio';
 
 const hero = 'player';
@@ -19,7 +21,15 @@ export interface SceneVisualsHost {
     getFacingDirection(id: string): Direction;
     isMoving(id: string): boolean;
     getPosition(id: string): Tile;
+    isTileBlocked(tile: Tile): boolean;
+    getCharactersAt(tile: Tile): string[];
   };
+  board: { width: number; height: number };
+  portals: { tile: Tile }[];
+  position: Tile;
+  bossStatus: BossStatus | undefined;
+  velak: { sprite: Phaser.GameObjects.Sprite } | undefined;
+  lastBossPhase: number;
   walks: Map<string, {
     update(delta: number, moving: boolean, direction: Direction, skin: string, performing: boolean): any;
     reset(): void;
@@ -46,6 +56,9 @@ export interface SceneVisualsHost {
   movimento: { footstepPan: number };
   guests: Map<string, { update(now: number, delta: number): void }>;
 }
+
+const floatBetween = (min: number, max: number) => min + Math.random() * (max - min);
+const between = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1) + min);
 
 /** Animação de sprites, profundidade, passos, ataques e atmosfera do mundo. */
 export class SceneVisuals {
@@ -78,6 +91,141 @@ export class SceneVisuals {
     for (const guest of host.guests.values()) guest.update(now, delta);
     host.heroEquipment.update(host.player, host.progress.equipamento, host.gridEngine.getFacingDirection(hero), host.playerCombat.attack);
     host.atmosphere.draw(time, host.cameras.main.worldView, host.sprites, host.graphics.quality);
+  }
+
+  isWalkable(tile: Tile): boolean {
+    const { host } = this;
+    return tile.x >= 0 && tile.x < host.board.width && tile.y >= 0 && tile.y < host.board.height
+      && !host.gridEngine.isTileBlocked(tile);
+  }
+
+  isLandingTile(tile: Tile): boolean {
+    const { host } = this;
+    return this.isWalkable(tile) && host.gridEngine.getCharactersAt(tile).every(id => id === hero)
+      && !host.portals.some(portal => distance(tile, portal.tile) === 0);
+  }
+
+  stepInDirection(direction: Direction): Tile | undefined {
+    return neighbors(this.host.position)[[Direction.UP, Direction.LEFT, Direction.DOWN, Direction.RIGHT].indexOf(direction)];
+  }
+
+  markTrail(edge: Tile, start: number, label: string): void {
+    const { host } = this;
+    const direction = Math.sign(edge.y - start);
+    const path = host.scene.add.graphics().setDepth(-2);
+    const center = edge.x * tileSize + 16;
+    const stone = host.progress.mapa === 'sonho' ? 0x3c436b : 0x51483f;
+    for (let y = start; y !== edge.y + direction; y += direction) {
+      const mid = y * tileSize + 16;
+      if (y !== start && host.progress.mapa !== 'cidade') {
+        path.fillStyle(0x1b1722, 0.86).fillRect(center - 16, mid - 16, 32, 32);
+        path.fillStyle(stone, 0.93).fillRect(center - 13, mid - 16, 26, 31);
+        path.lineStyle(1, 0xb4a18b, 0.30).lineBetween(center - 13, mid + 7, center + 13, mid + 7);
+      }
+      if (y === start || y === edge.y || y % 2 === 0) {
+        path.lineStyle(2, 0xffd890, 0.95)
+          .lineBetween(center - 5, mid - 3 * direction, center, mid + 3 * direction)
+          .lineBetween(center, mid + 3 * direction, center + 5, mid - 3 * direction);
+      }
+    }
+    this.placeSign({ x: edge.x, y: start }, label.toUpperCase(), direction < 0 ? 29 : -2);
+  }
+
+  placeSign(tile: Tile, name: string, offset: number): void {
+    const { add } = this.host.scene;
+    const x = tile.x * tileSize + 16;
+    const y = tile.y * tileSize + offset;
+    add.rectangle(x, y, name.length * 5 + 8, 13, 0x211713, 0.91)
+      .setStrokeStyle(1, 0x9b6b41).setDepth(1510);
+    add.bitmapText(x, y - 1, 'pixel-8', name, 8).setOrigin(0.5).setTint(0xffe1a5).setDepth(1511);
+  }
+
+  actor(id: string, skin = 'cavaleiro'): Phaser.GameObjects.Sprite {
+    const sprite = this.host.scene.add.sprite(0, 0, skin, idleFrame(Direction.DOWN, skin));
+    this.host.sprites.set(id, sprite);
+    return sprite;
+  }
+
+  animate(id: string, action: string): void {
+    const sprite = this.host.sprites.get(id);
+    if (!sprite) return;
+    const key = `${sprite.texture.key}-${action}`;
+    if (this.host.scene.anims.exists(key)) sprite.play(key, true);
+  }
+
+  pose(id: string, key: string, duration: number): void {
+    const { host } = this;
+    const until = host.playTime + duration;
+    const sprite = host.sprites.get(id);
+    host.performing.set(id, until);
+    if (key === 'hurt') {
+      sprite?.setTintFill(0xffa586);
+    } else if (key !== 'preparo') {
+      sprite?.clearTint();
+      this.animate(id, key);
+    }
+    host.scene.time.delayedCall(duration, () => {
+      if (host.performing.get(id) !== until) return;
+      host.performing.delete(id);
+      if (key === 'hurt') sprite?.clearTint();
+    });
+  }
+
+  float(sprite: Phaser.GameObjects.Sprite, text: string, color: number): void {
+    const { scene } = this.host;
+    const x = Math.round(sprite.x + sprite.width / 2);
+    const y = Math.round(sprite.y + 5);
+    const labels = [[0, 1], [-1, 0], [1, 0], [0, -1], [0, 0]].map(([dx, dy], index) =>
+      scene.add.bitmapText(x + dx, y + dy, 'pixel', text, 12)
+        .setOrigin(0.5).setTint(index === 4 ? color : 0x151b2b).setDepth(1600));
+    scene.tweens.add({ targets: labels, y: '-=24', alpha: 0, duration: 880,
+      onComplete: () => labels.forEach(label => label.destroy()) });
+  }
+
+  hitSparks(sprite: Phaser.GameObjects.Sprite, color: number): void {
+    const { scene } = this.host;
+    const x = sprite.x + sprite.width / 2;
+    const y = sprite.y + sprite.height - (sprite.width > 80 ? 38 : 27);
+    const angleOffset = floatBetween(0, Math.PI);
+    for (let index = 0; index < 7; index++) {
+      const angle = angleOffset + index * Math.PI * 2 / 7;
+      const reach = between(9, 21);
+      const size = index % 3 === 0 ? 3 : 2;
+      const spark = scene.add.rectangle(Math.round(x), Math.round(y), size, size, color)
+        .setDepth(1530);
+      scene.tweens.add({
+        targets: spark,
+        x: Math.round(x + reach * Math.cos(angle)),
+        y: Math.round(y + reach * Math.sin(angle) * 0.75),
+        alpha: 0,
+        duration: between(150, 260),
+        ease: 'Cubic.Out',
+        onComplete: () => spark.destroy()
+      });
+    }
+  }
+
+  updateBossVisuals(): void {
+    const { host } = this;
+    const encounter = host.bossStatus;
+    if (!encounter) return;
+    const phase = encounter.phase;
+    if (host.lastBossPhase === phase) return;
+    const initial = host.lastBossPhase === 0;
+    host.lastBossPhase = phase;
+    const dream = encounter.id === 'velak';
+    const { scene } = host;
+    if (initial) {
+      const veil = scene.add.rectangle(0, 0, 480, 270, 0x15132c, 0.52)
+        .setOrigin(0).setScrollFactor(0).setDepth(1580);
+      const title = scene.add.bitmapText(240, 121, 'pixel', dream ? 'VELAK' : 'VARKHAZ', 22)
+        .setOrigin(0.5).setScrollFactor(0).setTint(dream ? 0xd8c7ff : 0xffe28a).setDepth(1581);
+      scene.tweens.add({ targets: [veil, title], alpha: 0, delay: 320, duration: 360,
+        onComplete: () => { veil.destroy(); title.destroy(); } });
+    } else if (dream && host.velak) {
+      scene.cameras.main.flash(200, 114, 91, 172);
+      this.hitSparks(host.velak.sprite, 0xd8c7ff);
+    }
   }
 
   private applyHeroAttackBody(): void {

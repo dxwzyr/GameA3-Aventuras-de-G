@@ -141,7 +141,7 @@ try {
           }
           world.heroAttack = undefined;
         } else {
-          world.pose('player', `slash-${direction}`, 400);
+          world.sceneVisuals.pose('player', `slash-${direction}`, 400);
           const animation = player.anims.currentAnim;
           for (let fase = 0; fase < 4; fase++) {
             player.anims.setCurrentFrame(animation.frames[Math.min(fase,animation.frames.length-1)]);
