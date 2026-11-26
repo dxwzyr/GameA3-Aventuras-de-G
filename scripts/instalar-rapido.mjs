@@ -5,7 +5,7 @@ import {
   readdirSync, readFileSync, renameSync, rmSync, writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { atualizarRepo } from './atualizar-repo.mjs';
 
@@ -160,10 +160,15 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
   const appDir = join(installDir, 'resources', 'app');
   const stamp = join(appDir, '.aventuras-versao');
   const installed = readStamp(stamp);
-  const desktopExists = existsSync(executable) && existsSync(join(appDir, 'electron', 'main.cjs')) &&
+  // Cópia sem o launcher (instalação antiga) precisa de instalação completa.
+  const temLauncher = existsSync(join(appDir, 'electron', 'launcher', 'index.html')) &&
+    existsSync(join(appDir, 'electron', 'preload-launcher.cjs')) && existsSync(join(appDir, 'electron', 'atualizador.mjs')) &&
+    existsSync(join(appDir, 'scripts', 'launcher-estado.mjs')) && existsSync(join(appDir, 'scripts', 'atualizar-repo.mjs'));
+  const desktopExists = temLauncher && existsSync(executable) && existsSync(join(appDir, 'electron', 'main.cjs')) &&
     !existsSync(join(installDir, 'resources', 'app.asar'));
   const webExists = existsSync(join(appDir, 'dist', 'index.html'));
   if (desktopExists && webExists && installed === head) {
+    writeFileSync(join(appDir, '.aventuras-repo'), resolve(root));
     await launch(executable);
     console.log(`[OK] versao ${head.slice(0, 8)}`);
     return;
@@ -173,7 +178,7 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
     gitValue(['rev-parse', '--verify', '--quiet', `${installed}^{commit}`], [0, 1]);
   const rebuild = !desktopExists || !knownBase ||
     Boolean(gitValue(['diff', '--name-only', installed, 'HEAD', '--',
-      'package.json', 'package-lock.json', 'electron/']));
+      'package.json', 'package-lock.json', 'electron/', 'scripts/launcher-estado.mjs', 'scripts/atualizar-repo.mjs']));
 
   console.log('[2/4] Dependencias');
   prepareDependencies();
@@ -194,6 +199,8 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
       !existsSync(join(appDir, 'dist', 'index.html')) || existsSync(join(installDir, 'resources', 'app.asar'))) {
     throw new Error(`A instalação não está completa em ${installDir}.`);
   }
+  // O atualizador da cópia instalada (sem Git) atualiza por este repositório.
+  writeFileSync(join(appDir, '.aventuras-repo'), resolve(root));
   const newStamp = `${stamp}.novo`;
   writeFileSync(newStamp, head);
   renameSync(newStamp, stamp);

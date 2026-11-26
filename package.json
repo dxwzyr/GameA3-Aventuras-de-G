@@ -85,6 +85,8 @@
     "files": [
       "dist/**",
       "electron/**",
+      "scripts/launcher-estado.mjs",
+      "scripts/atualizar-repo.mjs",
       "icone.ico",
       "package.json",
       "!**/node_modules/**"

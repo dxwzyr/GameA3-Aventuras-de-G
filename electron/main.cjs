@@ -7,8 +7,9 @@ const { pathToFileURL } = require('node:url');
 const raiz = path.join(__dirname, '..');
 const pastaJogo = path.join(raiz, 'dist');
 const pastaLauncher = path.join(__dirname, 'launcher');
-// Modo launcher: `electron . --launcher` abre a janela do launcher; sem a flag o jogo abre direto.
-const modoLauncher = process.argv.includes('--launcher');
+// Modo launcher: o exe instalado (app.isPackaged) abre o launcher por padrão, assim o atalho do Menu Iniciar e o da Área de
+// Trabalho abrem o launcher. `--launcher` força o launcher; `--jogo` abre o jogo direto. `electron .` (npm run app) abre o jogo.
+const modoLauncher = process.argv.includes('--launcher') || (app.isPackaged && !process.argv.includes('--jogo'));
 
 // "app://jogo/" funciona como uma origem segura: o localStorage (save) e o fetch dos assets funcionam normalmente.
 protocol.registerSchemesAsPrivileged([
@@ -94,7 +95,7 @@ const mudarFase = (fase, opcoes = {}) => mudarEstado(estadoMod.montarEstado(fase
 function rodarAtualizador() {
   return new Promise((resolve) => {
     const filho = utilityProcess.fork(path.join(__dirname, 'atualizador.mjs'), [], {
-      env: { ...process.env, AVENTURAS_ROOT: raiz },
+      env: { ...process.env, AVENTURAS_ROOT: raiz, AVENTURAS_INSTALADO: app.isPackaged ? '1' : '' },
       serviceName: 'Atualizador do Aventuras de G'
     });
     let fim = false;
