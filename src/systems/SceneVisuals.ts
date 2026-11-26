@@ -113,28 +113,6 @@ export class SceneVisuals {
     return neighbors(this.host.position)[[Direction.UP, Direction.LEFT, Direction.DOWN, Direction.RIGHT].indexOf(direction)];
   }
 
-  markTrail(edge: Tile, start: number, label: string): void {
-    const { host } = this;
-    const direction = Math.sign(edge.y - start);
-    const path = host.scene.add.graphics().setDepth(-2);
-    const center = edge.x * tileSize + 16;
-    const stone = host.progress.mapa === 'sonho' ? 0x3c436b : 0x51483f;
-    for (let y = start; y !== edge.y + direction; y += direction) {
-      const mid = y * tileSize + 16;
-      if (y !== start && host.progress.mapa !== 'cidade') {
-        path.fillStyle(0x1b1722, 0.86).fillRect(center - 16, mid - 16, 32, 32);
-        path.fillStyle(stone, 0.93).fillRect(center - 13, mid - 16, 26, 31);
-        path.lineStyle(1, 0xb4a18b, 0.30).lineBetween(center - 13, mid + 7, center + 13, mid + 7);
-      }
-      if (y === start || y === edge.y || y % 2 === 0) {
-        path.lineStyle(2, 0xffd890, 0.95)
-          .lineBetween(center - 5, mid - 3 * direction, center, mid + 3 * direction)
-          .lineBetween(center, mid + 3 * direction, center + 5, mid - 3 * direction);
-      }
-    }
-    this.placeSign({ x: edge.x, y: start }, label.toUpperCase(), direction < 0 ? 29 : -2);
-  }
-
   placeSign(tile: Tile, name: string, offset: number): void {
     const { add } = this.host.scene;
     const x = tile.x * tileSize + 16;
