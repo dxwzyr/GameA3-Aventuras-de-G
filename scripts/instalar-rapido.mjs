@@ -7,6 +7,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { atualizarRepo } from './atualizar-repo.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const logDir = mkdtempSync(join(tmpdir(), 'aventuras-atualizacao-'));
@@ -139,14 +140,23 @@ async function launch(executable) {
 
 async function update(installDir) {
   console.log('[1/4] GitHub');
-  run('git', ['pull', '--ff-only', 'origin', 'main']);
-  run('git', ['diff', '--quiet', 'HEAD', '--']);
+  const atualizacao = atualizarRepo(root);
+  console.log(atualizacao.mensagem);
+  appendFileSync(log, `
+${atualizacao.estado}: ${atualizacao.mensagem}
+`);
   const head = gitValue(['rev-parse', 'HEAD']);
-  if (head !== gitValue(['rev-parse', 'FETCH_HEAD'])) {
-    throw new Error('O checkout tem commits locais. Faça a atualização a partir da versão publicada na main.');
+  const executable = join(installDir, 'Aventuras de G.exe');
+  // Sem atualizar (sujo, offline, divergente): abre a versão já instalada em vez de falhar.
+  if (atualizacao.estado !== 'atualizado' && atualizacao.estado !== 'atual' && existsSync(executable)) {
+    await launch(executable);
+    console.log('[OK] abrindo a versao instalada');
+    return;
+  }
+  if (atualizacao.estado !== 'atualizado' && atualizacao.estado !== 'atual') {
+    throw new Error(`${atualizacao.mensagem} E ainda não há versão instalada para abrir.`);
   }
 
-  const executable = join(installDir, 'Aventuras de G.exe');
   const appDir = join(installDir, 'resources', 'app');
   const stamp = join(appDir, '.aventuras-versao');
   const installed = readStamp(stamp);
