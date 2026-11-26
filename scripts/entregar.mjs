@@ -46,3 +46,12 @@ const head = sh('git rev-parse --short HEAD').saida;
 if (sh('git rev-parse --short origin/main').saida !== head) falhar('o push terminou, mas origin/main não é o HEAD; confira com git log origin/main -1');
 const n = lista.split(/\r?\n/).filter(Boolean).length;
 console.log(`ENTREGUE: ${n} commit(s) no GitHub, último ${head}\n${lista}`);
+
+// O usuário confere no jogo INSTALADO: atualiza a cópia do PC agora, sem abrir o jogo.
+// Falha aqui não desfaz a entrega (o GitHub já tem tudo): só avisa.
+if (process.argv.includes('--sem-instalar')) process.exit(0);
+console.log('atualizando a cópia instalada no PC (sem abrir o jogo)...');
+const inst = sh('node scripts/instalar-rapido.mjs --sem-abrir');
+const ultima = inst.saida.split(/\r?\n/).filter(Boolean);
+if (inst.ok) console.log(`INSTALADO: ${ultima.at(-1) ?? 'ok'}`);
+else console.log(`AVISO: cópia instalada NÃO atualizada (rode Instalar-Rapido.cmd /auto):\n${ultima.filter((l) => l.includes('[ERRO]')).join('\n') || ultima.slice(-3).join('\n')}`);

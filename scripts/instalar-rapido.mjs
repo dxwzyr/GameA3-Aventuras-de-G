@@ -14,6 +14,8 @@ const logDir = mkdtempSync(join(tmpdir(), 'aventuras-atualizacao-'));
 const logPath = join(logDir, 'instalacao.log');
 const log = openSync(logPath, 'a');
 const execPath = process.execPath;
+// --sem-abrir: atualiza a cópia instalada e não abre o jogo (usado pelo `npm run entregar` no fim da etapa).
+const semAbrir = process.argv.includes('--sem-abrir');
 
 function run(command, args, accepted = [0], env = process.env) {
   appendFileSync(log, `\n> ${[command, ...args].join(' ')}\n`);
@@ -130,6 +132,7 @@ function installDesktop() {
 }
 
 async function launch(executable) {
+  if (semAbrir) return;
   const child = spawn(executable, [], { detached: true, stdio: 'ignore' });
   await new Promise((resolve, reject) => {
     child.once('spawn', resolve);
@@ -149,6 +152,7 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
   const executable = join(installDir, 'Aventuras de G.exe');
   // Sem atualizar (sujo, offline, divergente): abre a versão já instalada em vez de falhar.
   if (atualizacao.estado !== 'atualizado' && atualizacao.estado !== 'atual' && existsSync(executable)) {
+    if (semAbrir) throw new Error(`cópia instalada não atualizada: ${atualizacao.mensagem}`);
     await launch(executable);
     console.log('[OK] abrindo a versao instalada');
     return;

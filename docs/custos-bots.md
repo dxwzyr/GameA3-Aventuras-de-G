@@ -86,3 +86,20 @@ O que mudou:
 - Revisão do QA uma vez por etapa (Back e Front juntos); smoke só na entrega.
 
 Medir: tempo de parede da próxima etapa (do PRONTO do Orquestrador ao ENTREGUE) e `node custo.mjs --desde <data>`.
+
+## Diagnóstico e pacote "pronto = o usuário vê" (26/11/2026, ~20h30)
+
+Medido no banco: dia 26 inteiro = US$ 46. Depois do pacote de velocidade, L.1 = US$ 2,28 em 13 min e L.1b = US$ 0,99 em 15 min.
+Sobras: retrabalho (L.1 → L.1b, andar 3x, tela 3x), Arquiteto em etapa média (40% da L.1), Orquestrador em Opus repassando avisos
+(US$ 9,52, 119 de 124 turnos com menos de 1 min; metade acordado por "Status: partial" do Gerente), instruções contraditórias.
+
+O que mudou:
+- Orquestrador em **Haiku** (teste) com formulário fixo; campo obrigatório "como o usuário vai conferir". Teste de 26/11: entendeu
+  o pedido, achou a dependência da etapa 2.5, recusou inchar o GameScene, não mandou nada sem "sim"; US$ 0,001–0,005 por resposta
+  (no Sonnet eram ~US$ 0,03). Voltar para Sonnet se um retrabalho vier de pedido mal entendido.
+- Gerente confere a ordem (`ORDEM INCOMPLETA`) e não manda aviso de andamento (`AGUARDANDO`; o Orquestrador responde só `ok`).
+- Arquiteto só em marco novo e bug que voltou 2x.
+- `npm run entregar` atualiza a cópia instalada no PC sem abrir o jogo (`instalar-rapido --sem-abrir`); `--sem-instalar` pula.
+- Instruções dos 6 bots reescritas sem os "pacotes" empilhados; cartão enxuto (Estado em até 3 linhas por etapa).
+
+Medir na próxima etapa: tempo do "sim" ao PRONTO, custo (`node custo.mjs --desde <data>`) e se houve retrabalho.
