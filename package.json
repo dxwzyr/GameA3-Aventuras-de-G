@@ -26,7 +26,8 @@
     "arte:desenhar-armas": "node scripts/arte/desenhar-armas.mjs",
     "arte:espadas": "node scripts/arte/espadas.mjs",
     "arte:movimento": "node scripts/arte/movimento.mjs",
-    "checar": "node scripts/checar.mjs"
+    "checar": "node scripts/checar.mjs",
+    "mapa": "node scripts/mapa.mjs"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",
