@@ -50,7 +50,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - A.4 Back feito (Grakkar jogável na Cripta com alabarda na 1ª vitória; chefe vem só do objeto `chefe`; *Pendente migra para a mochila ou cai na vila; F8: `matarChefe` via `GameScene.devMatarChefe`; smoke cobre o fluxo da Cripta).
 - A.4 Front feito: 3 arenas ampliadas (`npm run arte:arenas`, fundo provisório gerado por código), sprite provisório do Grakkar (`troll-chefe`, `npm run arte:troll`; a config ainda usa a textura `troll`), F8 "Matar chefe".
 - A.5 Back feito (Grakkar com a textura `troll-chefe`, fixtures reais de save antigo, teste do molde das arenas, teste de Destravar todas, smoke confere o Grakkar na tela). Marco A fechado.
-- 2.1 feita (Back `303246d` + Front): consumíveis, barra de 5 atalhos (F1–F5, arrastar da mochila, recarga 1,5 s, veneno), som e efeito ao usar, 4 ícones novos (`npm run arte:pocoes`). **Teclas das habilidades agora são 1–4; poções F1–F5.**
+- 2.1 feita (Back `303246d` + Front `e9437c1`): consumíveis, barra de 5 atalhos (F1–F5, arrastar da mochila, recarga 1,5 s, veneno), som e efeito ao usar, 4 ícones novos (`npm run arte:pocoes`). **Teclas das habilidades agora são 1–4; poções F1–F5.**
 - Pacote de economia feito (checar, mapa, gancho pre-push, atualizador PT-BR). Medir próximo marco em `docs/custos-bots.md`.
 
 ## Documentos grandes: abrir só na etapa que precisa
