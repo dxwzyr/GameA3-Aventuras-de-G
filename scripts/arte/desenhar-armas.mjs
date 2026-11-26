@@ -139,8 +139,9 @@ for (const [n, id] of ordem.entries()) {
   for (let d = 0; d < 4; d++) {
     const [dx, dy] = vector(direcoes[d]);
     const [hx, hy] = pegadas[d][0];
-    const quadros = pegadas[d].map(([x,y], j) => ({
-      x, y, angulo: [3,3,1,7][d] + (j === 2 && d !== 0 ? 1 : 0),
+    // andando: a mesma mão e o MESMO ângulo nos 6 quadros; só desce 1 px junto com o tronco nos contatos (quadros 2 e 5 (alcance))
+    const quadros = pegadas[d].map((_, j) => ({
+      x: hx, y: hy + (j % 3 === 1 ? 1 : 0), angulo: [3,3,1,7][d],
       atras: d === 3 || d === 1 // andando: mesma camada em todos os quadros da direção (esquerda e cima atrás, baixo e direita na frente)
     }));
     for (let f = 0; f < 4; f++) {

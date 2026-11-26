@@ -1,7 +1,7 @@
 // npm run arte:caminhada: gera o ciclo de caminhada do herói (6 quadros por direção) a partir dos quadros parados
 // (quadro 1 de cada direção) de public/assets/arte/pacotes/cavaleiro-sem-arma.png e cavaleiro.png.
 // Só move pixels existentes (paleta intacta): pernas separadas por coluna, vão e vêm (e levantam o pé), o tronco afunda
-// 1 px nos contatos e sobe 1 px nas passagens, a capa balança. Espada e escudo do cavaleiro.png são a diferença entre
+// 1 px só nos quadros de alcance (nunca mais que 1 px de diferença entre quadros), a capa balança. Espada e escudo do cavaleiro.png são a diferença entre
 // as duas folhas e acompanham o tronco. Ciclo (quadros 1 a 6): passagem, alcance, contato, passagem, alcance, contato.
 // Use --base para ler as folhas de public/assets/arte/pacotes/base/ (cópia dos quadros originais, para regerar sempre igual).
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -22,13 +22,13 @@ const capa = (c) => c[0] > c[2] + 6 && c[0] > c[1] + 6; // vinho da capa/penacho
 
 // por direção (baixo, esquerda, direita, cima): linha onde começam as pernas, se anda de lado, passo, direção do rosto
 const cfg = [
-  { yh: 41, lado: false, passo: 0, olha: 0 }, { yh: 40, lado: true, passo: 4, olha: -1 }, { yh: 40, lado: true, passo: 4, olha: 1 }, { yh: 44, lado: false, passo: 0, olha: 0 }
+  { yh: 41, lado: false, passo: 1, olha: 0 }, { yh: 40, lado: true, passo: 4, olha: -1 }, { yh: 40, lado: true, passo: 4, olha: 1 }, { yh: 44, lado: false, passo: 1, olha: 0 }
 ];
 // fases: [dx P1, levanta P1, dx P2, levanta P2, tronco dy, balanço da barra da capa]
-const fases = (c) => { const s = c.passo, m = Math.round(s / 2), l = c.lado ? 2 : 3, k = c.lado ? 1 : 2;
+const fases = (c) => { const s = c.passo, m = c.lado ? Math.round(s / 2) : 0, l = c.lado ? 2 : 3, k = c.lado ? 1 : 2;
   return [
-    [0, 0, 0, k, -1, 0], [-m, 0, m, l, 0, 1], [s, 0, -s, 1, 1, 2],
-    [0, k, 0, 0, -1, 0], [m, l, -m, 0, 0, -1], [-s, 1, s, 0, 1, -2]
+    [0, 0, 0, k, 0, 0], [-m, 0, m, l, 1, 1], [s, 0, -s, 1, 0, 2],
+    [0, k, 0, 0, 0, 0], [m, l, -m, 0, 1, -1], [-s, 1, s, 0, 0, -2]
   ];
 };
 const COR = { contorno: [0x15, 0x13, 0x2c, 255], sombra: [0x29, 0x36, 0x4c, 255], meio: [0x45, 0x44, 0x54, 255], luz: [0x68, 0x64, 0x75, 255], bota: [0x3b, 0x20, 0x2d, 255] };
@@ -61,7 +61,7 @@ function gerar(corpo, acess, d) {
     // frente/costas: perna é a peça original, encolhida na vertical (pé sobe) para parecer dobrada
     const peca = (up, lado) => { const altura = alt + 1 - up;
       for (let yd = c.yh; yd <= pes - up; yd++) { const ys = Math.min(pes, c.yh + Math.round((yd - c.yh) * (alt + 1) / altura));
-        for (let x = 0; x < T; x++) { if (!perna[ys * T + x] || (lado === 0 ? x >= corte : x < corte)) continue; pon(x, yd, cor(corpo, x, ys)); } } };
+        for (let x = 0; x < T; x++) { if (!perna[ys * T + x] || (lado === 0 ? x >= corte : x < corte)) continue; pon(x + (lado === 0 ? Math.abs(dx1) : -Math.abs(dx2)), yd, cor(corpo, x, ys)); } } };
     const tronco = () => {
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (opaco(corpo, x, y) && !perna[y * T + x]) {
         const baixo = y >= c.yh;

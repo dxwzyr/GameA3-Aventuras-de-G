@@ -36,6 +36,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - Marco A aprovado pelo usuário em 26/11/2026, decisões definitivas: item único por chefe, Grakkar chefe da arena 1, morte sem penalidade.
 - 1.1 (movimento fluido) fechada (`a7ba2d9`; `arte:movimento` e `arte:diff` passam, baseline regerado). 
 - 1.1 passo 3 (andar do herói): espada com camada fixa por direção ao andar (esquerda/cima atrás, baixo/direita frente) e mão de cima sem pulo de x; `smoke-andar-heroi` cobre camada e pulo.
+- 1.1 2ª rodada (andar do herói): causa = o jogo lê `public/assets/atlas`, que estava velho (nunca recebeu o ciclo novo); agora `npm run andar:visual` (no checar e no smoke) lê a folha de `arte/pacotes` e reprova atlas velho. Corpo, capa e espada iguais nos 6 quadros (mão fixa, tronco ±1 px, só pernas mudam). **Depois de mexer em folha, rode `npm run arte:atlas`.**
 - 1.2 (armas) fechada: arma em mão 1:1 com camadas, escudo único, ataque por família, Adaga do Sonho no corpo do herói; `arte:armas` ajustado ao GameScene refatorado e ao Velak 4×4; baseline do `arte:diff` regerado (Marco A). **Marco 1 fechado; próximo = Marco 2, aguardando aprovação do usuário.**
 - **Visão nova: jogo de arenas.** Vila de Adriel com praça de 12 portais (3 ativos), cada um leva a uma arena instanciada com chefe. **O Marco A (Arenas) vem antes do Marco 2.**
 - Marco A: passo A.0 (visão, plano e molde) feito. Plano técnico em `docs/planos/marco-a-arenas.md`; arenas 4–12 em `docs/planos/molde-arena-chefe.md`.

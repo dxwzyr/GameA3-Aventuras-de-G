@@ -90,7 +90,7 @@ function diferentesNoTronco(a, b, topoA, topoB) {
 }
 
 export function medirAndar() {
-  const corpo = lerPng('public/assets/pacotes/cavaleiro-sem-arma.png');
+  const corpo = lerPng('public/assets/arte/pacotes/cavaleiro-sem-arma.png');
   const mao = lerPng('public/assets/arte/equipamento/espada.png');
   const ficha = JSON.parse(readFileSync(fileURLToPath(new URL('src/config/armas-visuais.json', raiz)), 'utf8'));
   const poses = ficha.armas.espada.poses;
@@ -107,7 +107,27 @@ export function medirAndar() {
   return resultado;
 }
 
+// O jogo desenha a partir do atlas (public/assets/atlas), não das folhas: se o atlas estiver velho, o jogador vê o ciclo antigo.
+function atlasEmDia(erros) {
+  const atlas = JSON.parse(readFileSync(fileURLToPath(new URL('public/assets/atlas/arte.json', raiz)), 'utf8'));
+  const pares = [['cavaleiro-sem-arma', 'public/assets/arte/pacotes/cavaleiro-sem-arma.png'], ['mao-espada', 'public/assets/arte/equipamento/espada.png']];
+  for (const [chave, arquivo] of pares) {
+    let achou = null;
+    for (const t of atlas.textures) { const f = t.frames.find(fr => fr.filename === chave); if (f) achou = { png: PNG.sync.read(readFileSync(fileURLToPath(new URL(`public/assets/atlas/${t.image}`, raiz)))), f: f.frame }; }
+    if (!achou) { erros.push(`atlas sem a textura ${chave}`); continue; }
+    const src = lerPng(arquivo);
+    let dif = 0;
+    for (let y = 0; y < f2(achou).h; y++) for (let x = 0; x < f2(achou).w; x++) {
+      const a = ((achou.f.y + y) * achou.png.width + achou.f.x + x) * 4, b = (y * src.width + x) * 4;
+      if ((achou.png.data[a + 3] > 0) !== (src.data[b + 3] > 0)) dif++;
+    }
+    if (dif > 0) erros.push(`atlas velho: ${chave} difere da folha em ${dif} px (rode npm run arte:atlas)`);
+  }
+}
+const f2 = (a) => a.f;
+
 export function conferirAndar(erros = []) {
+  atlasEmDia(erros);
   const dados = medirAndar();
   for (const dir of DIRECOES) {
     const qs = dados[dir];
