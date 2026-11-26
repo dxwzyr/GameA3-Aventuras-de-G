@@ -31,6 +31,7 @@
     "arte:baseline": "node scripts/arte/baseline-verificar.mjs",
     "arte:alarme": "node scripts/arte/alarme-quadros.mjs",
     "checar": "node scripts/checar.mjs",
+    "andar:visual": "node scripts/andar-visual.mjs",
     "mapa": "node scripts/mapa.mjs",
     "hooks": "git config core.hooksPath .githooks",
     "prepare": "git config core.hooksPath .githooks || exit 0"

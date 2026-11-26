@@ -6,6 +6,7 @@
 // Não mexe no jogo: só lê pelo gancho `__devJogo.heroi` (src/systems/devHeroi.ts).
 
 import { readFileSync } from 'node:fs';
+import { conferirAndar } from './andar-visual.mjs';
 
 const LINHA = { down: 0, left: 1, right: 2, up: 3 };
 const NOME = { down: 'baixo', left: 'esquerda', right: 'direita', up: 'cima' };
@@ -27,6 +28,7 @@ function conferirPulosDaMao(erros) {
 
 export async function testarAndarHeroi(page, erros) {
   conferirPulosDaMao(erros);
+  conferirAndar(erros); // pixels das folhas: espada, capa, topo e tronco entre quadros vizinhos
   await page.evaluate(() => window.__devJogo.heroi.gravar(true));
   for (const dir of Object.keys(LINHA)) {
     let andou = 0;

@@ -32,6 +32,9 @@ if (!a.ok) falhar('arte:alarme (quadros ruins)', a.saida);
 const bl = rodar('npm run arte:baseline --silent');
 if (!bl.ok) falhar('baseline do arte:diff', bl.saida);
 
+const av = rodar('npm run andar:visual --silent');
+if (!av.ok) falhar('andar visual (quadros do herói)', av.saida);
+
 const s = rodar('npm run smoke');
 if (!s.ok || !/SMOKE OK/.test(s.saida)) falhar('smoke', s.saida);
 
