@@ -8,6 +8,7 @@ import { BossBar, statusGeralDe } from '../ui/BossBar';
 import { buildWorldMapPanel } from '../ui/WorldMapPanel';
 import { defaultPlazaItems, type PlazaSource } from '../ui/PortalPlaza';
 import type { GameScene } from './GameScene';
+import { ROTULO_VERSAO } from '../config/versao';
 
 const ivory = 0xf3e5c3;
 import { pixelFrame } from '../ui/PixelFrame';
@@ -222,6 +223,7 @@ export class UIScene extends Phaser.Scene {
     layer.add(this.button(135, 197, 102, 'Modo dev', () => this.world.startDev()));
     layer.add(this.button(243, 197, 102, 'Créditos', () => this.credits()));
     layer.add(this.label(240, 247, 'WASD / SETAS    E  CONVERSAR    I  MOCHILA', 8, muted).setOrigin(0.5));
+    layer.add(this.label(474, 264, ROTULO_VERSAO, 8, muted).setOrigin(1, 1));
   }
 
   private footerConfirm(layer: Phaser.GameObjects.Container): boolean {
