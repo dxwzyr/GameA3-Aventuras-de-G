@@ -33,6 +33,7 @@ import { SceneAudio } from '../systems/SceneAudio';
 import { SceneDev } from '../systems/SceneDev';
 import { SceneVisuals } from '../systems/SceneVisuals';
 import { SceneCombat } from '../systems/SceneCombat';
+import { SceneTravel } from '../systems/SceneTravel';
 import { SceneTarget } from '../systems/SceneTarget';
 import { SceneDrops } from '../systems/SceneDrops';
 import { SceneGetters, type BossStatus, type MinimapData } from '../systems/SceneGetters';
@@ -73,6 +74,7 @@ export class GameScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Sprite;
   private marker!: Phaser.GameObjects.Graphics;
   private sceneTarget!: SceneTarget;
+  private sceneTravel!: SceneTravel;
   private get target(): Monster | undefined { return this.sceneTarget.target; }
   private merchants = new Map<Shop, Tile>();
   private portals: Destination[] = [];
@@ -161,6 +163,19 @@ export class GameScene extends Phaser.Scene {
       pickup: (id, tile, onTaken) => this.inventoryActions.pickup(id, tile, onTaken)
     });
     this.performing.clear();
+    this.sceneTravel = new SceneTravel({
+      progress: () => this.progress,
+      playing: () => this.playing,
+      devMode: () => this.devMode,
+      muted: () => this.muted,
+      position: () => this.position,
+      transitioning: () => this.transitioning,
+      setTransitioning: value => { this.transitioning = value; },
+      store: progress => storeProgress(progress),
+      clearEnemies: () => this.enemyCombat?.clear(),
+      stopUI: () => { this.scene.stop('UI'); },
+      restart: data => { this.scene.restart(data); }
+    });
     this.sceneTarget = new SceneTarget({
       playing: () => this.playing,
       flying: () => this.flying,
@@ -577,28 +592,12 @@ export class GameScene extends Phaser.Scene {
   get bossStatus(): BossStatus | undefined { return this.getters.bossStatus; }
   private isBoss(monster?: Monster): boolean { return this.getters.isBoss(monster); }
 
-  save(): void {
-    if (this.playing && !this.transitioning && !this.devMode) {
-      this.progress.posicao = this.position;
-      storeProgress(this.progress);
-    }
-  }
+  save(): void { this.sceneTravel.save(); }
 
-  private travel(destination: MapId, entrance: Tile | null = null): void {
-    const discovered = !this.progress.descobertos.includes(destination);
-    if (discovered) this.progress.descobertos.push(destination);
-    this.progress.mapa = destination;
-    this.progress.posicao = entrance;
-    if (!this.devMode) storeProgress(this.progress);
-    this.changeScene(this.progress, [discovered ? `Região descoberta: ${maps[destination]}. Veja em M.` : maps[destination]]);
-  }
+  private travel(destination: MapId, entrance: Tile | null = null): void { this.sceneTravel.travel(destination, entrance); }
 
   private changeScene(progress: Progress | undefined, messages: string[], dev = this.devMode): void {
-    if (this.transitioning) return;
-    this.transitioning = true;
-    this.enemyCombat?.clear();
-    this.scene.stop('UI');
-    this.scene.restart({ progress, messages, muted: this.muted, dev });
+    this.sceneTravel.changeScene(progress, messages, dev);
   }
 
   toggleAudio(): void {
