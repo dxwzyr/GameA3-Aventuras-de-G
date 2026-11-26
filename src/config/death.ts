@@ -2,6 +2,9 @@
 export const PERDA_XP_MORTE = 0.10;
 export const PERDA_OURO_MORTE = 0.10;
 
+/** Sem resposta do painel de morte, volta à vila sozinho depois disto. */
+export const ESPERA_MORTE_MS = 60_000;
+
 export const MARCA_DA_QUEDA = 'marca-da-queda';
 
 export const debuffs = {

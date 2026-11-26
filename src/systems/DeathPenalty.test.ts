@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { consumiveis } from '../config/consumiveis';
 import { items } from '../config/items';
-import { MARCA_DA_QUEDA } from '../config/death';
-import { aplicarPenalidadeMorte, registrarMorte } from './DeathPenalty';
+import { ESPERA_MORTE_MS, MARCA_DA_QUEDA } from '../config/death';
+import { aplicarPenalidadeMorte, MorteEmEspera, registrarMorte } from './DeathPenalty';
 import { Consumables } from './Consumables';
 import { loadProgress, newProgress, saveKey, storeProgress } from './progress';
 
@@ -70,5 +70,53 @@ describe('penalidade de morte (2.4)', () => {
     const p = newProgress(); p.xp = 100; p.ouro = 100;
     expect(registrarMorte(p, true)).toBeNull();
     expect(p).toMatchObject({ xp: 100, ouro: 100, debuffs: [] });
+  });
+});
+
+describe('espera da morte até "Voltar à vila"', () => {
+  function montar(escutando = true) {
+    const log: string[] = [];
+    let disparar: (() => void) | null = null;
+    const cancelou = vi.fn();
+    const m = new MorteEmEspera({
+      emitirMorreu: () => { log.push('morreu'); return escutando; },
+      bloquear: l => log.push(l ? 'bloqueia' : 'libera'),
+      seguir: () => log.push('seguir'),
+      agendar: (ms, fn) => { expect(ms).toBe(ESPERA_MORTE_MS); disparar = fn; return cancelou; }
+    });
+    return { m, log, cancelou, tempo: () => disparar?.() };
+  }
+  const dados = { xpPerdido: 1, ouroPerdido: 1, jaTinhaMarca: false };
+
+  it('segura a volta até confirmar; confirmação dupla é ignorada', () => {
+    const t = montar();
+    t.m.iniciar(dados);
+    expect(t.log).toEqual(['bloqueia', 'morreu']); expect(t.m.esperando).toBe(true);
+    t.m.confirmar(); t.m.confirmar();
+    expect(t.log).toEqual(['bloqueia', 'morreu', 'libera', 'seguir']); expect(t.cancelou).toHaveBeenCalledTimes(1);
+  });
+
+  it('emissão dupla de heroi-morreu é ignorada (sem 2ª penalidade durante a espera)', () => {
+    const t = montar();
+    t.m.iniciar(dados); t.m.iniciar(dados);
+    expect(t.log.filter(l => l === 'morreu')).toHaveLength(1);
+  });
+
+  it('fallback por tempo volta sozinho, uma vez só', () => {
+    const t = montar();
+    t.m.iniciar(dados); t.tempo(); t.tempo(); t.m.confirmar();
+    expect(t.log.filter(l => l === 'seguir')).toHaveLength(1);
+  });
+
+  it('sem painel escutando volta na hora', () => {
+    const t = montar(false);
+    t.m.iniciar(dados);
+    expect(t.log).toEqual(['bloqueia', 'morreu', 'libera', 'seguir']);
+  });
+
+  it('abandonar não volta nem confirma depois', () => {
+    const t = montar();
+    t.m.iniciar(dados); t.m.abandonar(); t.m.confirmar();
+    expect(t.log).not.toContain('seguir');
   });
 });

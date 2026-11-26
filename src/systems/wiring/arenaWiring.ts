@@ -13,7 +13,7 @@ import { chefePorEspecie } from '../../config/chefes';
 import type { Monster } from '../../entities/Monster';
 import { storeProgress, type Tile } from '../progress';
 import { manaMax, vidaMax } from '../stats';
-import { registrarMorte } from '../DeathPenalty';
+import { MorteEmEspera, registrarMorte } from '../DeathPenalty';
 import { getGameEventBus } from '../GameEventBus';
 import { ganchoDoHeroi } from '../devHeroi';
 
@@ -282,13 +282,29 @@ export function voltarParaVila(scene: GameScene): void {
   scene.changeScene(progress, ['Você acordou na Vila de Adriel.']);
 }
 
-/** Herói sem vida: a arena trata; depois da vitória (ou fora de arena) volta direto à vila. */
+const mortes = new WeakMap<GameScene, MorteEmEspera>();
+
+/** Herói sem vida: grava a penalidade, mostra o painel e só então volta (arena trata; fora dela, direto à vila). */
 export function heroiCaiu(scene: GameScene): void {
+  if (mortes.get(scene)?.esperando) return;
+  const seguir = () => { if (!scene.arena.run?.heroiCaiu()) voltarParaVila(scene); };
   // Penalidade gravada ANTES de qualquer tela: fechar o jogo agora não repete nem perde.
   const morte = registrarMorte(scene.state.progress, scene.state.devMode);
-  if (morte) {
-    storeProgress(scene.state.progress);
-    getGameEventBus(scene.game).emit('heroi-morreu', morte);
-  }
-  if (!scene.arena.run?.heroiCaiu()) voltarParaVila(scene);
+  if (!morte) { seguir(); return; }
+  storeProgress(scene.state.progress);
+  const bus = getGameEventBus(scene.game);
+  const espera = new MorteEmEspera({
+    emitirMorreu: dados => bus.emit('heroi-morreu', dados),
+    // `transitioning` deixa o herói parado, invulnerável e sem agir; a volta à vila o religa antes de reiniciar.
+    bloquear: ligado => { scene.state.transitioning = ligado; },
+    seguir,
+    agendar: (ms, fn) => { const t = scene.time.delayedCall(ms, fn); return () => t.remove(false); }
+  });
+  mortes.set(scene, espera);
+  const confirmar = () => espera.confirmar();
+  bus.on('morte-confirmada', confirmar);
+  const limpar = () => { bus.off('morte-confirmada', confirmar); espera.abandonar(); };
+  scene.events.once('shutdown', limpar);
+  scene.events.once('destroy', limpar);
+  espera.iniciar(morte);
 }
