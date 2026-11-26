@@ -31,7 +31,7 @@ interface Destination {
   arrival?: Tile;
 }
 
-interface WorldPieces {
+export interface WorldPieces {
   board: Phaser.Tilemaps.Tilemap;
   tileAnimation: TileAnimation;
   atmosphere: WorldAtmosphere;

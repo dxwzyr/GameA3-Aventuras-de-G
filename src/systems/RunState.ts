@@ -1,6 +1,7 @@
 import { maps } from '../config/world';
 import { newProgress, type Progress } from './progress';
 import { readSoundMuted } from './settings';
+import type { WorldPieces } from './WorldSceneSetup';
 
 export interface RunOptions {
   progress?: Progress;
@@ -27,6 +28,8 @@ export class RunState {
   lastBossPhase = 0;
   stepEndsAtPortal = false;
   walkingOnDirt = false;
+  /** Peças do mundo montadas por `WorldSceneSetup`; nasce `undefined` a cada execução. */
+  world?: WorldPieces;
   readonly sprites = new Map<string, import('phaser').GameObjects.Sprite>();
   readonly walks = new Map<string, import('./WalkAnimator').WalkAnimator>();
   readonly guests = new Map<string, import('./GuestMotion').GuestMotion>();
@@ -40,6 +43,7 @@ export class RunState {
     this.playTime = 0;
     this.lastBossPhase = 0;
     this.transitioning = false;
+    this.world = undefined;
     this.sprites.clear();
     this.guests.clear();
     this.onlineStatus = '';

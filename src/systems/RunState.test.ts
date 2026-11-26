@@ -51,4 +51,11 @@ describe('RunState.reset', () => {
     expect([state.sprites, state.walks, state.guests, state.performing]).toEqual([sprites, walks, guests, performing]);
     expect(state.sprites).toBe(sprites);
   });
+
+  it('descarta as peças do mundo da execução anterior', () => {
+    const state = new RunState();
+    state.world = { monsters: new Map() } as never;
+    state.reset({});
+    expect(state.world).toBeUndefined();
+  });
 });
