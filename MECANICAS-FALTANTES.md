@@ -163,7 +163,7 @@ têm monstros comuns.
 - Debuff **Marca da Queda**: ícone de caveira vermelha perto da barra de vida, sem efeito por enquanto, nenhuma poção
   remove, permanente; morrer de novo não duplica (`progress.debuffs`).
 - Modo dev continua imortal (sem penalidade nem debuff). O chefe reinicia a luta como hoje.
-- **2.4b (Front, ver commit no log):** letreiro agora é a imagem do usuário sem fundo rosa (`public/assets/ui/letreiro-morte.png`, originais em `docs/arte/recebidos/tela-morte/`); a tela escurece aos poucos, o letreiro entra com fade+zoom e brilho pulsando, brasas; música `audio/morte.mp3` toca 1x por morte (respeita Som/Mudo); tempos em `telaMorte` (`src/config/death.ts`); `scripts/arte/letreiro-morte.py` refaz o recorte.
+- **2.4b (Front, e3c097e):** letreiro agora é a imagem do usuário sem fundo rosa (`public/assets/ui/letreiro-morte.png`, originais em `docs/arte/recebidos/tela-morte/`); a tela escurece aos poucos, o letreiro entra com fade+zoom e brilho pulsando, brasas; música `audio/morte.mp3` toca 1x por morte (respeita Som/Mudo); tempos em `telaMorte` (`src/config/death.ts`); `scripts/arte/letreiro-morte.py` refaz o recorte.
 - **Aceite:** os números ficam em `src/config/`. Fechar o jogo durante a tela de morte não duplica
   nem apaga a penalidade.
 
