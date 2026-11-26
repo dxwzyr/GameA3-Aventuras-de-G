@@ -35,18 +35,20 @@ async function abrirNavegador() {
 
 const erros = [];
 // Esperas por condição (a máquina ocupada faz os sleeps fixos falharem).
+// Coordenadas legadas (zoom 2x em 1280x720, com faixa); o jogo agora preenche com FIT (2,667x, sem faixa).
+const clicar = (page, x, y) => page.mouse.click(Math.round((x - 160) / 2 * 8 / 3), Math.round((y - 90) / 2 * 8 / 3));
 const ate = (page, fn, arg, ms = 20000) => page.waitForFunction(fn, arg, { timeout: ms });
 async function irPara(page, mapa, x) {
   await page.keyboard.press('F8');
   await page.waitForTimeout(800);
-  await page.mouse.click(x, 330);
+  await clicar(page, x, 330);
   await ate(page, m => window.__devMapa === m, mapa);
   await page.waitForTimeout(1500);
 }
 async function salaDoChefe(page) {
   await page.keyboard.press('F8');
   await page.waitForTimeout(800);
-  await page.mouse.click(423, 435);
+  await clicar(page, 423, 435);
 }
 
 const dev = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], {
@@ -68,7 +70,7 @@ try {
   await ate(page, () => window.__jogoPronto === true, undefined, 30000);
   await page.waitForTimeout(800);
   // Menu (canvas): botão "Modo dev" fica em (555, 505) no viewport 1280x720
-  await page.mouse.click(555, 505);
+  await clicar(page, 555, 505);
   await ate(page, () => window.__devMapa !== undefined, undefined, 30000);
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(shotDir, '01-modo-dev.png') });
@@ -77,7 +79,7 @@ try {
   await page.keyboard.press('F8');
   await page.waitForTimeout(800);
   await page.screenshot({ path: join(shotDir, '02-painel-f8.png') });
-  await page.mouse.click(555, 330);
+  await clicar(page, 555, 330);
   await ate(page, () => window.__devMapa === 'ruinas');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(shotDir, '03-cripta.png') });

@@ -11,10 +11,6 @@ const height = 270;
 const parent = document.getElementById('game')!;
 const eventBus = new GameEventBus();
 
-function escalaInteira(): number {
-  return Math.max(1, Math.floor(Math.min(window.innerWidth / width, window.innerHeight / height)));
-}
-
 const game = new Phaser.Game({
   type: Phaser.WEBGL,
   parent,
@@ -25,13 +21,13 @@ const game = new Phaser.Game({
   antialias: false,
   roundPixels: true,
   disableContextMenu: true,
-  scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.CENTER_BOTH, zoom: escalaInteira() },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   plugins: { scene: [{ key: 'gridEngine', plugin: GridEngine, mapping: 'gridEngine' }] },
   scene: [BootScene, GameScene, UIScene]
 });
 game.registry.set('gameEventBus', eventBus);
 
-const ajustar = () => game.scale.setZoom(escalaInteira());
+const ajustar = () => game.scale.refresh();
 window.addEventListener('resize', ajustar);
 document.addEventListener('fullscreenchange', ajustar);
 game.events.once(Phaser.Core.Events.DESTROY, () => {
