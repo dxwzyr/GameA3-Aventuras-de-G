@@ -36,6 +36,7 @@ import { SceneCombat } from '../systems/SceneCombat';
 import { SceneTravel } from '../systems/SceneTravel';
 import { SceneTarget } from '../systems/SceneTarget';
 import { SceneDrops } from '../systems/SceneDrops';
+import { RunState, type RunOptions } from '../systems/RunState';
 import { SceneGetters, type BossStatus, type MinimapData } from '../systems/SceneGetters';
 
 const hero = 'player';
@@ -49,27 +50,10 @@ interface Destination {
   arrival?: Tile;
 }
 
-interface RunOptions {
-  progress?: Progress;
-  messages?: string[];
-  muted?: boolean;
-  dev?: boolean;
-}
-
 export class GameScene extends Phaser.Scene {
   declare gridEngine: GridEngine;
-  progress!: Progress;
-  location = '';
-  playing = false;
-  muted = false;
-  onlineStatus = '';
   private online?: OnlineSession;
-  private guests = new Map<string, GuestMotion>();
-  private walks = new Map<string, WalkAnimator>();
-  messages: string[] = [];
-  private sprites = new Map<string, Phaser.GameObjects.Sprite>();
   private monsters = new Map<string, Monster>();
-  private performing = new Map<string, number>();
   private heroEquipment!: HeroEquipment;
   private player!: Phaser.GameObjects.Sprite;
   private marker!: Phaser.GameObjects.Graphics;
@@ -85,10 +69,6 @@ export class GameScene extends Phaser.Scene {
   private velak?: Monster;
   private velakFight?: VelakFight;
   private velakMusic?: VelakMusic;
-  devMode = false;
-  flying = false;
-  private stepEndsAtPortal = false;
-  private walkingOnDirt = false;
   private heroMovement!: HeroMovement;
   private inventoryActions!: InventoryActions;
   private playerCombat!: PlayerCombat;
@@ -102,24 +82,30 @@ export class GameScene extends Phaser.Scene {
   private sceneDrops!: SceneDrops;
   private tileAnimation!: TileAnimation;
   readonly graphics = readGraphics();
-  private lastBossPhase = 0;
   private combatAudio!: CombatAudio;
   private atmosphere!: WorldAtmosphere;
-  private transitioning = false;
-  private playTime = 0;
+
+  readonly state = new RunState();
 
   constructor() { super('Game'); }
 
+  // API pública lida (e em alguns casos escrita) por UIScene, painéis, debugVisual e scripts de arte.
+  get progress(): Progress { return this.state.progress; }
+  get location(): string { return this.state.location; }
+  get playing(): boolean { return this.state.playing; }
+  get onlineStatus(): string { return this.state.onlineStatus; }
+  get messages(): string[] { return this.state.messages; }
+  get muted(): boolean { return this.state.muted; }
+  set muted(value: boolean) { this.state.muted = value; }
+  get devMode(): boolean { return this.state.devMode; }
+  get flying(): boolean { return this.state.flying; }
+
+
   create(data: RunOptions = {}): void {
     this.enemyCombat?.clear();
-    this.playing = Boolean(data.progress);
-    this.progress = data.progress ?? newProgress();
-    this.messages = data.messages ?? [];
-    this.muted = data.muted ?? readSoundMuted();
-    this.playTime = 0;
-    this.lastBossPhase = 0;
+    this.state.reset(data);
     this.getters = new SceneGetters({
-      progress: () => this.progress,
+      progress: () => this.state.progress,
       tileOf: id => this.gridEngine.getPosition(id),
       board: () => this.board,
       portals: () => this.portals,
@@ -135,10 +121,10 @@ export class GameScene extends Phaser.Scene {
     const scene = this;
     // O host lê o estado da cena por getters: copiar o valor aqui congelaria o que muda depois.
     this.sceneAudio = new SceneAudio({
-      get muted() { return scene.muted; },
-      setMuted: muted => { scene.muted = muted; },
-      get playing() { return scene.playing; },
-      get transitioning() { return scene.transitioning; },
+      get muted() { return scene.state.muted; },
+      setMuted: muted => { scene.state.muted = muted; },
+      get playing() { return scene.state.playing; },
+      get transitioning() { return scene.state.transitioning; },
       get velakFight() { return scene.velakFight; },
       get varkhazMusic() { return scene.varkhazMusic; },
       get velakMusic() { return scene.velakMusic; },
@@ -147,12 +133,8 @@ export class GameScene extends Phaser.Scene {
       setMusic: music => { scene.music = music; },
       get sound() { return scene.sound; },
       saveSoundMuted: muted => saveSoundMuted(muted),
-      get progress() { return scene.progress; }
+      get progress() { return scene.state.progress; }
     });
-    this.transitioning = false;
-    this.sprites.clear();
-    this.guests.clear();
-    this.onlineStatus = '';
     this.monsters.clear();
     this.sceneDrops?.clear();
     this.sceneDrops = new SceneDrops({
@@ -162,24 +144,23 @@ export class GameScene extends Phaser.Scene {
       showItemIcon: (image, item) => showItemIcon(image, item),
       pickup: (id, tile, onTaken) => this.inventoryActions.pickup(id, tile, onTaken)
     });
-    this.performing.clear();
     this.sceneTravel = new SceneTravel({
-      progress: () => this.progress,
-      playing: () => this.playing,
-      devMode: () => this.devMode,
-      muted: () => this.muted,
+      progress: () => this.state.progress,
+      playing: () => this.state.playing,
+      devMode: () => this.state.devMode,
+      muted: () => this.state.muted,
       position: () => this.position,
-      transitioning: () => this.transitioning,
-      setTransitioning: value => { this.transitioning = value; },
+      transitioning: () => this.state.transitioning,
+      setTransitioning: value => { this.state.transitioning = value; },
       store: progress => storeProgress(progress),
       clearEnemies: () => this.enemyCombat?.clear(),
       stopUI: () => { this.scene.stop('UI'); },
       restart: data => { this.scene.restart(data); }
     });
     this.sceneTarget = new SceneTarget({
-      playing: () => this.playing,
-      flying: () => this.flying,
-      transitioning: () => this.transitioning,
+      playing: () => this.state.playing,
+      flying: () => this.state.flying,
+      transitioning: () => this.state.transitioning,
       uiBlocking: () => (this.scene.get('UI') as Phaser.Scene & { blocksMovement: boolean }).blocksMovement,
       camera: () => this.cameras.main,
       monsters: () => this.monsters.values(),
@@ -198,16 +179,10 @@ export class GameScene extends Phaser.Scene {
     this.velak = undefined;
     this.velakFight = undefined;
     this.velakMusic = undefined;
-    this.devMode = data.dev === true;
-    this.flying = false;
-    this.walks.clear();
-    this.stepEndsAtPortal = false;
-    this.walkingOnDirt = false;
-    this.location = maps[this.progress.mapa];
 
     this.sceneVisuals = new SceneVisuals({
       scene,
-      get sprites() { return scene.sprites; },
+      get sprites() { return scene.state.sprites; },
       gridEngine: {
         getFacingDirection: id => scene.gridEngine.getFacingDirection(id),
         isMoving: id => scene.gridEngine.isMoving(id),
@@ -215,12 +190,12 @@ export class GameScene extends Phaser.Scene {
         isTileBlocked: tile => scene.gridEngine.isTileBlocked(tile),
         getCharactersAt: tile => scene.gridEngine.getCharactersAt(tile)
       },
-      get walks() { return scene.walks; },
-      get performing() { return scene.performing; },
+      get walks() { return scene.state.walks; },
+      get performing() { return scene.state.performing; },
       get heroMovement() { return scene.heroMovement; },
       get playerCombat() { return scene.playerCombat; },
       get player() { return scene.player; },
-      get progress() { return scene.progress; },
+      get progress() { return scene.state.progress; },
       atmosphere: {
         footstep: (target, tile) => scene.atmosphere.footstep(target, tile),
         draw: (time, worldView, sprites, quality) => scene.atmosphere.draw(time, worldView, sprites, quality)
@@ -230,17 +205,17 @@ export class GameScene extends Phaser.Scene {
       get position() { return scene.position; },
       get bossStatus() { return scene.bossStatus; },
       get velak() { return scene.velak; },
-      get lastBossPhase() { return scene.lastBossPhase; },
-      set lastBossPhase(value: number) { scene.lastBossPhase = value; },
+      get lastBossPhase() { return scene.state.lastBossPhase; },
+      set lastBossPhase(value: number) { scene.state.lastBossPhase = value; },
       get cameras() { return scene.cameras; },
       get graphics() { return scene.graphics; },
-      get playTime() { return scene.playTime; },
-      get flying() { return scene.flying; },
-      get transitioning() { return scene.transitioning; },
-      get playing() { return scene.playing; },
-      get walkingOnDirt() { return scene.walkingOnDirt; },
-      set walkingOnDirt(value: boolean) { scene.walkingOnDirt = value; },
-      setWalkingOnDirt: value => { scene.walkingOnDirt = value; },
+      get playTime() { return scene.state.playTime; },
+      get flying() { return scene.state.flying; },
+      get transitioning() { return scene.state.transitioning; },
+      get playing() { return scene.state.playing; },
+      get walkingOnDirt() { return scene.state.walkingOnDirt; },
+      set walkingOnDirt(value: boolean) { scene.state.walkingOnDirt = value; },
+      setWalkingOnDirt: value => { scene.state.walkingOnDirt = value; },
       heroEquipment: {
         update: (player, equipamento, direction, attack) =>
           scene.heroEquipment.update(player, equipamento, direction, attack)
@@ -249,14 +224,14 @@ export class GameScene extends Phaser.Scene {
         playCombat: (cue, detune, pan) => scene.sceneAudio.playCombat(cue, detune, pan)
       },
       movimento: { footstepPan: movimento.footstepPan },
-      get guests() { return scene.guests; }
+      get guests() { return scene.state.guests; }
     });
 
     const setup = new WorldSceneSetup(this, {
-      progress: this.progress,
-      muted: this.muted,
-      devMode: this.devMode,
-      playing: () => this.playing,
+      progress: this.state.progress,
+      muted: this.state.muted,
+      devMode: this.state.devMode,
+      playing: () => this.state.playing,
       actor: (id, skin = localHeroSkin) => this.sceneVisuals.actor(id, skin),
       gridEngine: this.gridEngine,
       hurtPlayer: amount => this.hurtPlayer(amount),
@@ -297,10 +272,10 @@ export class GameScene extends Phaser.Scene {
     this.velakMusic = world.velakMusic;
 
     this.sceneDev = new SceneDev({
-      get devMode() { return scene.devMode; },
-      get transitioning() { return scene.transitioning; },
-      get playing() { return scene.playing; },
-      get progress() { return scene.progress; },
+      get devMode() { return scene.state.devMode; },
+      get transitioning() { return scene.state.transitioning; },
+      get playing() { return scene.state.playing; },
+      get progress() { return scene.state.progress; },
       travel: (destination, entrance) => this.travel(destination, entrance),
       getItem: id => getItem(id),
       ammoIds,
@@ -310,15 +285,15 @@ export class GameScene extends Phaser.Scene {
       getRangedWeapon: () => this.rangedWeapon,
       getSelectedAmmo: () => this.selectedAmmo,
       playSound: key => this.sceneAudio.playSound(key),
-      getDevMode: () => this.devMode,
-      getPlaying: () => this.playing,
-      getTransitioning: () => this.transitioning,
-      getFlying: () => this.flying,
-      setFlying: value => { this.flying = value; },
+      getDevMode: () => this.state.devMode,
+      getPlaying: () => this.state.playing,
+      getTransitioning: () => this.state.transitioning,
+      getFlying: () => this.state.flying,
+      setFlying: value => { this.state.flying = value; },
       getPosition: () => this.position,
       getBoard: () => ({ width: this.board.width, height: this.board.height }),
       isLandingTile: tile => this.sceneVisuals.isLandingTile(tile),
-      setWalkingOnDirt: value => { this.walkingOnDirt = value; },
+      setWalkingOnDirt: value => { this.state.walkingOnDirt = value; },
       gridEngine: {
         setPosition: (id, tile) => this.gridEngine.setPosition(id, tile),
         stopMovement: id => this.gridEngine.stopMovement(id),
@@ -328,7 +303,7 @@ export class GameScene extends Phaser.Scene {
       atmosphere: {
         footstep: (scene, tile) => this.atmosphere.footstep(scene, tile)
       },
-      walks: this.walks,
+      walks: this.state.walks,
       selectTarget: () => this.sceneTarget.select(),
       heroMovement: {
         finishDodge: () => this.heroMovement.finishDodge()
@@ -342,14 +317,14 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.sceneCombat = new SceneCombat({
-      get progress() { return scene.progress; },
+      get progress() { return scene.state.progress; },
       gridEngine: {
         getPosition: id => scene.gridEngine.getPosition(id),
         removeCharacter: id => scene.gridEngine.removeCharacter(id)
       },
-      get sprites() { return scene.sprites; },
-      get walks() { return scene.walks; },
-      get performing() { return scene.performing; },
+      get sprites() { return scene.state.sprites; },
+      get walks() { return scene.state.walks; },
+      get performing() { return scene.state.performing; },
       get monsters() { return scene.monsters; },
       get target() { return scene.target; },
       marker: { setVisible: visible => scene.marker.setVisible(visible) },
@@ -378,7 +353,7 @@ export class GameScene extends Phaser.Scene {
       pose: (id, key, duration) => scene.sceneVisuals.pose(id, key, duration),
       float: (sprite, text, color) => scene.sceneVisuals.float(sprite, text, color),
       hitSparks: (sprite, color) => scene.sceneVisuals.hitSparks(sprite, color),
-      get playTime() { return scene.playTime; },
+      get playTime() { return scene.state.playTime; },
       shakeCamera: (duration, strength) => scene.cameras.main.shake(duration, strength),
       requiredXp: nivel => requiredXp(nivel),
       maxVida: nivel => maxVida(nivel),
@@ -391,13 +366,13 @@ export class GameScene extends Phaser.Scene {
       stock: (shopId: string) => stock(shopId as Shop)
     });
 
-    for (const [id, sprite] of this.sprites) this.walks.set(id, new WalkAnimator(sprite));
+    for (const [id, sprite] of this.state.sprites) this.state.walks.set(id, new WalkAnimator(sprite));
     this.inventoryActions = new InventoryActions({
-      progress: this.progress,
+      progress: this.state.progress,
       playerTile: () => this.position,
-      playing: () => this.playing,
-      flying: () => this.flying,
-      transitioning: () => this.transitioning,
+      playing: () => this.state.playing,
+      flying: () => this.state.flying,
+      transitioning: () => this.state.transitioning,
       rangedFamily: () => this.rangedWeapon?.family,
       selectedAmmo: () => this.selectedAmmo,
       merchantTile: shop => this.merchants.get(shop),
@@ -407,7 +382,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.playerCombat = new PlayerCombat({
       scene: this,
-      progress: this.progress,
+      progress: this.state.progress,
       player: this.player,
       playerTile: () => this.position,
       facing: () => this.gridEngine.getFacingDirection(hero),
@@ -419,10 +394,10 @@ export class GameScene extends Phaser.Scene {
       rangedWeapon: () => this.rangedWeapon,
       selectedAmmo: () => this.selectedAmmo,
       damage: () => this.damage,
-      now: () => this.playTime,
-      playing: () => this.playing,
-      transitioning: () => this.transitioning,
-      flying: () => this.flying,
+      now: () => this.state.playTime,
+      playing: () => this.state.playing,
+      transitioning: () => this.state.transitioning,
+      flying: () => this.state.flying,
       uiBlocksCombat: () => this.sceneTarget.uiBlocksMovement(),
       invulnerableUntil: () => this.heroMovement?.invulnerableUntil ?? 0,
       heroMoving: () => this.gridEngine.isMoving(hero),
@@ -451,7 +426,7 @@ export class GameScene extends Phaser.Scene {
       hurtPlayer: amount => this.hurtPlayer(amount),
       playCombat: cue => this.sceneAudio.playCombat(cue),
       hasMonster: monster => this.monsters.has(monster.id),
-      transitioning: () => this.transitioning,
+      transitioning: () => this.state.transitioning,
       warning: tile => this.add.rectangle(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 27, 0xb74c38, 0.28)
         .setStrokeStyle(1, 0xffa471).setDepth(15),
       schedule: (delay, callback) => {
@@ -462,13 +437,13 @@ export class GameScene extends Phaser.Scene {
       randomWanderDelay: () => Phaser.Math.Between(1300, 2600)
     });
     this.heroMovement = new HeroMovement(this, {
-      isPlaying: () => this.playing,
-      isTransitioning: () => this.transitioning,
-      isFlying: () => this.flying,
+      isPlaying: () => this.state.playing,
+      isTransitioning: () => this.state.transitioning,
+      isFlying: () => this.state.flying,
       isMoving: () => this.gridEngine.isMoving(hero),
-      isStepEndingAtPortal: () => this.stepEndsAtPortal,
+      isStepEndingAtPortal: () => this.state.stepEndsAtPortal,
       isUiBlockingMovement: () => this.sceneTarget.uiBlocksMovement(),
-      now: () => this.playTime,
+      now: () => this.state.playTime,
       isInsideMap: tile => tile.x >= 0 && tile.y >= 0 && tile.x < this.board.width && tile.y < this.board.height,
       facing: () => this.gridEngine.getFacingDirection(hero),
       tileInDirection: direction => this.sceneVisuals.stepInDirection(direction),
@@ -498,9 +473,9 @@ export class GameScene extends Phaser.Scene {
     const step = this.gridEngine.positionChangeStarted().subscribe(({ charId, enterTile }) => {
       if (charId !== hero) return;
       this.heroMovement.stepStarted(this.gridEngine.getFacingDirection(hero));
-      this.stepEndsAtPortal = this.portals.some(({ tile, destination }) =>
+      this.state.stepEndsAtPortal = this.portals.some(({ tile, destination }) =>
         tile.x === enterTile.x && tile.y === enterTile.y &&
-        (destination !== 'sonho' || this.progress.dragaoDerrotado || this.devMode));
+        (destination !== 'sonho' || this.state.progress.dragaoDerrotado || this.state.devMode));
     });
 
     const finished = this.gridEngine.positionChangeFinished().subscribe(({ charId }) => {
@@ -535,13 +510,13 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.scene.launch('UI', { world: this });
-    if (this.playing) {
+    if (this.state.playing) {
       this.cameras.main.fadeIn(240, 12, 13, 19);
       this.sceneAudio.startMusic();
       const endpoint = import.meta.env.VITE_ONLINE_URL;
-      if (endpoint && !this.devMode) {
-        this.online = new OnlineSession(players => this.showGuests(players), status => { this.onlineStatus = status; });
-        void this.online.connect(endpoint, this.progress.mapa);
+      if (endpoint && !this.state.devMode) {
+        this.online = new OnlineSession(players => this.showGuests(players), status => { this.state.onlineStatus = status; });
+        void this.online.connect(endpoint, this.state.progress.mapa);
       }
     }
   }
@@ -557,7 +532,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   returnToMenu(): void {
-    if (!this.playing || this.transitioning) return;
+    if (!this.state.playing || this.state.transitioning) return;
     this.save();
     this.changeScene(undefined, [], false);
   }
@@ -591,7 +566,7 @@ export class GameScene extends Phaser.Scene {
 
   private travel(destination: MapId, entrance: Tile | null = null): void { this.sceneTravel.travel(destination, entrance); }
 
-  private changeScene(progress: Progress | undefined, messages: string[], dev = this.devMode): void {
+  private changeScene(progress: Progress | undefined, messages: string[], dev = this.state.devMode): void {
     this.sceneTravel.changeScene(progress, messages, dev);
   }
 
@@ -600,30 +575,30 @@ export class GameScene extends Phaser.Scene {
   }
 
   private hurtPlayer(amount: number): void {
-    if (this.devMode || this.flying || this.transitioning || this.playTime < this.heroMovement.invulnerableUntil) return;
+    if (this.state.devMode || this.state.flying || this.state.transitioning || this.state.playTime < this.heroMovement.invulnerableUntil) return;
     const damage = Math.max(1, amount - this.defense);
-    this.progress.vida = Math.max(0, this.progress.vida - damage);
+    this.state.progress.vida = Math.max(0, this.state.progress.vida - damage);
     this.sceneVisuals.float(this.player, `-${damage}`, 0xfd9497);
     this.sceneVisuals.hitSparks(this.player, 0xff9d83);
     this.sceneAudio.playCombat('dano-heroi');
-    if (!this.playerCombat.attack && !this.performing.has(hero)) this.sceneVisuals.pose(hero, 'hurt', 210);
-    if (this.progress.vida > 0) return;
-    this.progress.vida = maxVida(this.progress.nivel);
-    this.progress.mana = maxMana;
-    this.progress.mapa = 'cidade';
-    this.progress.posicao = null;
-    if (!this.devMode) storeProgress(this.progress);
-    this.changeScene(this.progress, ['Você acordou na Vila do Carvalho.']);
+    if (!this.playerCombat.attack && !this.state.performing.has(hero)) this.sceneVisuals.pose(hero, 'hurt', 210);
+    if (this.state.progress.vida > 0) return;
+    this.state.progress.vida = maxVida(this.state.progress.nivel);
+    this.state.progress.mana = maxMana;
+    this.state.progress.mapa = 'cidade';
+    this.state.progress.posicao = null;
+    if (!this.state.devMode) storeProgress(this.state.progress);
+    this.changeScene(this.state.progress, ['Você acordou na Vila do Carvalho.']);
   }
 
   say(text: string): void {
-    this.messages = [...this.messages.slice(-2), text];
+    this.state.messages = [...this.state.messages.slice(-2), text];
   }
 
   private recover(): void {
-    if (!this.playing || this.transitioning) return;
-    this.progress.mana = Math.min(maxMana, this.progress.mana + 1);
-    if (!this.target) this.progress.vida = Math.min(maxVida(this.progress.nivel), this.progress.vida + 1);
+    if (!this.state.playing || this.state.transitioning) return;
+    this.state.progress.mana = Math.min(maxMana, this.state.progress.mana + 1);
+    if (!this.target) this.state.progress.vida = Math.min(maxVida(this.state.progress.nivel), this.state.progress.vida + 1);
   }
 
   targetAtPointer(pointer: Phaser.Input.Pointer): void { this.sceneTarget.atPointer(pointer); }
@@ -680,51 +655,51 @@ export class GameScene extends Phaser.Scene {
       present.add(player.id);
       const x = player.x * tileSize + 16;
       const y = player.y * tileSize + 1;
-      const existing = this.guests.get(player.id);
+      const existing = this.state.guests.get(player.id);
       if (existing) existing.receive(x, y, player.direcao, now);
       else {
         const sprite = this.add.sprite(x, y, 'cavaleiro', idleFrame(player.direcao))
           .setTint(0x9ed9e5).setAlpha(0.83).setDepth(1400);
-        this.guests.set(player.id, new GuestMotion(sprite, x, y, player.direcao, now));
+        this.state.guests.set(player.id, new GuestMotion(sprite, x, y, player.direcao, now));
       }
     }
-    for (const [id, guest] of this.guests) {
+    for (const [id, guest] of this.state.guests) {
       if (present.has(id)) continue;
       guest.sprite.destroy();
-      this.guests.delete(id);
+      this.state.guests.delete(id);
     }
   }
 
   update(time: number, delta: number): void {
     this.tileAnimation.update(delta);
     tickItemIcons(time);
-    if (!this.playing || this.transitioning) return;
-    this.playTime += delta;
-    this.playerCombat.updateAttack(this.playTime);
-    const now = this.playTime;
+    if (!this.state.playing || this.state.transitioning) return;
+    this.state.playTime += delta;
+    this.playerCombat.updateAttack(this.state.playTime);
+    const now = this.state.playTime;
     const position = this.gridEngine.getPosition(hero);
     this.online?.send(position, this.gridEngine.getFacingDirection(hero));
-    const portal = !this.flying && !this.gridEngine.isMoving(hero) && this.portals.find(entry => distance(position, entry.tile) === 0);
+    const portal = !this.state.flying && !this.gridEngine.isMoving(hero) && this.portals.find(entry => distance(position, entry.tile) === 0);
     if (portal) {
-      if (portal.destination !== 'sonho' || this.progress.dragaoDerrotado || this.devMode) {
+      if (portal.destination !== 'sonho' || this.state.progress.dragaoDerrotado || this.state.devMode) {
         this.travel(portal.destination, portal.arrival ?? null);
         return;
       }
       const message = 'Derrote Varkhaz para abrir o Covil do Sonho.';
-      if (this.messages.at(-1) !== message) this.say(message);
+      if (this.state.messages.at(-1) !== message) this.say(message);
     }
 
     if (!this.sceneTarget.uiBlocksMovement()) this.heroMovement.update(now);
-    if (this.flying) return;
+    if (this.state.flying) return;
     this.dragonFight?.update(now);
     this.velakFight?.update(now);
-    if (this.transitioning) return;
+    if (this.state.transitioning) return;
     this.sceneVisuals.updateBossVisuals();
 
     if (this.target) {
       this.marker.setAlpha(0.78 + Math.sin(time * 0.012) * 0.20).setPosition(this.target.sprite.x + this.target.sprite.width / 2, this.target.sprite.y + this.target.sprite.height - 16);
     }
     this.enemyCombat.update([...this.monsters.values()].filter(monster =>
-      !this.isBoss(monster) && !this.performing.has(monster.id)), position, now);
+      !this.isBoss(monster) && !this.state.performing.has(monster.id)), position, now);
   }
 }
