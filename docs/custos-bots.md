@@ -1,0 +1,44 @@
+# Custo do time de bots (linha de base para comparar)
+
+Estimativa do próprio OpenBot (`agent_usage_records.estimated_cost_usd`, lida de uma cópia do banco).
+Para medir de novo: `node custo.mjs --desde <data ISO>` na pasta do time
+(`C:\Users\KykSolana\OneDrive\Documentos\OpenBot-Equipes\Aventuras-de-G`). Acrescente a medição nova no fim deste arquivo.
+
+## Linha de base: 26/11/2026, antes das otimizações de custo
+
+### Tudo desde a criação do time (25/11 13:10 até 26/11 ~10:40 UTC)
+
+| Bot | Custo | Turnos | Custo/turno | Tokens lidos | Tokens escritos | Por modelo |
+|---|---|---|---|---|---|---|
+| Arquiteto | US$ 4.26 | 17 | US$ 0.25 | 79258k | 334k | gpt-6-luna US$ 0.87; claude-opus-5-5 US$ 3.39 |
+| G-Back | US$ 1.87 | 9 | US$ 0.21 | 10157k | 44k | gpt-6-luna US$ 0.03; claude-sonnet-5-5 US$ 1.84 |
+| G-Orquestrador | US$ 0.86 | 14 | US$ 0.06 | 1199k | 9k | claude-opus-5-5 US$ 0.85; claude-haiku-5-5 US$ 0.01 |
+| G-Gerente | US$ 0.82 | 105 | US$ 0.01 | 28160k | 85k | gpt-6-luna US$ 0.32; claude-sonnet-5-5 US$ 0.49; claude-haiku-5-5 US$ 0.01 |
+| G-Front | US$ 0.65 | 9 | US$ 0.07 | 3408k | 30k | gpt-6-luna US$ 0.04; claude-sonnet-5-5 US$ 0.61 |
+| G-QA | US$ 0.04 | 16 | US$ 0.00 | 5284k | 25k | gpt-6-luna US$ 0.03; claude-haiku-5-5 US$ 0.01 |
+| **Total** | **US$ 8.50** | | | | | |
+
+### Só a fase com o time todo em Claude (desde 26/11 09:50 UTC): a base certa para comparar
+
+| Bot | Custo | Turnos | Custo/turno | Tokens lidos | Tokens escritos | Por modelo |
+|---|---|---|---|---|---|---|
+| Arquiteto | US$ 3.39 | 2 | US$ 1.69 | 8028k | 24k | claude-opus-5-5 US$ 3.39 |
+| G-Back | US$ 1.84 | 3 | US$ 0.61 | 8653k | 37k | claude-sonnet-5-5 US$ 1.84 |
+| G-Orquestrador | US$ 0.86 | 14 | US$ 0.06 | 1199k | 9k | claude-opus-5-5 US$ 0.85; claude-haiku-5-5 US$ 0.01 |
+| G-Front | US$ 0.61 | 1 | US$ 0.61 | 1432k | 21k | claude-sonnet-5-5 US$ 0.61 |
+| G-Gerente | US$ 0.50 | 18 | US$ 0.03 | 1476k | 17k | claude-sonnet-5-5 US$ 0.49; claude-haiku-5-5 US$ 0.01 |
+| G-QA | US$ 0.01 | 3 | US$ 0.00 | 1704k | 3k | claude-haiku-5-5 US$ 0.01 |
+| **Total** | **US$ 7.21** | | | | | |
+
+Leitura: o custo vem de contexto grande relido a cada passo (milhões de tokens lidos por turno no Arquiteto e no G-Back),
+não do que eles escrevem. "Turno" = uma tarefa recebida; cada turno tem vários passos dentro.
+
+### Modelos em 26/11/2026
+Arquiteto = Opus 5.5 (esforço alto) · G-Orquestrador = Opus 5.5 (médio) · G-Gerente = Sonnet 5.5 (médio) ·
+G-Front = Sonnet 5.5 (médio) · G-Back = Sonnet 5.5 (médio) · G-QA = Haiku 5.5 (baixo).
+
+### O que mudou depois desta medição (26/11/2026)
+Arquiteto só planeja e faz a revisão final (não programa); revisão do meio da etapa com o G-QA; conversa nova por etapa
+(`new-chat` com o bot parado); cartão do jogo (`docs/CARTAO-DO-JOGO.md`) como leitura padrão; documentos grandes só na etapa
+que precisa; ordens completas do G-Gerente (trecho da etapa, arquivos, critério de pronto); menos mensagens; resultados
+curtos (`npm run smoke` nas tarefas pequenas); correções pequenas da mesma área num lote.

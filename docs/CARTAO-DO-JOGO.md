@@ -1,0 +1,44 @@
+# Cartão do jogo (leitura padrão do time de bots)
+
+Leia só isto no começo de cada conversa. Os documentos grandes ficam para a etapa que precisa deles (tabela no fim).
+Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit junto com a etapa).
+
+## Regras que valem sempre
+- Pasta: `C:\Users\KykSolana\OneDrive\Documentos\Game - A3 - Aventuras de G` (todo comando roda nela). GitHub: `kykgirahdolaq-sys/GameA3-Aventuras-de-G`, ramo `main`.
+- RPG 2D de cima, pixel art, guerreiro em grade. Phaser 3.90 + TypeScript + Vite 7, `grid-engine`, mapas do Tiled, Electron 45, Colyseus 0.18.
+- Proibido asset, nome ou mapa do Tibia. Asset de terceiros = licença em `public/assets/characters/CREDITS.txt`.
+- `GameScene.ts` e `UIScene.ts` não crescem: código novo em `src/systems/`, `src/ui/`, `src/entities/`; números só em `src/config/`.
+- Save antigo (`aventuras-de-g:1`) sempre carrega: campo novo = valor padrão + migração em `src/systems/progress.ts`.
+- Novidade ganha atalho no modo dev (F8). Textos do jogo e comentários em português.
+- Fim de tarefa: `npm test` + `npm run build` passando, `git diff --check` limpo, commit descritivo em português só dos seus arquivos, `git pull --rebase origin main`, push confirmado (`git log origin/main -1`).
+- Nunca: `push --force`, `--amend` em commit enviado, rebase em `main`, mexer no `CLAUDE.md`, apagar trabalho dos outros. Voltar atrás = `git revert`.
+- Decisão de jogo (história, balanceamento grande, o que entra ou sai) é do usuário.
+
+## Testes rápidos
+- `npm test` (vitest, 80 testes, ~2 s) · `npm run build` · `npm run smoke` (abre o jogo no modo dev, troca de mapa, falha em erro de console).
+- Arte: `npm run arte:check` (obrigatório se mexeu em arte), `arte:diff`, `arte:capturas`. Instalar no PC: `Instalar-Rapido.cmd /auto`.
+- Relate só o resumo ("test 80/80 ok, build ok, smoke ok") e, se falhar, só as linhas do erro.
+
+## Onde fica cada coisa
+| Pasta | O que tem |
+|---|---|
+| `src/scenes/` | `BootScene`, `GameScene` (549 linhas: só conecta peças), `UIScene` (HUD, mochila, lojas, menus) |
+| `src/systems/` | mecânicas e peças da cena (`Scene*`, `RunState`, `PlayerCombat`, `EnemyCombat`, chefes, `progress` = save, `online`), `wiring/` |
+| `src/entities/` · `src/config/` · `src/ui/` | herói e monstros · números e catálogos · molduras e barras |
+| `public/assets/` | mapas, atlas, áudio, créditos |
+| `server/` · `electron/` · `scripts/` | Colyseus · app de desktop · launcher, instalador, smoke, `arte/*` |
+
+## Estado (atualizado em 26/11/2026, v0.9.0, commit `2b554f9`)
+- Feito: 4 regiões, combate com esquiva/alvo/F1–F4, armas à distância, Varkhaz e Velak, 13 itens, 2 lojas, save, arte 0–7, modo dev, online básico, instalador.
+- Refatoração do `GameScene` concluída (1.550 → 549 linhas, meta < 600). Smoke automático pronto.
+- Checklist: todas as etapas ainda `[ ]`. 1.1 (movimento fluido) e 1.2 (armas) parecem feitas: conferir o aceite antes de marcar.
+- Próximo: Marco 2 (consumíveis, atributos, reaparecimento, morte, loot, diálogos, missões).
+
+## Documentos grandes: abrir só na etapa que precisa
+| Documento | Quando |
+|---|---|
+| `MECANICAS-FALTANTES.md` | só a seção da etapa em curso (o G-Gerente já copia o trecho na tarefa) |
+| `PLANO-DE-DESENVOLVIMENTO.md` | planejar marco novo ou decisão de rumo (Arquiteto, G-Orquestrador) |
+| `docs/prompts/nano-banana-assets.md`, `docs/arte/velak-prompts.md`, `docs/prompts/movimento-fluido-e-armas.md` | só em etapa de arte que pede prompt ou cita o arquivo |
+| `docs/arte/biblia-visual.md` | só em tarefa de arte (G-Front) |
+| `docs/planos/*.md` | só a etapa que segue aquele plano |
