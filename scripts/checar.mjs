@@ -1,4 +1,4 @@
-// Roda test + build + git diff --check + smoke, parando no primeiro erro.
+// Roda test + build + git diff --check + alarme de quadros + trava do baseline + smoke, parando no primeiro erro.
 // Sucesso: uma linha. Falha: só as linhas do erro (máx. 30) e exit 1.
 import { spawnSync } from 'node:child_process';
 
@@ -26,7 +26,13 @@ if (!b.ok) falhar('build', b.saida);
 const d = rodar('git diff --check');
 if (!d.ok) falhar('git diff --check', d.saida);
 
+const a = rodar('npm run arte:alarme --silent');
+if (!a.ok) falhar('arte:alarme (quadros ruins)', a.saida);
+
+const bl = rodar('npm run arte:baseline --silent');
+if (!bl.ok) falhar('baseline do arte:diff', bl.saida);
+
 const s = rodar('npm run smoke');
 if (!s.ok || !/SMOKE OK/.test(s.saida)) falhar('smoke', s.saida);
 
-console.log(`ok · test ${testes} · build ok · smoke ok`);
+console.log(`ok · test ${testes} · build ok · alarme ok · baseline ok · smoke ok`);

@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import { mapas } from './mapas.mjs';
+import { aceitar } from './baseline.mjs';
+
+// Baseline só é regerável com registro: npm run arte:diff -- --aceitar "motivo" (grava docs/arte/baseline-log.md).
+const iAceitar = process.argv.indexOf('--aceitar');
+if (iAceitar >= 0) {
+  const hash = await aceitar(process.argv[iAceitar + 1]);
+  console.log(`baseline aceito e registrado (hash ${hash}) em docs/arte/baseline-log.md`);
+  process.exit(0);
+}
 
 const pasta = new URL('../../docs/arte/antes-depois/', import.meta.url);
 await mkdir(new URL('diff/', pasta), { recursive: true });

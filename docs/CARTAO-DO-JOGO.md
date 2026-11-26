@@ -13,6 +13,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - Novidade ganha atalho no modo dev (F8). Textos do jogo e comentários em português.
 - Fim de tarefa: `npm test` + `npm run build` passando, `git diff --check` limpo, commit descritivo em português só dos seus arquivos, `git pull --rebase origin main`, push confirmado (`git log origin/main -1`).
 - Nunca: `push --force`, `--amend` em commit enviado, rebase em `main`, mexer no `CLAUDE.md`, apagar trabalho dos outros. Voltar atrás = `git revert`.
+- Mexeu em arte/animação: rode `arte:folha` e o alarme (`arte:alarme`); nunca regere baseline sem `--aceitar` e motivo (`npm run arte:diff -- --aceitar "motivo"`, registra em `docs/arte/baseline-log.md`).
 - Decisão de jogo (história, balanceamento grande, o que entra ou sai) é do usuário.
 
 ## Testes rápidos
