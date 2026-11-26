@@ -167,7 +167,7 @@ têm monstros comuns.
 - **Aceite:** os números ficam em `src/config/`. Fechar o jogo durante a tela de morte não duplica
   nem apaga a penalidade.
 
-### [ ] L.1 Launcher novo (pedido do usuário, 26/11/2026; ligada à 6.2; fazer antes da 2.5)
+### [x] L.1 Launcher novo (pedido do usuário, 26/11/2026; ligada à 6.2; fazer antes da 2.5) — feito em 0f9d222 + 489e990
 - Launcher = app de desktop (Electron), janela gráfica simples com a arte do jogo (pixel art, logo, fundo).
 - Mostra a versão do jogo, botão ATUALIZAR e, ao lado, botão JOGAR. Mensagens: "Verificando…", "Atualizando…",
   "Seu jogo está atualizado", erro amigável sem internet. Atualização vem do GitHub (kykgirahdolaq-sys/GameA3-Aventuras-de-G, main),
