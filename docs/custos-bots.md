@@ -71,3 +71,18 @@ Preencha a tabela no fim do marco:
 | Bot | Custo | Turnos | Obs |
 |---|---|---|---|
 | | | | |
+
+## Pacote de velocidade (26/11/2026, noite)
+
+Diagnóstico das etapas 2.2, 2.4 e 2.4b (17h–19h30): o G-QA gastou 52 min contra 58 min dos devs; na 2.4b o jogo abriu ~10 vezes
+(o QA escrevia scripts próprios, ligava servidores à mão e repetia o teste completo); cada etapa ia 3 vezes ao GitHub (Back, Front
+e um commit só para o hash), e o carimbo do `checar` nunca funcionava no Windows (`HEAD^{tree}` perdia o `^`), então todo push
+refazia ~2 min de teste.
+
+O que mudou:
+- `npm run entregar`: um envio ao GitHub por etapa, pelo G-QA, no fim (teste completo uma vez). Devs só fazem commit local.
+- `npm run revisar`: revisão do QA num comando (diff, alerta de GameScene/UIScene, testes sem repetir, roteiro com o jogo aberto uma vez).
+- Carimbo corrigido; commit só de `.md` depois do carimbo não refaz o teste.
+- Revisão do QA uma vez por etapa (Back e Front juntos); smoke só na entrega.
+
+Medir: tempo de parede da próxima etapa (do PRONTO do Orquestrador ao ENTREGUE) e `node custo.mjs --desde <data>`.
