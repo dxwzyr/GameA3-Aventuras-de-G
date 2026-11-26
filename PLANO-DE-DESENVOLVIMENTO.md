@@ -17,15 +17,33 @@
 - **Tom e estilo:** fantasia medieval sombria e épica. Pixel art nítido, paleta mestra de 58 cores
   (`public/assets/paleta.*`), luz vinda de cima à esquerda e contorno colorido (nunca preto puro).
   As regras completas estão em `docs/arte/biblia-visual.md`.
-- **Jornada atual:** Vila do Carvalho → Cripta do Vigia → Pico das Cinzas (Varkhaz, o Dragão das
-  Cinzas) → Covil do Sonho (Velak, o Dragão do Sonho, chefe final).
+- **Visão nova (aprovada pelo usuário em 26/11/2026): jogo de arenas com chefes.** A vila vira a
+  **Vila de Adriel** (id `cidade`), com uma **praça de 12 portais**: 3 ativos e 9 trancados ("em breve").
+  Cada portal leva a uma **arena instanciada e espaçosa** (ao entrar tudo renasce): área dos monstros →
+  passagem que só abre quando todos morrem → sala do chefe → luta. **Vencer** dá recompensa, abre um portal
+  de volta e destrava a próxima arena (salvo no save). **Morrer** volta à vila e a arena reinicia.
+  Não existe mais caminho pelas bordas entre os mapas.
+- **Chefes enormes**, cada um com barra própria (nome, título, marcas de fase), animação de entrada e de
+  saída e de 1 a 4 fases configuráveis. A mecânica única de cada chefe fica para depois (por ora, os ataques
+  atuais). Gráfico provisório: o foco é código robusto e mecânica.
+- **Jornada por portais:**
+
+  | Portal | Arena (mapa) | Chefe |
+  | --- | --- | --- |
+  | 1 | Cripta (`ruinas`) | Troll (visual novo: troll gigante de pele azul, cristais de gelo, machado com cabeça de dragão de gelo) |
+  | 2 | Pico das Cinzas (`cume`) | Varkhaz, o Dragão das Cinzas (mesmo visual, maior) |
+  | 3 | Covil do Sonho (`sonho`) | Velak, o Dragão do Sonho (mesmo visual, maior) |
+  | 4–12 | trancados, "em breve" | a definir (molde em `docs/planos/molde-arena-chefe.md`) |
+
+- **Jornada antiga (até v0.9.0, substituída pelo Marco A):** Vila do Carvalho → Cripta do Vigia → Pico das
+  Cinzas (Varkhaz) → Covil do Sonho (Velak), regiões ligadas pelas bordas.
 - **Velak (chefe final):** o dragão do sonho, enorme e terrível. Quando o corpo morre, sai dele um
   espírito maligno com uma capa gigantesca que solta fumaça preta e empunha a lendária
   **Adaga do Sonho**. No jogo, a luta ficou com quatro fases.
 - **Ambições citadas nos chats** (ainda não feitas):
   - mais chefes dragões da mesma "família": glacial, peçonhento, da tempestade, rochoso, sombrio e
-    dourado (este como chefe secreto);
-  - o troll como mini-chefe;
+    dourado (este como chefe secreto) — candidatos aos portais 4 a 12;
+  - ~~o troll como mini-chefe~~ (virou o chefe da arena 1 no Marco A);
   - um catálogo maior de espadas, escudos, lanças e arcos, com raridades;
   - uma barra de chefe ornamentada, em camadas;
   - multiplayer de verdade, com Colyseus. Hoje o servidor só sincroniza a presença e a posição.
@@ -37,7 +55,7 @@
 | Área | O que existe |
 | --- | --- |
 | Base técnica | Phaser 3.90, TypeScript, Vite 7, grid-engine 2.48.2, phaser3-rex-plugins, mapas do Tiled e app de desktop em Electron 45. Resolução interna de 480×270 com zoom inteiro. |
-| Mapas | 4 regiões ligadas pelas bordas (`cidade`, `ruinas`, `cume`, `sonho`), cada uma com fundo pintado, colisão `ge_collide`, camadas `chao/objetos/acima`, tiles animados e mapa geral (M). |
+| Mapas | 4 regiões ligadas pelas bordas (`cidade`, `ruinas`, `cume`, `sonho`), cada uma com fundo pintado, colisão `ge_collide`, camadas `chao/objetos/acima`, tiles animados e mapa geral (M). O Marco A troca as bordas pela praça de portais. |
 | Herói | Andar em grade com fila de entrada, esquiva (Shift), ataque por clique ou Espaço com recarga compartilhada de 0,5 s, alvo com o botão direito e as habilidades F1–F4 (Golpe pesado, Lâmina de vento, Investida e Golpe final), que gastam mana. |
 | Progressão | Nível e XP (`requiredXp = 60 + (n-1)·30`). Vida máxima de `48 + (n-1)·12`, dano de `8 + (n-1)·3 + armas`. Mana fixa em 24. Regenera +1 de mana e +1 de vida (fora de combate) por ciclo. |
 | Inimigos | Rato, goblin, esqueleto, lobo, orc e troll, **um de cada, todos na Cripta**. Avisam o tile do ataque antes do golpe. Ao morrer, não reaparecem enquanto você está no mapa. |
@@ -77,7 +95,14 @@
 ## 4. Marcos (roadmap)
 
 A ordem importa: cada marco se apoia no anterior. O detalhe de cada item está em
-`MECANICAS-FALTANTES.md`.
+`MECANICAS-FALTANTES.md`. Ordem atual: **Marco A (Arenas) → Marco 2 → Marco 3 …**; o Marco 1 (polimento)
+pode correr em paralelo quando não tocar nos mesmos arquivos.
+
+### Marco A: Arenas (prioridade; vem antes do Marco 2)
+- A.0 Visão, plano e molde (feito). A.1 Vila de Adriel e praça dos 12 portais, sem troca pelas bordas.
+  A.2 Molde de arena (dados em `src/config/arenas.ts`). A.3 Molde de chefe (barra, entrada/saída, 1–4 fases,
+  escala enorme). A.4 As 3 arenas e o Troll-chefe. A.5 Save, atalhos F8 e testes.
+- Plano técnico: `docs/planos/marco-a-arenas.md`. Arenas 4 a 12: `docs/planos/molde-arena-chefe.md`.
 
 ### Marco 1: Polimento do que já existe (prompts prontos)
 - 1.1 Movimento fluido de todos os personagens (`WalkAnimator`, câmera, interpolação online).
@@ -86,21 +111,27 @@ A ordem importa: cada marco se apoia no anterior. O detalhe de cada item está e
 
 ### Marco 2: Núcleo de RPG (o que falta para o jogo "ter loop")
 - Consumíveis (poções de vida e mana) e barra de atalhos.
-- Reaparecimento de monstros, áreas de caça e penalidade leve ao morrer.
+- Reaparecimento de monstros, áreas de caça e penalidade leve ao morrer. **Muda com o Marco A:** a arena já
+  reinicia a cada entrada e a morte já volta à vila; sobra a penalidade e, se o usuário quiser, caça fora das arenas.
 - Mana e atributos que crescem com o nível, com tela de status completa.
 - Tabelas de loot por monstro, raridade dos itens e ouro com uso real.
-- Diálogos de NPC (o guarda ganha função) e sistema de missões.
+- Diálogos de NPC (o guarda ganha função) e sistema de missões. **Muda:** a linha principal segue a ordem
+  das arenas.
 
 ### Marco 3: Conteúdo e progressão
-- Povoar as regiões com grupos de monstros e mais variedade por mapa.
-- Troll como mini-chefe, com arena e recompensa.
+- ~~Povoar as regiões com grupos de monstros (3.1)~~ **sai**: os monstros de cada arena são distribuídos na A.4.
+- ~~Troll como mini-chefe (3.2)~~ **sai**: o Troll é o chefe da arena 1 (A.4); a mecânica única dele vira tarefa
+  própria depois.
 - Forja de Bram: melhorar armas (o README já promete "prepare sua arma na forja").
-- Novas regiões e os outros dragões chefes, um de cada vez.
-- Pós-jogo depois do Velak: modo de desafio ou Novo Jogo+.
+- **Muda:** "novas regiões e dragões" vira **nova arena + chefe por portal (4 a 12)**, seguindo o molde.
+- Mecânica única de cada chefe (Troll, Varkhaz, Velak e os novos), uma tarefa por chefe.
+- Pós-jogo: revisar quando houver 12 arenas (o fim deixa de ser o Velak).
 
 ### Marco 4: Interface e qualidade de vida
-- Barra de chefe em camadas (arte do Nano Banana), tooltips comparativos e opções de controle.
-- Tutorial inicial curto, diário de missões e indicadores no minimapa.
+- Barra de chefe em camadas (arte do Nano Banana; **muda:** a barra genérica já nasce na A.3), tooltips
+  comparativos e opções de controle.
+- Tutorial inicial curto, diário de missões e indicadores no minimapa (**muda:** o minimapa da arena mostra
+  passagem e sala do chefe).
 - Vários slots de save e exportar ou importar o save.
 
 ### Marco 5: Online de verdade (só depois que o single player estiver redondo)

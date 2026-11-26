@@ -31,8 +31,10 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 ## Estado (atualizado em 26/11/2026, v0.9.0, commit `2b554f9`)
 - Feito: 4 regiões, combate com esquiva/alvo/F1–F4, armas à distância, Varkhaz e Velak, 13 itens, 2 lojas, save, arte 0–7, modo dev, online básico, instalador.
 - Refatoração do `GameScene` concluída (1.550 → 549 linhas, meta < 600). Smoke automático pronto.
-- Checklist: todas as etapas ainda `[ ]`. 1.1 (movimento fluido) e 1.2 (armas) parecem feitas: conferir o aceite antes de marcar.
-- Próximo: Marco 2 (consumíveis, atributos, reaparecimento, morte, loot, diálogos, missões).
+- Checklist: 1.1 (movimento fluido) e 1.2 (armas) parecem feitas: conferir o aceite antes de marcar.
+- **Visão nova: jogo de arenas.** Vila de Adriel com praça de 12 portais (3 ativos), cada um leva a uma arena instanciada com chefe. **O Marco A (Arenas) vem antes do Marco 2.**
+- Marco A: passo A.0 (visão, plano e molde) feito. Plano técnico em `docs/planos/marco-a-arenas.md`; arenas 4–12 em `docs/planos/molde-arena-chefe.md`.
+- Próximo: **A.1** (Vila de Adriel, praça dos portais, fim da troca pelas bordas). Depois A.2–A.5 e só então o Marco 2.
 
 ## Documentos grandes: abrir só na etapa que precisa
 | Documento | Quando |
@@ -41,4 +43,4 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 | `PLANO-DE-DESENVOLVIMENTO.md` | planejar marco novo ou decisão de rumo (Arquiteto, G-Orquestrador) |
 | `docs/prompts/nano-banana-assets.md`, `docs/arte/velak-prompts.md`, `docs/prompts/movimento-fluido-e-armas.md` | só em etapa de arte que pede prompt ou cita o arquivo |
 | `docs/arte/biblia-visual.md` | só em tarefa de arte (G-Front) |
-| `docs/planos/*.md` | só a etapa que segue aquele plano |
+| `docs/planos/*.md` | só a etapa que segue aquele plano (Marco A: `marco-a-arenas.md`) |
