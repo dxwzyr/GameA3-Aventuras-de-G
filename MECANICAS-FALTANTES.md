@@ -121,11 +121,14 @@ Use o prompt completo **"2. Gráfico das armas"** do mesmo arquivo. Faça depois
   mana e Antídoto (cura o veneno, que deve passar a afetar o herói também). Itens empilháveis
   (quantidade por espaço da mochila).
 - Alda vende os consumíveis. Os monstros podem derrubá-los.
-- Barra de atalhos com 4 espaços para consumíveis nas teclas **1–4** (F1–F4 continuam sendo as
-  habilidades). Arraste da mochila para o atalho.
+- Teclas (decisão do usuário, 26/11/2026): as **habilidades passam a ser 1, 2, 3, 4** (antes F1–F4;
+  remapear tudo, inclusive ícones, legendas e dicas na tela). As **poções ficam numa barra de atalhos de
+  5 espaços nas teclas F1–F5**. Arraste da mochila para o atalho.
 - Recarga própria das poções (por exemplo, 1,5 s), separada da recarga de ataque.
 - **Aceite:** usar uma poção cura, toca um som e um efeito, gasta uma unidade e salva. Funciona no
-  catálogo do modo dev. Saves antigos carregam com a mochila intacta.
+  catálogo do modo dev. Habilidades respondem a 1–4 e poções a F1–F5, sem conflito.
+  **Save antigo:** não precisa ser mantido nesta etapa (decisão do usuário); o formato pode mudar e o
+  usuário apaga o save antigo.
 
 ### [ ] 2.2 Mana, atributos e tela de status
 **Hoje:** `maxMana = 24` fixa. O nível só aumenta a vida e o dano. A defesa vem só dos itens.
@@ -218,7 +221,7 @@ têm monstros comuns.
 - **Aceite:** o bônus entra na fórmula única de dano (etapa 2.2) e é salvo na instância do item (etapa 2.5).
 
 ### [ ] 3.4 Habilidades que evoluem
-- As habilidades F1–F4 são liberadas por nível (hoje todas existem desde o início) e ganham ícones na
+- As habilidades 1–4 são liberadas por nível (hoje todas existem desde o início) e ganham ícones na
   barra.
 - Ao chegar a certos níveis, o jogador escolhe 1 entre 2 melhorias (por exemplo, a Investida atordoa
   ou atravessa).

@@ -9,7 +9,8 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - RPG 2D de cima, pixel art, guerreiro em grade. Phaser 3.90 + TypeScript + Vite 7, `grid-engine`, mapas do Tiled, Electron 45, Colyseus 0.18.
 - Proibido asset, nome ou mapa do Tibia. Asset de terceiros = licença em `public/assets/characters/CREDITS.txt`.
 - `GameScene.ts` e `UIScene.ts` não crescem: código novo em `src/systems/`, `src/ui/`, `src/entities/`; números só em `src/config/`.
-- Save antigo (`aventuras-de-g:1`) sempre carrega: campo novo = valor padrão + migração em `src/systems/progress.ts`.
+- Save antigo: na 2.1 o usuário liberou quebrar o formato (ele apaga o save antigo). Fora isso, campo novo = valor padrão + migração em `src/systems/progress.ts`.
+- Teclas: habilidades **1–4**; poções **F1–F5** (barra de 5 atalhos); F8 = modo dev.
 - Novidade ganha atalho no modo dev (F8). Textos do jogo e comentários em português.
 - Fim de tarefa: `npm test` + `npm run build` passando, `git diff --check` limpo, commit descritivo em português só dos seus arquivos, `git pull --rebase origin main`, push confirmado (`git log origin/main -1`).
 - Nunca: `push --force`, `--amend` em commit enviado, rebase em `main`, mexer no `CLAUDE.md`, apagar trabalho dos outros. Voltar atrás = `git revert`.
@@ -31,7 +32,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 | `server/` · `electron/` · `scripts/` | Colyseus · app de desktop · launcher, instalador, smoke, `arte/*` |
 
 ## Estado (atualizado em 26/11/2026, v0.9.0, commit `2b554f9`)
-- Feito: 4 regiões, combate com esquiva/alvo/F1–F4, armas à distância, Varkhaz e Velak, 13 itens, 2 lojas, save, arte 0–7, modo dev, online básico, instalador.
+- Feito: 4 regiões, combate com esquiva/alvo/habilidades 1–4, armas à distância, Varkhaz e Velak, 13 itens, 2 lojas, save, arte 0–7, modo dev, online básico, instalador.
 - Refatoração do `GameScene` concluída (1.550 → 549 linhas, meta < 600). Smoke automático pronto.
 - Marco A aprovado pelo usuário em 26/11/2026, decisões definitivas: item único por chefe, Grakkar chefe da arena 1, morte sem penalidade.
 - 1.1 (movimento fluido) fechada (`a7ba2d9`; `arte:movimento` e `arte:diff` passam, baseline regerado). 

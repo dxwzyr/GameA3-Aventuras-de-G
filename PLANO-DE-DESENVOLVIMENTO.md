@@ -56,7 +56,7 @@
 | --- | --- |
 | Base técnica | Phaser 3.90, TypeScript, Vite 7, grid-engine 2.48.2, phaser3-rex-plugins, mapas do Tiled e app de desktop em Electron 45. Resolução interna de 480×270 com zoom inteiro. |
 | Mapas | 4 regiões ligadas pelas bordas (`cidade`, `ruinas`, `cume`, `sonho`), cada uma com fundo pintado, colisão `ge_collide`, camadas `chao/objetos/acima`, tiles animados e mapa geral (M). O Marco A troca as bordas pela praça de portais. |
-| Herói | Andar em grade com fila de entrada, esquiva (Shift), ataque por clique ou Espaço com recarga compartilhada de 0,5 s, alvo com o botão direito e as habilidades F1–F4 (Golpe pesado, Lâmina de vento, Investida e Golpe final), que gastam mana. |
+| Herói | Andar em grade com fila de entrada, esquiva (Shift), ataque por clique ou Espaço com recarga compartilhada de 0,5 s, alvo com o botão direito e as habilidades 1–4 (Golpe pesado, Lâmina de vento, Investida e Golpe final), que gastam mana. |
 | Progressão | Nível e XP (`requiredXp = 60 + (n-1)·30`). Vida máxima de `48 + (n-1)·12`, dano de `8 + (n-1)·3 + armas`. Mana fixa em 24. Regenera +1 de mana e +1 de vida (fora de combate) por ciclo. |
 | Inimigos | Rato, goblin, esqueleto, lobo, orc e troll, **um de cada, todos na Cripta**. Avisam o tile do ataque antes do golpe. Ao morrer, não reaparecem enquanto você está no mapa. |
 | Chefes | Varkhaz (2 fases, arena e marcação no chão) e Velak (4 fases, teleporte, eco dos ataques e trilha musical por fase). |

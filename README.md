@@ -42,7 +42,7 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
 | I | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
-| F1–F4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
+| 1–4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
 | T | Alternar entre as munições compatíveis em estoque |
 | M ou clique no minimapa | Abrir o mapa geral e ver as regiões descobertas |
 | Esc | Pausar o jogo ou fechar o painel atual |
@@ -73,7 +73,7 @@ Bram vende armas e lotes de munição em abas separadas. Equipe a arma pela moch
 | Besta do vigia | 7 | Virotes de aço |
 | Azagaias | 4 | Dardos de arremesso |
 
-Cada disparo consome uma unidade, inclusive se o alvo se mover antes do impacto. A arma precisa de linha de tiro livre. O fogo dá dano adicional, o gelo reduz a velocidade dos inimigos comuns e o veneno causa dano após o impacto. Com arma à distância equipada, F1–F4 são disparos especiais que gastam mana e munição. Estoque e seleção são salvos junto com o equipamento.
+Cada disparo consome uma unidade, inclusive se o alvo se mover antes do impacto. A arma precisa de linha de tiro livre. O fogo dá dano adicional, o gelo reduz a velocidade dos inimigos comuns e o veneno causa dano após o impacto. Com arma à distância equipada, as teclas 1–4 são disparos especiais que gastam mana e munição. Estoque e seleção são salvos junto com o equipamento.
 
 ## Velak, o chefe final
 
