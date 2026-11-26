@@ -32,7 +32,17 @@ export class ArenaWiring {
     // Só para o smoke: a cena do jogo (e o menu) já existe.
     Object.assign(window, { __jogoPronto: true });
     // Só para o smoke: cada início de cena publica o mapa atual (o smoke espera por isso, não por sleep).
-    if (scene.state.devMode) Object.assign(window, { __devMapa: scene.progress.mapa });
+    if (scene.state.devMode) {
+      delete (window as unknown as { __devArena?: unknown }).__devArena; // gancho velho de outra cena não vale mais
+      Object.assign(window, { __devMapa: scene.progress.mapa, __devJogo: {
+        /** Teleporta o herói para o portal da praça (sem trocar de cena à força: o `update` faz a viagem). */
+        portalDaPraca: (ordem: number) => {
+          const portal = scene.world.portals.find(item => item.ordem === ordem);
+          if (portal) scene.gridEngine.setPosition(hero, portal.tile);
+          return !!portal;
+        }
+      } });
+    }
     const arena = arenaPorMapa(scene.progress.mapa);
     if (!arena) return;
     const layout = scene.world.arenaLayout;
@@ -189,17 +199,51 @@ export class ArenaWiring {
       mapa: this.scene.progress.mapa,
       salaDoChefe: () => this.irParaSalaDoChefe(), matarChefe: () => this.matarChefe(),
       estado: () => ({ sprite: this.spriteDoChefe(), fase: this.run?.fase, chefeVivo: !!this.chefe && this.scene.world.monsters.has(this.chefe.id), invulneravel: this.chefeInvulneravel, vencidas: [...this.scene.progress.arenasVencidas] }),
+      monstrosVivos: () => this.comuns().length,
+      matarMonstros: () => this.matarMonstros(),
+      passagemAberta: () => this.bloqueios.length === 0,
+      fase: () => this.run?.fase,
+      matarHeroi: () => this.matarHeroi(),
+      moverHeroiPara: (x: number, y: number) => { this.scene.gridEngine.setPosition(hero, { x, y }); },
+      andarPara: (x: number, y: number) => { this.scene.gridEngine.moveTo(hero, { x, y }); },
+      posicaoHeroi: () => ({ ...this.scene.gridEngine.getPosition(hero) }),
+      layout: () => this.scene.world.arenaLayout,
+      cameraSegueHeroi: () => (this.scene.cameras.main as unknown as { _follow?: unknown })._follow === this.scene.world.player,
       irAoPortal: () => { const s = this.scene.world.arenaLayout?.saida; if (s) this.scene.gridEngine.setPosition(hero, s); }
     } });
   }
 
+  private comuns(): Monster[] {
+    return [...this.scene.world.monsters.values()].filter(monster => !this.scene.isBoss(monster));
+  }
+
+  /** Atalho dev: mata os monstros comuns pelo caminho normal (dispara `monstroMorreu`). */
+  private matarMonstros(): number {
+    const { scene } = this;
+    if (!scene.state.devMode) return 0;
+    const lista = this.comuns();
+    for (const monster of lista) scene.sceneCombat.damageMonster(monster, monster.vida);
+    return lista.length;
+  }
+
+  /** Atalho dev: zera a vida ignorando a imortalidade e segue o caminho real de morte (`heroiCaiu`). */
+  private matarHeroi(): void {
+    const { scene } = this;
+    if (!scene.state.devMode) return;
+    scene.state.progress.vida = 0;
+    heroiCaiu(scene);
+  }
+
   /** Só para o smoke: textura, visibilidade e se o sprite do chefe cai dentro da câmera. */
-  private spriteDoChefe(): { textura: string; visivel: boolean; alpha: number; naTela: boolean; x: number; y: number; vista: number[]; escala: number } | null {
+  private spriteDoChefe(): { textura: string; visivel: boolean; alpha: number; naTela: boolean; fracao: number; x: number; y: number; vista: number[]; escala: number } | null {
     const sprite = this.chefe?.sprite;
     if (!sprite || !sprite.active) return null;
     const vista = this.scene.cameras.main.worldView;
     const caixa = sprite.getBounds();
-    return { textura: sprite.texture.key, visivel: sprite.visible, alpha: sprite.alpha, naTela: caixa.right > vista.x && caixa.x < vista.right && caixa.bottom > vista.y && caixa.y < vista.bottom, x: sprite.x, y: sprite.y, vista: [vista.x, vista.y, vista.width, vista.height], escala: sprite.scaleX };
+    const w = Math.max(0, Math.min(caixa.right, vista.right) - Math.max(caixa.x, vista.x));
+    const h = Math.max(0, Math.min(caixa.bottom, vista.bottom) - Math.max(caixa.y, vista.y));
+    const fracao = caixa.width * caixa.height > 0 ? (w * h) / (caixa.width * caixa.height) : 0;
+    return { fracao, textura: sprite.texture.key, visivel: sprite.visible, alpha: sprite.alpha, naTela: caixa.right > vista.x && caixa.x < vista.right && caixa.bottom > vista.y && caixa.y < vista.bottom, x: sprite.x, y: sprite.y, vista: [vista.x, vista.y, vista.width, vista.height], escala: sprite.scaleX };
   }
 
   private abrirPassagem(): void {

@@ -97,6 +97,32 @@ try {
   // Fluxo completo da Cripta (Grakkar): sala do chefe → entrada → matar o chefe (gancho dev) → vitória → portal → Vila.
   await irPara(page, 'ruinas', 555);
   await ate(page, () => window.__devArena?.mapa === 'ruinas');
+  const espera = (rotulo, fn, arg, ms) => ate(page, fn, arg, ms).then(() => true, () => { erros.push(`Cripta ${rotulo}: tempo esgotado`); return false; });
+  // (b) passagem bloqueada com monstros vivos; abre ao matar o último.
+  const ini = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fase: window.__devArena.fase() }));
+  if (ini.vivos <= 0 || ini.aberta || ini.fase !== 'monstros') erros.push(`Cripta (b): esperava monstros vivos e passagem fechada, veio ${JSON.stringify(ini)}`);
+  await page.evaluate(() => window.__devArena.matarMonstros());
+  await espera('(b) passagem abre', () => window.__devArena.passagemAberta() && window.__devArena.fase() === 'passagem-aberta');
+  const vivosDepois = await page.evaluate(() => window.__devArena.monstrosVivos());
+  if (vivosDepois !== 0) erros.push(`Cripta (b): sobraram ${vivosDepois} monstros`);
+  // (a) pelo portal real: o herói caminha da entrada, atravessa a passagem e entra na sala; câmera vai ao chefe e volta.
+  const alvo = await page.evaluate(() => { const l = window.__devArena.layout(); return { x: l.chefe.x, y: l.chefe.y + 4 }; });
+  await page.evaluate(a => window.__devArena.andarPara(a.x, a.y), alvo);
+  await espera('(a) chefe entrando', () => ['chefe-entrando', 'luta'].includes(window.__devArena.fase()), undefined, 60000);
+  await espera('(a) câmera mostra o chefe', () => window.__devArena.estado().sprite?.naTela === true, undefined, 15000);
+  await espera('(a) luta e câmera de volta ao herói', () => window.__devArena.fase() === 'luta' && window.__devArena.cameraSegueHeroi(), undefined, 20000);
+  await espera('(a) herói chegou', a => { const p = window.__devArena.posicaoHeroi(); return p.x === a.x && p.y === a.y; }, alvo, 30000);
+  await espera('(a) Grakkar visível (>=50% na tela)', () => window.__devArena.estado().sprite?.fracao >= 0.5, undefined, 20000);
+  await page.screenshot({ path: join(shotDir, '07a-cripta-portal-real.png') });
+  // (c) morrer na luta (mesmo no DEV IMORTAL) → Vila; reentrar pelo portal 1 reinicia a arena.
+  await page.evaluate(() => window.__devArena.matarHeroi());
+  await espera('(c) volta à Vila', () => window.__devMapa === 'cidade');
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => window.__devJogo.portalDaPraca(1));
+  await espera('(c) reentra na Cripta', () => window.__devMapa === 'ruinas' && window.__devArena?.mapa === 'ruinas');
+  const re = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fase: window.__devArena.fase(), chefe: window.__devArena.estado().chefeVivo }));
+  if (re.vivos <= 0 || re.aberta || re.fase !== 'monstros' || !re.chefe) erros.push(`Cripta (c): arena não reiniciou, veio ${JSON.stringify(re)}`);
+  await page.waitForTimeout(1500);
   await salaDoChefe(page);
   await ate(page, () => { const e = window.__devArena?.estado(); return e?.fase === 'luta' && e.chefeVivo && !e.invulneravel && e.sprite; }).catch(() => {});
   const antes = await page.evaluate(() => window.__devArena?.estado());
