@@ -33,6 +33,7 @@ import { SceneAudio } from '../systems/SceneAudio';
 import { SceneDev } from '../systems/SceneDev';
 import { SceneVisuals } from '../systems/SceneVisuals';
 import { SceneCombat } from '../systems/SceneCombat';
+import { SceneDrops } from '../systems/SceneDrops';
 import { SceneGetters, type BossStatus, type MinimapData } from '../systems/SceneGetters';
 
 const hero = 'player';
@@ -53,13 +54,6 @@ interface RunOptions {
   dev?: boolean;
 }
 
-interface Drop {
-  id: string;
-  tile: Tile;
-  marker: Phaser.GameObjects.Container;
-  dispose(): void;
-}
-
 export class GameScene extends Phaser.Scene {
   declare gridEngine: GridEngine;
   progress!: Progress;
@@ -73,7 +67,6 @@ export class GameScene extends Phaser.Scene {
   messages: string[] = [];
   private sprites = new Map<string, Phaser.GameObjects.Sprite>();
   private monsters = new Map<string, Monster>();
-  private drops = new Set<Drop>();
   private performing = new Map<string, number>();
   private heroEquipment!: HeroEquipment;
   private player!: Phaser.GameObjects.Sprite;
@@ -102,6 +95,7 @@ export class GameScene extends Phaser.Scene {
   private sceneVisuals!: SceneVisuals;
   private sceneCombat!: SceneCombat;
   private getters!: SceneGetters;
+  private sceneDrops!: SceneDrops;
   private tileAnimation!: TileAnimation;
   readonly graphics = readGraphics();
   private lastBossPhase = 0;
@@ -154,7 +148,14 @@ export class GameScene extends Phaser.Scene {
     this.guests.clear();
     this.onlineStatus = '';
     this.monsters.clear();
-    this.clearDrops();
+    this.sceneDrops?.clear();
+    this.sceneDrops = new SceneDrops({
+      add: this.add,
+      tweens: this.tweens,
+      tileSize,
+      showItemIcon: (image, item) => showItemIcon(image, item),
+      pickup: (id, tile, onTaken) => this.inventoryActions.pickup(id, tile, onTaken)
+    });
     this.performing.clear();
     this.target = undefined;
     this.merchants.clear();
@@ -193,8 +194,8 @@ export class GameScene extends Phaser.Scene {
         this.varkhazMusic?.start();
       },
       interact: shop => this.interact(shop),
-      clearDrops: () => this.clearDrops(),
-      drop: (item, tile) => this.drop(item, tile),
+      clearDrops: () => this.sceneDrops.clear(),
+      drop: (item, tile) => this.sceneDrops.drop(item, tile),
       placeSign: (tile, name, offset) => this.placeSign(tile, name, offset),
       markTrail: (edge, start, label) => this.markTrail(edge, start, label)
     });
@@ -325,7 +326,7 @@ export class GameScene extends Phaser.Scene {
       startMusic: () => this.sceneAudio.startMusic(),
       getMusic: () => this.music,
       setMusic: music => { this.music = music; },
-      drop: (item, tile) => this.drop(item, tile),
+      drop: (item, tile) => this.sceneDrops.drop(item, tile),
       say: text => this.say(text),
       pose: (id, key, duration) => this.pose(id, key, duration),
       float: (sprite, text, color) => this.float(sprite, text, color),
@@ -469,7 +470,7 @@ export class GameScene extends Phaser.Scene {
     document.addEventListener('visibilitychange', visibility);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.enemyCombat.clear();
-      this.clearDrops();
+      this.sceneDrops.clear();
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, onPostUpdate);
       step.unsubscribe();
       finished.unsubscribe();
@@ -740,54 +741,6 @@ export class GameScene extends Phaser.Scene {
         onComplete: () => spark.destroy()
       });
     }
-  }
-
-  private clearDrops(): void {
-    for (const drop of this.drops) drop.dispose();
-    this.drops.clear();
-  }
-
-  private drop(item: Item, tile: Tile): void {
-    const x = tile.x * tileSize + 16;
-    const y = tile.y * tileSize + 17;
-    const box = this.add.rectangle(0, 0, 20, 20, 0x211f21).setStrokeStyle(1, item.cor);
-    const symbol = showItemIcon(this.add.image(0, -1, 'items', item.icone), item);
-    const relic = item.id === 'adaga-sonho'
-      ? this.add.sprite(0, -4, 'velak-adaga-drop').play('velak-adaga-brilho')
-      : undefined;
-    const marker = this.add.container(x, y, relic ? [box, relic, symbol.setPosition(0, -19)] : [box, symbol])
-      .setSize(relic ? 42 : 20, relic ? 48 : 20).setDepth(1450);
-    let pulse: Phaser.Tweens.Tween | undefined;
-    if (item.tipo === 'arma') {
-      const glow = this.add.rectangle(0, 0, 22, 22).setStrokeStyle(1, item.cor).setAlpha(0.25);
-      marker.addAt(glow, 0);
-      const glowPulse = this.tweens.add({ targets: glow, alpha: 0.65, duration: 630, yoyo: true, repeat: -1 });
-      pulse = glowPulse;
-      glow.once(Phaser.GameObjects.Events.DESTROY, () => glowPulse.stop());
-    }
-    let disposed = false;
-    let onPointerDown: ((pointer: Phaser.Input.Pointer) => void) | undefined;
-    const drop: Drop = {
-      id: item.id, tile, marker,
-      dispose: () => {
-        if (disposed) return;
-        disposed = true;
-        if (onPointerDown) marker.off('pointerdown', onPointerDown);
-        pulse?.stop();
-        marker.destroy();
-      }
-    };
-    this.drops.add(drop);
-    onPointerDown = pointer => { if (pointer.leftButtonDown()) this.pickup(drop); };
-    marker.setInteractive({ useHandCursor: true }).on('pointerdown', onPointerDown);
-  }
-
-  private pickup(drop: Drop): void {
-    if (!this.drops.has(drop)) return;
-    this.inventoryActions.pickup(drop.id, drop.tile, () => {
-      drop.dispose();
-      this.drops.delete(drop);
-    });
   }
 
   equip(index: number, slot: Slot): boolean {
