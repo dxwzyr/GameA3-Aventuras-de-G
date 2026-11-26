@@ -62,6 +62,8 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - 2.4 feita: morte perde 10% do XP e 10% do ouro e dá a Marca da Queda (sem efeito por enquanto); painel "VOCÊ MORREU" (`DeathBanner`) segura a volta à vila até o botão "Voltar à vila" (evento `morte-confirmada`, fallback 60 s); ícone da Marca ao lado da barra de vida (`DebuffIcons`); F8: "Ver tela morte" e "Marca da Queda". Dev: imortal, sem penalidade. 2.4b: letreiro em imagem (`letreiro-morte.png`), tela escurece aos poucos com zoom/brilho/brasas, música `morte.mp3` 1x por morte (respeita Mudo); tempos em `telaMorte` (`config/death.ts`), lógica em `ui/ControleMorte`.
 - Pacote de economia feito (checar, mapa, gancho pre-push, atualizador PT-BR). Medir próximo marco em `docs/custos-bots.md`.
 - L.1 feita (Back 489e990 + Front 0f9d222): launcher Electron (`Jogar.cmd`, `/antigo` = caminho antigo), ATUALIZAR/JOGAR, versão única em `src/config/versao.ts` lida do package.json, plano em docs/planos/l1-launcher.md
+  - L.1b (98e793b): o exe instalado abre o launcher por padrão (`--jogo` abre o jogo direto; `npm run app` segue abrindo o jogo). Instalar-Rapido reinstala se a cópia não tem o launcher e grava `.aventuras-repo`; o ATUALIZAR da cópia instalada usa esse repositório e chama o instalar-rapido.
+  - Teste do caminho instalado: `npm run testar:launcher -- --instalado` (lê o .lnk do Menu Iniciar).
 
 ## Documentos grandes: abrir só na etapa que precisa
 | Documento | Quando |
