@@ -102,7 +102,7 @@ Use o prompt completo **"1. Animação fluida de movimento"** de `docs/prompts/m
 - **Aceite:** o teste `npm run arte:movimento` falha antes e passa depois. O visual parado não muda
   (`arte:diff`).
 
-### [x] 1.2 Gráfico e ataque das armas (conferida; `arte:armas` consertado, ver commit desta etapa)
+### [x] 1.2 Gráfico e ataque das armas (conferida; `arte:armas` consertado, 5fdd10d)
 Use o prompt completo **"2. Gráfico das armas"** do mesmo arquivo. Faça depois da etapa 1.1.
 - **Resumo:** arma em mão na escala 1:1 (sem `setDisplaySize` fracionário nem rotação livre), camada
   atrás ou na frente do corpo conforme o quadro, um único escudo, animação de ataque por família de
