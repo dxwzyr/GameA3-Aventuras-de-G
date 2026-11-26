@@ -33,6 +33,7 @@ import { SceneAudio } from '../systems/SceneAudio';
 import { SceneDev } from '../systems/SceneDev';
 import { SceneVisuals } from '../systems/SceneVisuals';
 import { SceneCombat } from '../systems/SceneCombat';
+import { SceneGetters, type BossStatus, type MinimapData } from '../systems/SceneGetters';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -100,6 +101,7 @@ export class GameScene extends Phaser.Scene {
   private sceneDev!: SceneDev;
   private sceneVisuals!: SceneVisuals;
   private sceneCombat!: SceneCombat;
+  private getters!: SceneGetters;
   private tileAnimation!: TileAnimation;
   readonly graphics = readGraphics();
   private lastBossPhase = 0;
@@ -118,6 +120,19 @@ export class GameScene extends Phaser.Scene {
     this.muted = data.muted ?? readSoundMuted();
     this.playTime = 0;
     this.lastBossPhase = 0;
+    this.getters = new SceneGetters({
+      progress: () => this.progress,
+      tileOf: id => this.gridEngine.getPosition(id),
+      board: () => this.board,
+      portals: () => this.portals,
+      merchants: () => this.merchants.values(),
+      monsters: () => this.monsters.values(),
+      velak: () => this.velak,
+      velakFight: () => this.velakFight,
+      dragon: () => this.dragon,
+      dragonFight: () => this.dragonFight,
+      attackCooldown: () => this.playerCombat.attackCooldown
+    });
     this.combatAudio = new CombatAudio(this);
     this.sceneAudio = new SceneAudio({
       muted: this.muted,
@@ -532,37 +547,10 @@ export class GameScene extends Phaser.Scene {
     return neighbors(this.position)[[Direction.UP, Direction.LEFT, Direction.DOWN, Direction.RIGHT].indexOf(direction)];
   }
 
-  get position(): Tile { return this.gridEngine.getPosition(hero); }
-
-  get minimap(): { width: number; height: number; markers: { tile: Tile; color: number }[] } {
-    return {
-      width: this.board.width,
-      height: this.board.height,
-      markers: [
-        ...this.portals.map(({ tile }) => ({ tile, color: 0xf7bc58 })),
-        ...[...this.merchants.values()].map(tile => ({ tile, color: 0x9be497 })),
-        ...[...this.monsters.values()].map(monster => ({
-          tile: this.gridEngine.getPosition(monster.id), color: this.isBoss(monster) ? 0xff833d : 0xf05e54
-        })),
-        { tile: this.position, color: 0xfaf8e0 }
-      ]
-    };
-  }
-
-  private isBoss(monster?: Monster): boolean {
-    return monster?.species === 'dragao' || monster?.species === 'velak';
-  }
-
-  get bossStatus(): { id: 'velak' | 'dragao'; life: number; total: number; phase: number } | undefined {
-    if (this.velak && this.velakFight?.active) {
-      // A barra de Velak é por fase: zera, enche de novo na troca e só a fase 4 vale a morte.
-      return { id: 'velak', life: this.velakFight.displayLife, total: this.velakFight.phaseTotal, phase: this.velakFight.phase };
-    }
-    if (this.dragon && this.dragonFight?.active) {
-      return { id: 'dragao', life: this.dragon.vida, total: this.dragon.stats.health, phase: this.dragonFight.phase };
-    }
-    return undefined;
-  }
+  get position(): Tile { return this.getters.position; }
+  get minimap(): MinimapData { return this.getters.minimap; }
+  get bossStatus(): BossStatus | undefined { return this.getters.bossStatus; }
+  private isBoss(monster?: Monster): boolean { return this.getters.isBoss(monster); }
 
   save(): void {
     if (this.playing && !this.transitioning && !this.devMode) {
@@ -715,28 +703,10 @@ export class GameScene extends Phaser.Scene {
       onComplete: () => labels.forEach(label => label.destroy()) });
   }
 
-  get damage(): number {
-    return 8 + (this.progress.nivel - 1) * 3 + Object.values(this.progress.equipamento)
-      .reduce((total, id) => total + (getItem(id)?.ataque ?? 0), 0);
-  }
-
-  get defense(): number {
-    return Object.values(this.progress.equipamento).reduce((total, id) => total + (getItem(id)?.defesa ?? 0), 0);
-  }
-
-  get rangedWeapon() {
-    const id = this.progress.equipamento.arma;
-    return id ? getItem(id)?.disparo : undefined;
-  }
-
-  get selectedAmmo(): AmmoId | null {
-    const weapon = this.rangedWeapon;
-    if (!weapon) return null;
-    const selected = this.progress.municaoAtiva;
-    if (selected && ammunition[selected].family === weapon.family) return selected;
-    const compatible = ammoIds.filter(id => ammunition[id].family === weapon.family);
-    return compatible.find(id => (this.progress.municao[id] ?? 0) > 0) ?? compatible[0] ?? null;
-  }
+  get damage(): number { return this.getters.damage; }
+  get defense(): number { return this.getters.defense; }
+  get rangedWeapon() { return this.getters.rangedWeapon; }
+  get selectedAmmo(): AmmoId | null { return this.getters.selectedAmmo; }
 
   selectAmmo(id: AmmoId): void {
     this.inventoryActions.selectAmmo(id);
@@ -853,9 +823,7 @@ export class GameScene extends Phaser.Scene {
     this.playerCombat.useAbility(index);
   }
 
-  get attackCooldown(): { remaining: number; progress: number } {
-    return this.playerCombat.attackCooldown;
-  }
+  get attackCooldown(): { remaining: number; progress: number } { return this.getters.attackCooldown; }
 
   /** Leva um personagem até o alvo ou, se o alvo estiver ocupado, ao vizinho livre mais próximo. */
   private approachTile(id: string, target: Tile, speed: number): void {
