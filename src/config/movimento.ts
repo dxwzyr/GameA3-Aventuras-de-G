@@ -7,8 +7,8 @@ export const movimento = {
   controlBuffer: 235,
   idleGrace: 45,
   footstepPan: 0.16,
-  // Um ciclo completo tem dois contatos, separados por um tile no cavaleiro.
-  cycleTiles: { cavaleiro: 2, outros: 1 },
+  // Ciclo dos monstros (dois contatos); o do herói vem de heroiQuadros.ts.
+  cycleTiles: { outros: 1 },
   guestDelay: 340,
   guestTeleportTiles: 2
 } as const;

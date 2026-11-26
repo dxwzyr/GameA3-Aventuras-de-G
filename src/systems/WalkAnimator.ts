@@ -1,11 +1,15 @@
 import type Phaser from 'phaser';
 import type { Direction } from 'grid-engine';
 import { movimento, tileSize } from '../config/movimento';
-import { framesPerDirection, idleFrame } from '../entities/warrior';
+import { heroiCicloMinimoTiles, heroiTilesPorQuadro } from '../config/heroiQuadros';
+import { idleFrame, walkFrames } from '../entities/warrior';
 
 export class WalkAnimator {
   private traveled = 0;
   private idleFor = 0;
+  /** Quadros e ciclo (px) da última atualização; o teste de fase lê. */
+  frames: number[] = [0];
+  cycle = tileSize;
   private x: number;
   private y: number;
 
@@ -27,7 +31,11 @@ export class WalkAnimator {
     const distance = Math.abs(sprite.x - this.x) + Math.abs(sprite.y - this.y);
     this.x = sprite.x;
     this.y = sprite.y;
-    const cycle = tileSize * (skin.startsWith('cavaleiro') ? movimento.cycleTiles.cavaleiro : movimento.cycleTiles.outros);
+    const frames = walkFrames(direction, skin);
+    const hero = skin.startsWith('cavaleiro');
+    const cycle = tileSize * (hero ? Math.max(heroiCicloMinimoTiles, frames.length * heroiTilesPorQuadro) : movimento.cycleTiles.outros);
+    this.frames = frames;
+    this.cycle = cycle;
     const before = this.traveled;
     if (moving || distance > 0) this.idleFor = 0;
     else this.idleFor += delta;
@@ -41,7 +49,7 @@ export class WalkAnimator {
     if (posing || skin === 'dragao' || skin.startsWith('velak-') || skin === 'guarda' || skin === 'ferreiro') return contact;
 
     const idle = idleFrame(direction, skin);
-    const frame = idle + Math.floor(this.traveled * framesPerDirection(skin) / cycle);
+    const frame = idle + frames[Math.floor(this.traveled * frames.length / cycle)];
     if (sprite.anims.isPlaying) sprite.stop();
     if (sprite.texture.key !== skin) sprite.setTexture(skin, frame).setOrigin(0);
     else if (Number(sprite.frame.name) !== frame) sprite.setFrame(frame);

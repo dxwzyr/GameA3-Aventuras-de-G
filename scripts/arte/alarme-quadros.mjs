@@ -9,6 +9,9 @@ const L = { pix: limite('pixelsDiferentesPct'), caixa: limite('caixaPx'), pes: l
 const excecoes = process.argv.includes('--sem-excecoes') ? [] :
   [...(fonte.match(/arteExcecoes[^=]*=\s*\[([\s\S]*?)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
 
+const heroi = await readFile(new URL('../../src/config/heroiQuadros.ts', import.meta.url), 'utf8');
+const listaHeroi = Object.fromEntries([...heroi.matchAll(/^\s+(baixo|esquerda|direita|cima):\s*\[([\d,\s]+)\]/gm)]
+  .map(m => [m[1], m[2].split(',').map(Number)]));
 const histograma = (p) => {
   const h = new Map(); let n = 0;
   for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 40) { n++; const k = ((p[i] >> 5) << 6) | ((p[i + 1] >> 5) << 3) | (p[i + 2] >> 5); h.set(k, (h.get(k) || 0) + 1); }
@@ -23,7 +26,10 @@ const distancia = (a, b) => {
 const achados = [];
 for (const t of await texturasAndando()) {
   const { quadros, tam } = await lerTextura(t, t.nome);
-  quadros.forEach((linha, d) => linha.forEach((p, q) => {
+  quadros.forEach((todos, d) => {
+   const ordem = t.nome.startsWith('cavaleiro') ? listaHeroi[direcoes[d]] : todos.map((_, i) => i + 1);
+   const linha = ordem.map(n => todos[n - 1]);
+   linha.forEach((p, q) => {
     const r = linha[(q + 1) % linha.length];
     let dif = 0, ops = 0;
     for (let i = 3; i < p.length; i += 4) { const a = p[i] > 40, b = r[i] > 40; if (a || b) ops++; if (a !== b) dif++; }
@@ -36,8 +42,9 @@ for (const t of await texturasAndando()) {
     if (Math.abs(n.pes - m.pes) > L.pes) motivos.push(`pés mudam ${n.pes - m.pes}px (limite ${L.pes})`);
     const c = distancia(histograma(p), histograma(r));
     if (c > L.cores) motivos.push(`cores/peças mudam ${c.toFixed(0)}% (limite ${L.cores}): escudo, capa ou lado do corpo`);
-    if (motivos.length) achados.push({ id: `${t.nome}/${direcoes[d]}/quadro ${q + 1}→${(q + 1) % linha.length + 1}`, motivos });
-  }));
+    if (motivos.length) achados.push({ id: `${t.nome}/${direcoes[d]}/quadro ${ordem[q]}→${ordem[(q + 1) % ordem.length]}`, motivos });
+  });
+  });
 }
 const novos = achados.filter(a => !excecoes.includes(a.id));
 const ativas = achados.length - novos.length;

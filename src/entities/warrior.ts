@@ -1,10 +1,19 @@
 import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import { enemies } from '../config/world';
+import { heroiQuadrosAndar } from '../config/heroiQuadros';
 
 export const directions = [Direction.DOWN, Direction.LEFT, Direction.RIGHT, Direction.UP];
 const row = (direction: Direction) => Math.max(0, directions.indexOf(direction));
 export const framesPerDirection = (skin: string) => skin.startsWith('cavaleiro') ? 6 : 4;
+
+const nomeDirecao = (direction: Direction) => (['baixo', 'esquerda', 'direita', 'cima'] as const)[row(direction)];
+
+/** Quadros (0 a 5, índice na folha) usados ao andar, em ordem. O herói usa só os que combinam; os outros, todos. */
+export function walkFrames(direction: Direction, skin: string): number[] {
+  if (!skin.startsWith('cavaleiro')) return Array.from({ length: framesPerDirection(skin) }, (_, i) => i);
+  return heroiQuadrosAndar[nomeDirecao(direction)].map(q => q - 1);
+}
 
 export function idleFrame(direction: Direction, skin = 'cavaleiro'): number {
   return skin === 'dragao' || skin.startsWith('velak-') ? 0 : framesPerDirection(skin) * row(direction);
@@ -16,11 +25,12 @@ export function registerAnimations(scene: Phaser.Scene): void {
   for (const skin of ['cavaleiro', 'cavaleiro-sem-arma', ...Object.keys(enemies).filter(id => id !== 'dragao' && id !== 'velak')]) {
     for (const direction of directions) {
       const start = idleFrame(direction, skin);
-      const walk = scene.anims.generateFrameNumbers(skin, { start, end: start + framesPerDirection(skin) - 1 });
+      const lista = walkFrames(direction, skin);
+      const walk = scene.anims.generateFrameNumbers(skin, { frames: lista.map(i => start + i) });
       scene.anims.create({ key: `${skin}-walk-${direction}`, frames: walk, frameRate: 10, repeat: -1 });
       scene.anims.create({
         key: `${skin}-slash-${direction}`,
-        frames: scene.anims.generateFrameNumbers(skin, { frames: [start, start + 2, start + 3, start] }),
+        frames: scene.anims.generateFrameNumbers(skin, { frames: [start, start + lista[Math.min(2, lista.length - 1)], start + lista[lista.length - 1], start] }),
         frameRate: 12
       });
     }

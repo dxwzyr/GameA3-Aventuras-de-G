@@ -151,7 +151,7 @@ try {
           previousDelta = delta;
           turned ||= w.world.player.y > y;
           const walk = w.state.walks.get('player');
-          const faseCorreta = Number(w.world.player.frame.name) % 6 === Math.floor(walk.traveled * 6 / 64);
+          const faseCorreta = Number(w.world.player.frame.name) % 6 === walk.frames[Math.floor(walk.traveled * walk.frames.length / walk.cycle)];
           phaseErrors += Number(walk.idleFor > 0 || !faseCorreta);
         }
         // Soltar a tecla mais antiga não deve alterar a direção enquanto a atual está pressionada.
