@@ -1,25 +1,17 @@
 import Phaser from 'phaser';
-import GridEngine, { Direction, NumberOfDirections } from 'grid-engine';
+import GridEngine from 'grid-engine';
 import { OnlineSession, type OnlinePlayer } from '../systems/online';
-import { HeroEquipment } from '../entities/HeroEquipment';
-import { attackBodyFrame, localHeroSkin } from '../config/weaponArt';
+import { localHeroSkin } from '../config/weaponArt';
 import { Monster } from '../entities/Monster';
-import { directions, idleFrame } from '../entities/warrior';
-import { getItem, items, stock, swordLoot, type Item, type Slot, type Shop } from '../config/items';
+import { idleFrame } from '../entities/warrior';
+import { getItem, type Slot, type Shop } from '../config/items';
 import { showItemIcon, tickItemIcons } from '../systems/SwordAura';
-import { maxMana, maxVida, newProgress, requiredXp, storeProgress, type Progress, type Tile } from '../systems/progress';
+import { maxMana, maxVida, newProgress, storeProgress, type Progress, type Tile } from '../systems/progress';
 
-import { isEnemy, isMap, maps, type MapId } from '../config/world';
+import { type MapId } from '../config/world';
 import { ammoIds, ammoLimit, ammunition, isAmmo, type AmmoId } from '../config/ranged';
-import { readGraphics, readSoundMuted, saveSoundMuted } from '../systems/settings';
-import { VelakFight } from '../systems/VelakFight';
-import { VelakMusic } from '../systems/VelakMusic';
-import { CombatAudio, type CombatCue } from '../systems/CombatAudio';
-import { DragonFight } from '../systems/DragonFight';
-import { VarkhazMusic } from '../systems/VarkhazMusic';
-import { WorldAtmosphere } from '../systems/WorldAtmosphere';
-import { TileAnimation } from '../systems/TileAnimation';
-import { visual } from '../config/visual';
+import { readGraphics, saveSoundMuted } from '../systems/settings';
+import { CombatAudio } from '../systems/CombatAudio';
 import { movimento, tileSize } from '../config/movimento';
 import { WalkAnimator } from '../systems/WalkAnimator';
 import { HeroMovement } from '../systems/HeroMovement';
@@ -38,6 +30,7 @@ import { SceneTarget } from '../systems/SceneTarget';
 import { SceneDrops } from '../systems/SceneDrops';
 import type { WorldPieces } from '../systems/WorldSceneSetup';
 import { RunState, type RunOptions } from '../systems/RunState';
+import { createEnemyCombat, createPlayerCombat, createSceneCombat } from '../systems/wiring/combatWiring';
 import { SceneGetters, type BossStatus, type MinimapData } from '../systems/SceneGetters';
 
 const hero = 'player';
@@ -54,25 +47,25 @@ interface Destination {
 export class GameScene extends Phaser.Scene {
   declare gridEngine: GridEngine;
   private online?: OnlineSession;
-  private sceneTarget!: SceneTarget;
+  sceneTarget!: SceneTarget;
   private sceneTravel!: SceneTravel;
-  private get target(): Monster | undefined { return this.sceneTarget.target; }
-  private heroMovement!: HeroMovement;
-  private inventoryActions!: InventoryActions;
-  private playerCombat!: PlayerCombat;
-  private enemyCombat!: EnemyCombat;
-  private music?: Phaser.Sound.BaseSound;
-  private sceneAudio!: SceneAudio;
+  get target(): Monster | undefined { return this.sceneTarget.target; }
+  heroMovement!: HeroMovement;
+  inventoryActions!: InventoryActions;
+  playerCombat!: PlayerCombat;
+  enemyCombat!: EnemyCombat;
+  music?: Phaser.Sound.BaseSound;
+  sceneAudio!: SceneAudio;
   private sceneDev!: SceneDev;
-  private sceneVisuals!: SceneVisuals;
-  private sceneCombat!: SceneCombat;
-  private getters!: SceneGetters;
-  private sceneDrops!: SceneDrops;
+  sceneVisuals!: SceneVisuals;
+  sceneCombat!: SceneCombat;
+  getters!: SceneGetters;
+  sceneDrops!: SceneDrops;
   readonly graphics = readGraphics();
-  private combatAudio!: CombatAudio;
+  combatAudio!: CombatAudio;
 
   readonly state = new RunState();
-  private get world(): WorldPieces { return this.state.world!; }
+  get world(): WorldPieces { return this.state.world!; }
 
   constructor() { super('Game'); }
 
@@ -280,55 +273,7 @@ export class GameScene extends Phaser.Scene {
       maxMana
     });
 
-    this.sceneCombat = new SceneCombat({
-      get progress() { return scene.state.progress; },
-      gridEngine: {
-        getPosition: id => scene.gridEngine.getPosition(id),
-        removeCharacter: id => scene.gridEngine.removeCharacter(id)
-      },
-      get sprites() { return scene.state.sprites; },
-      get walks() { return scene.state.walks; },
-      get performing() { return scene.state.performing; },
-      get monsters() { return scene.world.monsters; },
-      get target() { return scene.target; },
-      marker: { setVisible: visible => scene.world.marker.setVisible(visible) },
-      get velak() { return scene.world.velak; },
-      set velak(value) { scene.world.velak = value; },
-      get velakFight() { return scene.world.velakFight; },
-      set velakFight(value) { scene.world.velakFight = value as VelakFight | undefined; },
-      get dragon() { return scene.world.dragon; },
-      set dragon(value) { scene.world.dragon = value; },
-      get dragonFight() { return scene.world.dragonFight; },
-      set dragonFight(value) { scene.world.dragonFight = value as DragonFight | undefined; },
-      get varkhazMusic() { return scene.world.varkhazMusic; },
-      set varkhazMusic(value) { scene.world.varkhazMusic = value as VarkhazMusic | undefined; },
-      get velakMusic() { return scene.world.velakMusic; },
-      sceneAudio: {
-        playCombat: (cue, detune, pan) => scene.sceneAudio.playCombat(cue, detune, pan)
-      },
-      hurtPlayer: amount => scene.hurtPlayer(amount),
-      isBoss: monster => scene.isBoss(monster),
-      selectTarget: monster => scene.sceneTarget.select(monster),
-      startMusic: () => scene.sceneAudio.startMusic(),
-      getMusic: () => scene.music,
-      setMusic: music => { scene.music = music; },
-      drop: (item, tile) => scene.sceneDrops.drop(item, tile),
-      say: text => scene.say(text),
-      pose: (id, key, duration) => scene.sceneVisuals.pose(id, key, duration),
-      float: (sprite, text, color) => scene.sceneVisuals.float(sprite, text, color),
-      hitSparks: (sprite, color) => scene.sceneVisuals.hitSparks(sprite, color),
-      get playTime() { return scene.state.playTime; },
-      shakeCamera: (duration, strength) => scene.cameras.main.shake(duration, strength),
-      requiredXp: nivel => requiredXp(nivel),
-      maxVida: nivel => maxVida(nivel),
-      get tweens() { return scene.tweens; },
-      time: { delayedCall: (delay, callback) => scene.time.delayedCall(delay, callback) },
-      save: () => scene.save(),
-      items,
-      visual,
-      swordLoot,
-      stock: (shopId: string) => stock(shopId as Shop)
-    });
+    this.sceneCombat = createSceneCombat(this);
 
     for (const [id, sprite] of this.state.sprites) this.state.walks.set(id, new WalkAnimator(sprite));
     this.inventoryActions = new InventoryActions({
@@ -344,62 +289,8 @@ export class GameScene extends Phaser.Scene {
       sound: () => this.sceneAudio.playSound('item'),
       save: () => this.save()
     });
-    this.playerCombat = new PlayerCombat({
-      scene: this,
-      progress: this.state.progress,
-      player: this.world.player,
-      playerTile: () => this.position,
-      facing: () => this.gridEngine.getFacingDirection(hero),
-      turnTowards: direction => this.gridEngine.turnTowards(hero, direction),
-      target: () => this.target,
-      monsters: () => this.world.monsters.values(),
-      hasMonster: monster => this.world.monsters.has(monster.id),
-      tileOf: monster => this.gridEngine.getPosition(monster.id),
-      rangedWeapon: () => this.rangedWeapon,
-      selectedAmmo: () => this.selectedAmmo,
-      damage: () => this.damage,
-      now: () => this.state.playTime,
-      playing: () => this.state.playing,
-      transitioning: () => this.state.transitioning,
-      flying: () => this.state.flying,
-      uiBlocksCombat: () => this.sceneTarget.uiBlocksMovement(),
-      invulnerableUntil: () => this.heroMovement?.invulnerableUntil ?? 0,
-      heroMoving: () => this.gridEngine.isMoving(hero),
-      isBoss: monster => this.isBoss(monster),
-      isWalkable: tile => this.sceneVisuals.isWalkable(tile),
-      tileInDirection: direction => this.sceneVisuals.stepInDirection(direction),
-      setMonsterSpeed: (monster, speed) => this.gridEngine.setSpeed(monster.id, speed),
-      hand: (player, weapon, direction, frame) => this.world.heroEquipment.hand(player, weapon, direction, frame),
-      playCombat: (cue) => this.sceneAudio.playCombat(cue),
-      say: message => this.say(message),
-      save: () => this.save(),
-      damageMonster: (monster, amount, cue) => this.sceneCombat.damageMonster(monster, amount, cue),
-      hitSparks: (sprite, color) => this.sceneVisuals.hitSparks(sprite, color)
-    });
-    this.enemyCombat = new EnemyCombat({
-      playerTile: () => this.gridEngine.getPosition(hero),
-      tileOf: monster => this.gridEngine.getPosition(monster.id),
-      isMoving: monster => this.gridEngine.isMoving(monster.id),
-      isBlocked: tile => this.gridEngine.isBlocked(tile),
-      findPath: (from, to, maxPathLength) => this.gridEngine.findShortestPath(
-        { position: from, charLayer: undefined }, { position: to, charLayer: undefined }, { maxPathLength }),
-      moveTo: (monster, tile, maxPathLength) => this.gridEngine.moveTo(monster.id, tile, { maxPathLength }),
-      move: (monster, direction) => this.gridEngine.move(monster.id, direction),
-      turnTowards: (monster, direction) => this.gridEngine.turnTowards(monster.id, direction),
-      pose: (monster, name, duration) => this.sceneVisuals.pose(monster.id, name, duration),
-      hurtPlayer: amount => this.hurtPlayer(amount),
-      playCombat: cue => this.sceneAudio.playCombat(cue),
-      hasMonster: monster => this.world.monsters.has(monster.id),
-      transitioning: () => this.state.transitioning,
-      warning: tile => this.add.rectangle(tile.x * tileSize + 16, tile.y * tileSize + 16, 27, 27, 0xb74c38, 0.28)
-        .setStrokeStyle(1, 0xffa471).setDepth(15),
-      schedule: (delay, callback) => {
-        const timer = this.time.delayedCall(delay, callback);
-        return { remove: () => timer.remove(false) };
-      },
-      randomDirection: () => Phaser.Utils.Array.GetRandom(directions),
-      randomWanderDelay: () => Phaser.Math.Between(1300, 2600)
-    });
+    this.playerCombat = createPlayerCombat(this);
+    this.enemyCombat = createEnemyCombat(this);
     this.heroMovement = new HeroMovement(this, {
       isPlaying: () => this.state.playing,
       isTransitioning: () => this.state.transitioning,
@@ -524,7 +415,7 @@ export class GameScene extends Phaser.Scene {
   get position(): Tile { return this.getters.position; }
   get minimap(): MinimapData { return this.getters.minimap; }
   get bossStatus(): BossStatus | undefined { return this.getters.bossStatus; }
-  private isBoss(monster?: Monster): boolean { return this.getters.isBoss(monster); }
+  isBoss(monster?: Monster): boolean { return this.getters.isBoss(monster); }
 
   save(): void { this.sceneTravel.save(); }
 
@@ -538,7 +429,7 @@ export class GameScene extends Phaser.Scene {
     this.sceneAudio.toggleAudio();
   }
 
-  private hurtPlayer(amount: number): void {
+  hurtPlayer(amount: number): void {
     if (this.state.devMode || this.state.flying || this.state.transitioning || this.state.playTime < this.heroMovement.invulnerableUntil) return;
     const damage = Math.max(1, amount - this.defense);
     this.state.progress.vida = Math.max(0, this.state.progress.vida - damage);
