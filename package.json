@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "smoke": "node scripts/smoke-jogo.mjs",
     "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && node --check electron/main.cjs && vite build",
     "test": "vitest run",
     "preview": "vite preview --host 0.0.0.0",
