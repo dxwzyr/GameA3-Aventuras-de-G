@@ -1,15 +1,17 @@
 import type { MapId } from '../config/world';
-import { getItem, type Item } from '../config/items';
-import { ammoIds, ammoLimit, ammunition, isAmmo, type AmmoId } from '../config/ranged';
-import { maxMana, maxVida, type Progress, type Tile } from '../systems/progress';
+import type { Item } from '../config/items';
+import type { AmmoId } from '../config/ranged';
+import type { Progress, Tile } from '../systems/progress';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
+/**
+ * ATENÇÃO: estado mutável do host (tempo, flags, alvo, música, chefes…) deve ser lido sempre vivo —
+ * getter na implementação do host, nunca uma cópia tirada na criação. Copiar congela o valor
+ * (foi a causa do crash de `invulnerableUntil` e do som mudo após trocar de mapa).
+ */
 export interface SceneDevHost {
-  devMode: boolean;
-  transitioning: boolean;
-  playing: boolean;
   progress: Progress;
   travel(destination: MapId, entrance: Tile | null): void;
   getItem(id: string): Item | undefined;

@@ -2,8 +2,13 @@ import Phaser from 'phaser';
 import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from '../systems/progress';
-import { items, type Item } from '../config/items';
+import type { Item } from '../config/items';
 
+/**
+ * ATENÇÃO: estado mutável do host (tempo, flags, alvo, música, chefes…) deve ser lido sempre vivo —
+ * getter na implementação do host, nunca uma cópia tirada na criação. Copiar congela o valor
+ * (foi a causa do crash de `invulnerableUntil` e do som mudo após trocar de mapa).
+ */
 export interface SceneCombatHost {
   progress: import('../systems/progress').Progress & {
     mochila: (string | null)[];

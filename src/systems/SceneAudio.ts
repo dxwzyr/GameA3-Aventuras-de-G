@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
 import type { CombatCue } from './CombatAudio';
 
+/**
+ * ATENÇÃO: estado mutável do host (tempo, flags, alvo, música, chefes…) deve ser lido sempre vivo —
+ * getter na implementação do host, nunca uma cópia tirada na criação. Copiar congela o valor
+ * (foi a causa do crash de `invulnerableUntil` e do som mudo após trocar de mapa).
+ */
 export interface SceneAudioHost {
   muted: boolean;
   setMuted(muted: boolean): void;

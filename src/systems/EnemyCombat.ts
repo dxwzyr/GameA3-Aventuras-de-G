@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import { directionFromPos, type Direction } from 'grid-engine';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from './progress';

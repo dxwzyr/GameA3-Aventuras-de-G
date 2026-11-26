@@ -35,14 +35,6 @@ import { SceneGetters, type BossStatus, type MinimapData } from '../systems/Scen
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-const neighbors = ({ x, y }: Tile) => [{ x, y: y - 1 }, { x: x - 1, y }, { x, y: y + 1 }, { x: x + 1, y }];
-const { walkSpeed } = movimento;
-
-interface Destination {
-  tile: Tile;
-  destination: MapId;
-  arrival?: Tile;
-}
 
 export class GameScene extends Phaser.Scene {
   declare gridEngine: GridEngine;
@@ -51,18 +43,18 @@ export class GameScene extends Phaser.Scene {
   private sceneTravel!: SceneTravel;
   get target(): Monster | undefined { return this.sceneTarget.target; }
   heroMovement!: HeroMovement;
-  inventoryActions!: InventoryActions;
-  playerCombat!: PlayerCombat;
-  enemyCombat!: EnemyCombat;
+  private inventoryActions!: InventoryActions;
+  private playerCombat!: PlayerCombat;
+  private enemyCombat!: EnemyCombat;
   music?: Phaser.Sound.BaseSound;
   sceneAudio!: SceneAudio;
   private sceneDev!: SceneDev;
   sceneVisuals!: SceneVisuals;
   sceneCombat!: SceneCombat;
-  getters!: SceneGetters;
+  private getters!: SceneGetters;
   sceneDrops!: SceneDrops;
   readonly graphics = readGraphics();
-  combatAudio!: CombatAudio;
+  private combatAudio!: CombatAudio;
 
   readonly state = new RunState();
   get world(): WorldPieces { return this.state.world!; }
@@ -229,9 +221,6 @@ export class GameScene extends Phaser.Scene {
     this.gridEngine = world.gridEngine;
 
     this.sceneDev = new SceneDev({
-      get devMode() { return scene.state.devMode; },
-      get transitioning() { return scene.state.transitioning; },
-      get playing() { return scene.state.playing; },
       get progress() { return scene.state.progress; },
       travel: (destination, entrance) => this.travel(destination, entrance),
       getItem: id => getItem(id),
