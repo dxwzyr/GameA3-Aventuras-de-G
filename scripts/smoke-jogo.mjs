@@ -1,9 +1,13 @@
 // Smoke automático: abre o jogo UMA vez (scripts/jogo-teste.mjs), entra no modo dev, troca de mapa pelo painel F8
 // e falha (exit 1) em qualquer erro de página ou console.error.
-// Uso: npm run smoke   (porta: SMOKE_PORT, padrão 5199; se o servidor do jogo já estiver ligado, é reaproveitado)
+// Uso: npm run smoke   (porta: SMOKE_PORT, padrão 5199 na pasta principal e uma por área; servidor já ligado é reaproveitado)
+// Limite: SMOKE_LIMITE_S (padrão 180 s; leva ~60 s). Passou do limite = fecha tudo e sai com código 3, sem travar.
+// Nunca rode o smoke várias vezes seguidas "para ver se falha de novo": o `checar` já tenta uma 2ª vez sozinho.
 import { join } from 'node:path';
-import { abrirJogo, ate, clicar, irPara, salaDoChefe } from './jogo-teste.mjs';
+import { abrirJogo, ate, clicar, irPara, salaDoChefe, vigiar } from './jogo-teste.mjs';
 import { testarAndarHeroi } from './smoke-andar-heroi.mjs';
+
+vigiar(Number(process.env.SMOKE_LIMITE_S || 180), 'SMOKE');
 
 const erros = [];
 let jogo;

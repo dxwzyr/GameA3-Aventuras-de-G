@@ -9,6 +9,7 @@
 - Finalize toda tarefa com `npm run build` passando sem erros.
 - A cada atualização, faça um commit descritivo das alterações da tarefa, envie-o ao GitHub e confirme que o remoto recebeu o commit. Preserve alterações alheias à tarefa. Se o push falhar, informe o commit local e o motivo do bloqueio.
   - No time de bots do OpenBot, a "atualização" é a etapa inteira: cada bot só faz commit local e o envio ao GitHub é um só, no fim da etapa, com `npm run entregar` (pedido do usuário em 26/11/2026).
+  - Os devs do time trabalham em paralelo, cada um na sua área (`npm run area -- <nome>`, worktree fora do OneDrive); `npm run revisar` e `npm run entregar` juntam as áreas no `main` local com merge (nunca rebase em `main`).
 - Escreva os comentários do código e os textos do jogo em português.
 
 ## Reaproveitamento de ferramentas

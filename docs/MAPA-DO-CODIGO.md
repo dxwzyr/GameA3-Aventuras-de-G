@@ -9,20 +9,23 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/config/atributos.ts` · 36 · atributoIds, AtributoId, Atributos, atributos
 - `src/config/chefes.ts` · 92 · BossId, BossBrain, BossPhase, BossConfig, chefes, chefePorEspecie
 - `src/config/consumiveis.ts` · 28 · consumiveis, sortearConsumivel
+- `src/config/death.ts` · 41 · PERDA_XP_MORTE, PERDA_OURO_MORTE, ESPERA_MORTE_MS, MARCA_DA_QUEDA, debuffs, DebuffId, debuffIds, ehDebuff, telaMorte
 - `src/config/heroiQuadros.ts` · 15 · heroiQuadrosAndar, heroiTilesPorQuadro, heroiCicloMinimoTiles
 - `src/config/items.ts` · 90 · slots, Slot, TipoItem, EfeitoConsumivel, Item, SwordAura, Shop, items, getItem, swordLoot, stock
 - `src/config/movimento.ts` · 14 · tileSize, movimento
 - `src/config/ranged.ts` · 20 · AmmoFamily, RangedWeapon, ammunition, AmmoId, ammoIds, ammoLimit, isAmmo
+- `src/config/versao.test.ts` · 8 · —
+- `src/config/versao.ts` · 5 · VERSAO_JOGO, ROTULO_VERSAO
 - `src/config/visual.ts` · 21 · Visual, visual
 - `src/config/weaponArt.ts` · 33 · WeaponArtId, weaponArt, localHeroSkin, directionRow, visualWeapon, attackBodyFrame, weaponPose, shieldPose
 - `src/config/world.ts` · 27 · maps, MapId, mapIds, isMap, enemies, EnemyId, isEnemy
 - `src/entities/HeroEquipment.ts` · 98 · HeroEquipment
 - `src/entities/Monster.ts` · 21 · Monster
 - `src/entities/warrior.ts` · 67 · directions, framesPerDirection, walkFrames, idleFrame, registerAnimations
-- `src/main.ts` · 44 · —
-- `src/scenes/BootScene.ts` · 62 · BootScene
-- `src/scenes/GameScene.ts` · 552 · GameScene
-- `src/scenes/UIScene.ts` · 433 · UIScene
+- `src/main.ts` · 46 · —
+- `src/scenes/BootScene.ts` · 64 · BootScene
+- `src/scenes/GameScene.ts` · 554 · GameScene
+- `src/scenes/UIScene.ts` · 465 · UIScene
 - `src/systems/ArenaGate.test.ts` · 33 · —
 - `src/systems/ArenaGate.ts` · 33 · PortalAlvo, GateResult, ArenaGateHost, ArenaGate
 - `src/systems/ArenaRun.test.ts` · 210 · —
@@ -32,11 +35,13 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/CombatAudio.ts` · 43 · combatVolumes, CombatCue, CombatAudio
 - `src/systems/Consumables.test.ts` · 206 · —
 - `src/systems/Consumables.ts` · 196 · ResultadoUso, PocaoUsada, ConsumablesHost, quantidadeNoEspaco, quantidadeTotal, cabeNaMochila, guardarNaMochila, gastarDoEspaco, Consumables
+- `src/systems/DeathPenalty.test.ts` · 122 · —
+- `src/systems/DeathPenalty.ts` · 71 · ResultadoMorte, aplicarPenalidadeMorte, registrarMorte, MorteEmEsperaHost, MorteEmEspera
 - `src/systems/DragonFight.ts` · 147 · DragonFight
 - `src/systems/EnemyCombat.test.ts` · 150 · —
 - `src/systems/EnemyCombat.ts` · 128 · EnemyPath, EnemyCombatHost, EnemyCombat
 - `src/systems/GameEventBus.test.ts` · 39 · —
-- `src/systems/GameEventBus.ts` · 33 · GameEventBus, getGameEventBus
+- `src/systems/GameEventBus.ts` · 37 · GameEventBus, getGameEventBus
 - `src/systems/GuestMotion.ts` · 54 · GuestMotion
 - `src/systems/HeroMovement.ts` · 207 · HeroMovementHost, HeroMovement
 - `src/systems/InventoryActions.test.ts` · 194 · —
@@ -81,24 +86,30 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/moldeArenas.test.ts` · 59 · —
 - `src/systems/online.ts` · 66 · OnlinePlayer, OnlineSession
 - `src/systems/progress.test.ts` · 45 · —
-- `src/systems/progress.ts` · 162 · saveKey, bagSize, Tile, Progress, newProgress, loadProgress, storeProgress, clearProgress
+- `src/systems/progress.ts` · 166 · saveKey, bagSize, Tile, Progress, newProgress, loadProgress, storeProgress, clearProgress
 - `src/systems/saveMigracao.test.ts` · 67 · —
 - `src/systems/settings.ts` · 42 · readSoundMuted, saveSoundMuted, qualities, Quality, GraphicsSettings, readGraphics, saveGraphics
 - `src/systems/stats.test.ts` · 134 · —
 - `src/systems/stats.ts` · 112 · ComStats, ResumoStats, novosAtributos, xpProximo, vidaMax, manaMax, dano, defesa, regenMana, criticoPct, recargaEsquivaMs, rolarDano, resumo, pontosLivres, gastarPonto, aoSubirDeNivel, subirNivel, ganharXp, regenerarMana
-- `src/systems/wiring/arenaWiring.ts` · 286 · ArenaWiring, montarArena, voltarParaVila, heroiCaiu
+- `src/systems/wiring/arenaWiring.ts` · 310 · ArenaWiring, montarArena, voltarParaVila, heroiCaiu
 - `src/systems/wiring/combatWiring.ts` · 140 · createSceneCombat, createPlayerCombat, createEnemyCombat
 - `src/systems/wiring/consumablesWiring.ts` · 39 · createConsumables, heroiAtingido
 - `src/systems/wiring/plazaWiring.ts` · 12 · montarPraca, plazaItems
 - `src/ui/ArenaExitPortal.ts` · 17 · ArenaExitPortal
 - `src/ui/BossBar.ts` · 66 · statusGeralDe, BossBar
 - `src/ui/BossCinematics.ts` · 133 · BossCinematics
-- `src/ui/DevToolsPanel.ts` · 174 · DevToolsState, DevToolsActions, DevToolsPanelRenderer, DevToolsPanel
+- `src/ui/ControleMorte.test.ts` · 25 · —
+- `src/ui/ControleMorte.ts` · 20 · ControleMorte
+- `src/ui/DeathBanner.ts` · 103 · DadosDaMorte, DeathBanner
+- `src/ui/DebuffIcons.ts` · 61 · DebuffIcons, alternarMarca
+- `src/ui/DevToolsPanel.ts` · 183 · DevToolsState, DevToolsActions, DevToolsPanelRenderer, DevToolsPanel
+- `src/ui/EfeitoNivel.ts` · 27 · ligarEfeitoNivel
 - `src/ui/EfeitoPocao.ts` · 22 · corDaPocao, efeitoPocao
 - `src/ui/InventoryPanel.ts` · 291 · InventoryWorld, InventoryPanelRenderer, InventoryPanel
 - `src/ui/PixelFrame.ts` · 5 · pixelFrame
 - `src/ui/PortalPlaza.ts` · 115 · EstadoPortal, PortalPlazaItem, PlazaSource, defaultPlazaItems, PortalPlazaPoint, readPlazaPoints, plazaCaption, PortalPlaza
 - `src/ui/PotionBar.ts` · 84 · PotionBar
+- `src/ui/StatusPanel.ts` · 57 · StatusPanelRenderer, StatusPanel
 - `src/ui/WorldMapPanel.ts` · 47 · buildWorldMapPanel
 - `src/ui/statusBar.ts` · 10 · createStatusBar
 - `src/vite-env.d.ts` · 1 · —
@@ -109,11 +120,17 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 
 ## electron/
 
-- `electron/main.cjs` · 80 · —
+- `electron/atualizador.mjs` · 65 · —
+- `electron/launcher/launcher.js` · 20 · —
+- `electron/main.cjs` · 222 · —
+- `electron/preload-launcher.cjs` · 12 · —
 
 ## scripts/
 
+- `scripts/abrir-launcher.mjs` · 44 · —
 - `scripts/andar-visual.mjs` · 163 · medirAndar, conferirAndar
+- `scripts/area.mjs` · 27 · —
+- `scripts/areas.mjs` · 103 · PASTA_AREAS, principal, listarAreas, juntarAreas, prepararArea
 - `scripts/arte/adaga-sonho.mjs` · 321 · —
 - `scripts/arte/alarme-quadros.mjs` · 56 · —
 - `scripts/arte/arenas.mjs` · 300 · —
@@ -138,12 +155,25 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `scripts/arte/quadros.mjs` · 44 · direcoes, quadrosPorDirecao, texturasAndando, lerTextura, medidas
 - `scripts/arte/troll-chefe.mjs` · 241 · —
 - `scripts/arte/verificar-mapas.mjs` · 42 · verificarMapas
-- `scripts/atualizar-repo.mjs` · 45 · MSG_SUJO, MSG_ATUAL, MSG_OFFLINE, atualizarRepo
-- `scripts/checar.mjs` · 41 · —
+- `scripts/atualizar-repo.mjs` · 47 · MSG_SUJO, MSG_ATUAL, MSG_OFFLINE, atualizarRepo
+- `scripts/carimbos.mjs` · 60 · sh, gitDir, gitComum, ehArea, treeHead, treeDaPasta, carimbar, temCarimbo, jaPassou, chaveRoteiro
+- `scripts/checar.mjs` · 93 · —
+- `scripts/entregar.mjs` · 95 · —
 - `scripts/gerar-sons-combate.mjs` · 91 · —
-- `scripts/instalar-rapido.mjs` · 233 · —
-- `scripts/launcher.mjs` · 118 · —
+- `scripts/instalar-rapido.mjs` · 244 · —
+- `scripts/jogo-teste.mjs` · 133 · AREA, PORT, URL, clicar, ate, irPara, salaDoChefe, vigiar, lerTamanho, abrirJogo
+- `scripts/juntar.mjs` · 17 · —
+- `scripts/launcher-estado.mjs` · 51 · FASES, MSG, lerVersao, montarEstado, estadoDoResultado
+- `scripts/launcher-estado.test.mjs` · 59 · —
+- `scripts/launcher.mjs` · 97 · —
 - `scripts/mapa.mjs` · 46 · —
+- `scripts/preparar-jogo.mjs` · 49 · prepararDependencias, headAtual, prepararBuild
+- `scripts/prova-escala.mjs` · 48 · —
+- `scripts/revisar.mjs` · 77 · —
+- `scripts/roteiros/exemplo.mjs` · 13 · default
 - `scripts/smoke-andar-heroi.mjs` · 72 · testarAndarHeroi
-- `scripts/smoke-jogo.mjs` · 166 · —
+- `scripts/smoke-jogo.mjs` · 112 · —
+- `scripts/testar-jogo.mjs` · 89 · —
+- `scripts/testar-launcher.mjs` · 153 · —
+- `scripts/vite-area.config.mjs` · 11 · default
 - `scripts/vite-rapido.config.mjs` · 31 · default

@@ -103,3 +103,24 @@ O que mudou:
 - Instruções dos 6 bots reescritas sem os "pacotes" empilhados; cartão enxuto (Estado em até 3 linhas por etapa).
 
 Medir na próxima etapa: tempo do "sim" ao PRONTO, custo (`node custo.mjs --desde <data>`) e se houve retrabalho.
+
+## Pacote "trabalho em paralelo" (26/11/2026, ~21h)
+
+Diagnóstico do tempo (banco do OpenBot, 26/11 10h–19h30, 540 min de bot): smoke ~78 min (G-Back rodando 3–5 vezes seguidas para
+ver se falhava de novo; uma vez travou 17 min sem limite), checar completo + push/pull ~60 min, QA preso 30 min tentando conferir
+na tela real, 12 min de `sleep`, retrabalho por hash anotado errado, e tudo em fila (Front esperando o Back; o QA reabrindo o jogo
+para o mesmo roteiro que o dev já tinha rodado).
+
+O que mudou:
+- **Áreas paralelas:** `npm run area -- back|front` = cópia própria de cada dev (worktree em `%USERPROFILE%\GameA3-areas`, fora do
+  OneDrive, `node_modules` por atalho, porta e cache do Vite próprios). Back e Front ao mesmo tempo, com arquivos separados e um
+  CONTRATO; `npm run revisar`/`entregar` juntam com merge. Conflito = nada muda, o dono da área resolve. O QA escreve o roteiro em paralelo.
+- **Smoke:** limite de 180 s (fecha tudo e sai) e 2ª tentativa automática no `checar` (instabilidade anotada em `.git/smoke-instavel.log`).
+- **Checar em paralelo:** completo ~100 s → **66 s** (smoke ao mesmo tempo que test/build/arte); rápido ~15 s → ~10 s, e **1 s** se o código já passou.
+- **Carimbos compartilhados** (rápido, completo e roteiros) entre todas as áreas: o QA não repete o que o dev testou no mesmo código
+  (2ª revisão no teste: 4 s).
+- **Roteiros com commit** em `scripts/roteiros/<etapa>-<area>.mjs`; o `revisar` acha e roda todos de uma vez, com o jogo aberto uma vez.
+- `npm run testar -- ... --tamanho 1920x1080`: conferência de tamanho de tela por captura (nunca na tela real).
+- `npm run entregar -- --etapa X.Y` marca `[x]` com o hash e regera o mapa do código sozinho (ninguém escreve hash à mão).
+
+Meta: etapa nos dois lados de ~35–45 min para ~15–20 min. Medir na próxima etapa: tempo do "sim" ao PRONTO e `node custo.mjs --desde <data>`.
