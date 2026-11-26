@@ -4,7 +4,8 @@ import { createStatusBar } from '../ui/statusBar';
 import type { Shop } from '../config/items';
 import { clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
 import { VelakHud } from '../ui/VelakHud';
-import { mapIds, maps } from '../config/world';
+import { buildWorldMapPanel } from '../ui/WorldMapPanel';
+import { defaultPlazaItems, type PlazaSource } from '../ui/PortalPlaza';
 import type { GameScene } from './GameScene';
 
 const ivory = 0xf3e5c3;
@@ -317,28 +318,7 @@ export class UIScene extends Phaser.Scene {
     }
     if (this.mode) return;
     const layer = this.open('map');
-    const progress = this.world.progress;
-    layer.add([
-      this.box(64, 33, 352, 205),
-      this.label(82, 41, 'MAPA GERAL', 14, gold),
-      this.label(82, 65, `${progress.descobertos.length}/${mapIds.length} regiões descobertas`, 8, ivory),
-      this.button(377, 39, 23, 'X', () => this.closeModal()),
-      this.label(82, 219, 'Siga as setas nas trilhas para atravessar as bordas.', 8, muted)
-    ]);
-    mapIds.forEach((map, index) => {
-      const x = 82 + (index % 2) * 161;
-      const y = 84 + Math.floor(index / 2) * 65;
-      const known = progress.descobertos.includes(map);
-      const here = progress.mapa === map;
-      layer.add(this.box(x, y, 153, 58, here ? 0x51402b : 0x2d211b, here ? gold : edge));
-      if (known) {
-        layer.add(this.add.image(x + 37, y + 29, `mini-${map}`).setDisplaySize(63, 43));
-        const title = this.label(x + 75, y + 10, maps[map], 8, ivory).setMaxWidth(74, 32);
-        layer.add([title, this.label(x + 75, y + 40, here ? 'VOCÊ ESTÁ AQUI' : 'Descoberta', 8, here ? gold : muted)]);
-      } else {
-        layer.add(this.label(x + 76, y + 24, 'Região desconhecida', 8, muted).setOrigin(0.5));
-      }
-    });
+    buildWorldMapPanel(this, layer, ((this.world as Partial<PlazaSource>).plazaItems?.() ?? defaultPlazaItems()), () => this.closeModal());
   }
 
   private pauseMenu(): void {
