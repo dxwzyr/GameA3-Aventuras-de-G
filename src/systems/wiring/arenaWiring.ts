@@ -12,6 +12,7 @@ import type { BossStatusGeral } from '../SceneGetters';
 import { chefePorEspecie } from '../../config/chefes';
 import type { Monster } from '../../entities/Monster';
 import { maxMana, maxVida, requiredXp, storeProgress, type Tile } from '../progress';
+import { ganchoDoHeroi } from '../devHeroi';
 
 const hero = 'player';
 
@@ -34,7 +35,10 @@ export class ArenaWiring {
     // Só para o smoke: cada início de cena publica o mapa atual (o smoke espera por isso, não por sleep).
     if (scene.state.devMode) {
       delete (window as unknown as { __devArena?: unknown }).__devArena; // gancho velho de outra cena não vale mais
+      const heroi = ganchoDoHeroi(scene, scene.world.player, scene.gridEngine);
       Object.assign(window, { __devMapa: scene.progress.mapa, __devJogo: {
+        /** Leitura do herói quadro a quadro (smoke do andar). */
+        heroi,
         /** Teleporta o herói para o portal da praça (sem trocar de cena à força: o `update` faz a viagem). */
         portalDaPraca: (ordem: number) => {
           const portal = scene.world.portals.find(item => item.ordem === ordem);

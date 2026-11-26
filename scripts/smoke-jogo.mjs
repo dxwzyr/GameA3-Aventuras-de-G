@@ -6,6 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { testarAndarHeroi } from './smoke-andar-heroi.mjs';
 
 const PORT = Number(process.env.SMOKE_PORT || 5199);
 const URL = `http://localhost:${PORT}/`;
@@ -85,6 +86,8 @@ try {
     await irPara(page, mapa, x);
     await page.screenshot({ path: join(shotDir, `04-${nome}.png`) });
   }
+  // Andar do herói na Vila: 4 direções, quadro a quadro (scripts/smoke-andar-heroi.mjs).
+  await testarAndarHeroi(page, erros);
   // Sala do chefe (F8): entrada do chefe enorme (BossEncounter) em Varkhaz e em Velak, sem erro.
   for (const [nome, x, mapa] of [['varkhaz', 713, 'cume'], ['velak', 871, 'sonho']]) {
     await irPara(page, mapa, x);
