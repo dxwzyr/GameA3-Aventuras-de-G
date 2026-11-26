@@ -5,7 +5,7 @@
 			"format": "RGBA8888",
 			"size": {
 				"w": 2048,
-				"h": 1898
+				"h": 1968
 			},
 			"scale": 1,
 			"frames": [
@@ -892,7 +892,7 @@
 					}
 				},
 				{
-					"filename": "troll",
+					"filename": "troll-chefe",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -931,6 +931,27 @@
 						"y": 1639,
 						"w": 640,
 						"h": 256
+					}
+				},
+				{
+					"filename": "troll",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 1901,
+						"w": 1024,
+						"h": 64
 					}
 				},
 				{

@@ -17,6 +17,8 @@
     "arte:paleta": "node scripts/arte/paleta.mjs",
     "arte:atlas": "node scripts/arte/atlas.mjs",
     "arte:mapas": "node scripts/arte/cenarios.mjs",
+    "arte:arenas": "node scripts/arte/arenas.mjs",
+    "arte:troll": "node scripts/arte/troll-chefe.mjs",
     "arte:check": "node scripts/arte/check.mjs",
     "arte:efeitos": "node scripts/arte/efeitos.mjs",
     "arte:fps": "node scripts/arte/desempenho.mjs",

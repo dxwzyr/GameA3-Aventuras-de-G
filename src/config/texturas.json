@@ -43,6 +43,7 @@
   "lobo": ["pacotes/lobo.png", 64, 64],
   "orc": ["pacotes/orc.png", 64, 64],
   "troll": ["pacotes/troll.png", 64, 64],
+  "troll-chefe": ["pacotes/troll-chefe.png", 64, 64],
   "dragao": ["pacotes/dragao.png", 160, 112],
   "arte-menu": ["pacotes/menu.png"],
   "arte-bussola": ["pacotes/bussola.png"],

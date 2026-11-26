@@ -7,7 +7,7 @@ import { verificarMapas } from './verificar-mapas.mjs';
 
 const texturas = JSON.parse(readFileSync(new URL('../../src/config/texturas.json', import.meta.url), 'utf8'));
 const paleta = new Set(cores.map(hex => parseInt(hex, 16)));
-const anatomia = /^(cavaleiro(?:-sem-arma)?|rato|lobo|goblin|esqueleto|orc|troll|ferreiro|guarda)$/;
+const anatomia = /^(cavaleiro(?:-sem-arma)?|rato|lobo|goblin|esqueleto|orc|troll|troll-chefe|ferreiro|guarda)$/;
 const erros = [];
 
 function lerPng(url) {

@@ -98,7 +98,8 @@ await gravarIndexado(new URL('tiles/cenarios.png', assets), atlas, largura, tama
 const peças = await Promise.all(tiles.map(bytes => sharp(bytes, { raw: { width: 32, height: 32, channels: 4 } }).png().toBuffer()));
 
 
-for (const nome of mapas) {
+// As arenas (ruinas, cume, sonho) são geradas por `arte:arenas`: aqui só a cidade e o atlas de tiles.
+for (const nome of mapas.filter(m => m === 'cidade')) {
   const mapa = lerMapa(nome);
   const { piso, bordas, alto, quadros } = classes[nome];
   const [chao, objetos, acima] = mapa.layers.filter(camada => camada.type === 'tilelayer');
