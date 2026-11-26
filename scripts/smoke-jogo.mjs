@@ -84,6 +84,28 @@ try {
     await page.waitForTimeout(3200);
     await page.screenshot({ path: join(shotDir, `06-${nome}-luta.png`) });
   }
+  // Fluxo completo da Cripta (Grakkar): sala do chefe → entrada → matar o chefe (gancho dev) → vitória → portal → Vila.
+  await page.keyboard.press('F8');
+  await page.waitForTimeout(800);
+  await page.mouse.click(555, 330);
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('F8');
+  await page.waitForTimeout(800);
+  await page.mouse.click(423, 435);
+  await page.waitForTimeout(4500);
+  const antes = await page.evaluate(() => window.__devArena?.estado());
+  if (!antes || antes.fase !== 'luta' || !antes.chefeVivo) erros.push(`Cripta: esperava luta com chefe vivo, veio ${JSON.stringify(antes)}`);
+  await page.screenshot({ path: join(shotDir, '07-cripta-grakkar.png') });
+  await page.evaluate(() => window.__devArena?.matarChefe());
+  await page.waitForTimeout(4500);
+  const depois = await page.evaluate(() => window.__devArena?.estado());
+  if (!depois || depois.fase !== 'vitoria' || depois.chefeVivo || !depois.vencidas.includes('cripta')) {
+    erros.push(`Cripta: esperava vitória com a Cripta vencida, veio ${JSON.stringify(depois)}`);
+  }
+  await page.screenshot({ path: join(shotDir, '08-cripta-vitoria.png') });
+  await page.evaluate(() => window.__devArena?.irAoPortal());
+  await page.waitForTimeout(3500);
+  await page.screenshot({ path: join(shotDir, '09-volta-vila.png') });
   await page.keyboard.press('F8');
   await page.waitForTimeout(400);
   await page.keyboard.press('F1');
@@ -102,5 +124,5 @@ if (erros.length) {
   if (devSaida.trim()) console.error('--- saída do dev server ---\n' + devSaida.slice(-1500));
   process.exit(1);
 }
-console.log('SMOKE OK: modo dev, painel F8, teleporte à Cripta, Pico, Covil e Vila, sala do chefe de Varkhaz e Velak e F1 sem erro de página ou console.');
+console.log('SMOKE OK: modo dev, painel F8, Cripta, Pico, Covil e Vila, sala do chefe de Varkhaz e Velak, fluxo completo da Cripta (Grakkar, vitória, volta à Vila) e F1 sem erro de página ou console.');
 process.exit(0);

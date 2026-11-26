@@ -18,7 +18,8 @@ describe('compatibilidade do save v1', () => {
     storage.set(saveKey, JSON.stringify(fixture('save-v1-legado.json')));
     const p = loadProgress();
     expect(p).not.toBeNull();
-    expect(p).toMatchObject({ mapa: 'cidade', posicao: null, arenasVencidas: ['cripta', 'pico'], descobertos: ['cidade', 'ruinas', 'cume'], nivel: 4, xp: 20, ouro: 70, dragaoDerrotado: true, brasaPendente: true, fogoPendente: true });
+    expect(p).toMatchObject({ mapa: 'cidade', posicao: null, arenasVencidas: ['cripta', 'pico'], descobertos: ['cidade', 'ruinas', 'cume'], nivel: 4, xp: 20, ouro: 70, dragaoDerrotado: true, brasaPendente: false, fogoPendente: false });
+    expect(p?.mochila).toEqual(expect.arrayContaining(['brasa', 'espada-fogo-dourado']));
     expect(p?.mochila).toHaveLength(20);
     expect(p?.mochila[0]).toBe('arco');
   });

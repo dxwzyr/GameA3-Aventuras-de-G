@@ -2,7 +2,7 @@ import { ammoIds, ammoLimit, isAmmo, type AmmoId } from '../config/ranged';
 import { isMap, mapIds, type MapId } from '../config/world';
 import { getItem, slots, type Slot } from '../config/items';
 import { arenaPorMapa, type ArenaId } from '../config/arenas';
-import { layoutVilaAtual, migrarArenas } from './arenaProgress';
+import { layoutVilaAtual, migrarArenas, resgatarPendentes } from './arenaProgress';
 
 export const saveKey = 'aventuras-de-g:1';
 export const bagSize = 20;
@@ -110,6 +110,7 @@ export function loadProgress(): Progress | null {
     if (progress.equipamento.arma === 'adaga-sonho' || progress.mochila.includes('adaga-sonho')) {
       progress.sonhoPendente = false;
     }
+    resgatarPendentes(progress);
     return progress;
   } catch {
     return null;

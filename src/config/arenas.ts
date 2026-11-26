@@ -25,7 +25,7 @@ export interface ArenaConfig {
 }
 
 export const arenas: readonly ArenaConfig[] = [
-  { id: 'cripta', ordem: 1, nome: 'Cripta', mapa: 'ruinas', chefe: 'troll-chefe', recompensa: { ouro: 80, xp: 100 } },
+  { id: 'cripta', ordem: 1, nome: 'Cripta', mapa: 'ruinas', chefe: 'troll-chefe', recompensa: { ouro: 80, xp: 100, itemPrimeiraVez: 'alabarda' } },
   { id: 'pico', ordem: 2, nome: 'Pico das Cinzas', mapa: 'cume', chefe: 'dragao', recompensa: { ouro: 120, xp: 150, itemPrimeiraVez: 'brasa', itensNoChao: ['espada-fogo-dourado'] } },
   { id: 'covil', ordem: 3, nome: 'Covil do Sonho', mapa: 'sonho', chefe: 'velak', recompensa: { ouro: 350, xp: 330, itemPrimeiraVez: 'adaga-sonho' } }
 ];

@@ -58,3 +58,23 @@ export function itensDaPraca(progress: Pick<Progress, 'arenasVencidas'>): ItemPr
       : arenaDesbloqueada(progress, arena) ? 'aberta' : 'trancada'
   }));
 }
+
+const pendentes = [
+  ['brasaPendente', 'brasa'], ['fogoPendente', 'espada-fogo-dourado'], ['sonhoPendente', 'adaga-sonho']
+] as const;
+
+/**
+ * Migração dos itens únicos deixados no chão do chefe (`*Pendente`): se true, o item vai para a mochila e o campo zera.
+ * Devolve os ids que não couberam (o campo continua true; o host os solta na vila).
+ */
+export function resgatarPendentes(
+  progress: Pick<Progress, 'mochila' | 'brasaPendente' | 'fogoPendente' | 'sonhoPendente'>
+): string[] {
+  const restantes: string[] = [];
+  for (const [campo, id] of pendentes) {
+    if (!progress[campo]) continue;
+    const livre = progress.mochila.indexOf(null);
+    if (livre >= 0) { progress.mochila[livre] = id; progress[campo] = false; } else restantes.push(id);
+  }
+  return restantes;
+}

@@ -3,7 +3,8 @@ import GridEngine from 'grid-engine';
 import { Direction, NumberOfDirections } from 'grid-engine';
 import type { Tile } from '../systems/progress';
 import { areaUnitaria, origemDoChefe, origensColadas, tilesDoChefe, type AreaChefe } from './bossFootprint';
-import { chefePorEspecie } from '../config/chefes';
+import { chefePorEspecie, chefes } from '../config/chefes';
+import { resgatarPendentes } from './arenaProgress';
 import { lerArena, type ArenaLayout } from './arenaLayout';
 import { Monster } from '../entities/Monster';
 import { isEnemy, isMap, type MapId } from '../config/world';
@@ -128,22 +129,24 @@ export class WorldSceneSetup {
     let velakFight: VelakFight | undefined;
     let velakMusic: VelakMusic | undefined;
 
-    for (const object of map.getObjectLayer('monstros')?.objects ?? []) {
+    // Com a camada `arena` o chefe vem só do objeto `chefe` (nunca da camada `monstros`): nunca dois chefes.
+    const arenaCfg = arenaPorMapa(mapa);
+    const aparicoes = (map.getObjectLayer('monstros')?.objects ?? [])
+      .filter(object => !(arenaLayout && isEnemy(object.name) && chefePorEspecie(object.name)))
+      .map(object => ({ id: object.id as number | string, name: object.name, tile: () => this.objectTile(object) }));
+    if (arenaLayout && arenaCfg) {
+      aparicoes.push({ id: 'chefe', name: chefes[arenaCfg.chefe].especie, tile: () => arenaLayout.chefe });
+    }
+
+    for (const object of aparicoes) {
       const species = object.name;
       if (!isEnemy(species)) continue;
       const chefeCfg = chefePorEspecie(species);
       const tile = chefeCfg && arenaLayout
-        ? origemDoChefe(arenaLayout.chefe, chefeCfg.area, arenaLayout.salaChefe) : this.objectTile(object);
+        ? origemDoChefe(arenaLayout.chefe, chefeCfg.area, arenaLayout.salaChefe) : object.tile();
       // Com a camada `arena` o chefe renasce a cada entrada (arena repetível); sem ela, vale o comportamento antigo.
-      if (species === 'dragao' && host.progress.dragaoDerrotado) {
-        if (host.progress.brasaPendente) host.drop(items.brasa, tile);
-        if (host.progress.fogoPendente) host.drop(items['espada-fogo-dourado'], { x: tile.x + 1, y: tile.y });
-        if (!arenaLayout) continue;
-      }
-      if (species === 'velak' && host.progress.velakDerrotado) {
-        if (host.progress.sonhoPendente) host.drop(items['adaga-sonho'], tile);
-        if (!arenaLayout) continue;
-      }
+      if (species === 'dragao' && host.progress.dragaoDerrotado && !arenaLayout) continue;
+      if (species === 'velak' && host.progress.velakDerrotado && !arenaLayout) continue;
       const id = `monstro-${object.id}`;
       const cfg = chefePorEspecie(species);
       const area = cfg?.area ?? areaUnitaria;
@@ -241,6 +244,12 @@ export class WorldSceneSetup {
         });
         host.placeSign(tile, stairs.name.toUpperCase(), 17);
       }
+    }
+
+    // Itens únicos que ficaram pendentes: mochila primeiro; o que não couber cai na vila, ao lado do primeiro portal.
+    if (mapa === 'cidade') {
+      const base = portals.find(portal => portal.ordem === 1)?.tile ?? spawn;
+      resgatarPendentes(host.progress).forEach((id, i) => host.drop(items[id], { x: base.x - 1 - i, y: base.y + 1 }));
     }
 
     const marker = scene.add.graphics().setDepth(1510).setVisible(false);

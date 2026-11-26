@@ -64,7 +64,8 @@ describe('migração de saves antigos', () => {
     const p = carregar({ mapa: 'sonho', dragaoDerrotado: true, velakDerrotado: true, sonhoPendente: true });
     expect(p.arenasVencidas).toEqual(['cripta', 'pico', 'covil']);
     expect(p.velakDerrotado).toBe(true);
-    expect(p.sonhoPendente).toBe(true);
+    expect(p.sonhoPendente).toBe(false);
+    expect(p.mochila).toContain('adaga-sonho');
   });
 
   it('chegou ao cume sem vencer: Cripta vencida, Pico não', () => {
@@ -95,5 +96,58 @@ describe('itensDaPraca', () => {
     registrarVitoria(p, 'cripta');
     itens = itensDaPraca(p);
     expect(itens.slice(0, 3).map(i => i.estado)).toEqual(['vencida', 'aberta', 'trancada']);
+  });
+});
+
+describe('A.4: três arenas em ordem, Cripta e itens pendentes', () => {
+  it('desbloqueio em ordem: cripta → pico → covil, sem pular', async () => {
+    const { aplicarRecompensa } = await import('./ArenaRun');
+    const { arenaPorId } = await import('../config/arenas');
+    const { maxVida, requiredXp } = await import('./progress');
+    const p = newProgress();
+    const regras = { requiredXp, maxVida };
+    expect([arenaDesbloqueada(p, 'cripta'), arenaDesbloqueada(p, 'pico'), arenaDesbloqueada(p, 'covil')]).toEqual([true, false, false]);
+    aplicarRecompensa(p, arenaPorId('cripta'), regras);
+    expect([arenaDesbloqueada(p, 'pico'), arenaDesbloqueada(p, 'covil')]).toEqual([true, false]);
+    aplicarRecompensa(p, arenaPorId('pico'), regras);
+    expect(arenaDesbloqueada(p, 'covil')).toBe(true);
+    aplicarRecompensa(p, arenaPorId('covil'), regras);
+    expect(p.arenasVencidas).toEqual(['cripta', 'pico', 'covil']);
+  });
+
+  it('Cripta: alabarda só na primeira vitória; repetir dá só xp e ouro', async () => {
+    const { aplicarRecompensa } = await import('./ArenaRun');
+    const { arenaPorId } = await import('../config/arenas');
+    const { maxVida, requiredXp } = await import('./progress');
+    const p = newProgress();
+    const regras = { requiredXp, maxVida };
+    const primeira = aplicarRecompensa(p, arenaPorId('cripta'), regras);
+    expect(primeira.primeiraVez).toBe(true);
+    expect(p.mochila).toContain('alabarda');
+    p.mochila = p.mochila.map(() => null);
+    const ouro = p.ouro;
+    const repetida = aplicarRecompensa(p, arenaPorId('cripta'), regras);
+    expect(repetida.primeiraVez).toBe(false);
+    expect(p.ouro).toBe(ouro + 80);
+    expect(p.mochila.every(item => item === null)).toBe(true);
+  });
+
+  it('migração: *Pendente true vai para a mochila e o campo zera', () => {
+    const p = carregar({ mapa: 'cidade', dragaoDerrotado: true, velakDerrotado: true, brasaPendente: true, fogoPendente: true, sonhoPendente: true });
+    expect(p.mochila).toEqual(expect.arrayContaining(['brasa', 'espada-fogo-dourado', 'adaga-sonho']));
+    expect([p.brasaPendente, p.fogoPendente, p.sonhoPendente]).toEqual([false, false, false]);
+  });
+
+  it('migração com mochila cheia: o que não couber continua pendente para cair na vila', async () => {
+    const { resgatarPendentes } = await import('./arenaProgress');
+    const p = newProgress();
+    p.mochila = p.mochila.map(() => 'pocao');
+    p.mochila[0] = null;
+    p.brasaPendente = true;
+    p.fogoPendente = true;
+    expect(resgatarPendentes(p)).toEqual(['espada-fogo-dourado']);
+    expect(p.mochila[0]).toBe('brasa');
+    expect(p.brasaPendente).toBe(false);
+    expect(p.fogoPendente).toBe(true);
   });
 });

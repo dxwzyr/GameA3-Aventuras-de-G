@@ -31,6 +31,7 @@ export class ArenaWiring {
     const layout = scene.world.arenaLayout;
     const comuns = [...scene.world.monsters.values()].filter(monster => !scene.isBoss(monster)).length;
     this.montarEncontro(!layout);
+    this.ganchoDev();
     this.run = new ArenaRun({
       abrirPassagem: () => this.abrirPassagem(),
       iniciarChefe: () => {
@@ -160,6 +161,26 @@ export class ArenaWiring {
       scene.gridEngine.addCharacter({ id, sprite, startPosition: tile });
       this.bloqueios.push({ id, sprite });
     }
+  }
+
+  /** Atalho F8: derrota o chefe agora (dispara a saída animada, a recompensa e o portal de volta). */
+  matarChefe(): string {
+    const { chefe, scene } = this;
+    if (!scene.state.devMode) return 'Só no modo dev.';
+    if (!chefe || !scene.world.monsters.has(chefe.id)) return 'Não há chefe vivo aqui.';
+    if (this.chefeInvulneravel) return 'O chefe ainda está entrando em cena.';
+    scene.sceneCombat.damageMonster(chefe, chefe.vida);
+    return 'O chefe caiu.';
+  }
+
+  /** Atalho F8 para o smoke: sala do chefe, matar o chefe e ir ao portal de volta. Só no modo dev. */
+  private ganchoDev(): void {
+    if (!this.scene.state.devMode) return;
+    Object.assign(window, { __devArena: {
+      salaDoChefe: () => this.irParaSalaDoChefe(), matarChefe: () => this.matarChefe(),
+      estado: () => ({ fase: this.run?.fase, chefeVivo: !!this.chefe && this.scene.world.monsters.has(this.chefe.id), invulneravel: this.chefeInvulneravel, vencidas: [...this.scene.progress.arenasVencidas] }),
+      irAoPortal: () => { const s = this.scene.world.arenaLayout?.saida; if (s) this.scene.gridEngine.setPosition(hero, s); }
+    } });
   }
 
   private abrirPassagem(): void {

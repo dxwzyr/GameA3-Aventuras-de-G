@@ -388,27 +388,18 @@ export class GameScene extends Phaser.Scene {
 
   devDestravarTodas(): string { return this.sceneDev.destravarTodas(); }
 
-  devTravel(destination: MapId): void {
-    this.sceneDev.devTravel(destination);
-  }
+  devTravel(destination: MapId): void { this.sceneDev.devTravel(destination); }
 
-  devItem(id: string, equipNow: boolean): string {
-    return this.sceneDev.devItem(id, equipNow);
-  }
+  devItem(id: string, equipNow: boolean): string { return this.sceneDev.devItem(id, equipNow); }
 
-  devAmmo(id: string): string {
-    return this.sceneDev.devAmmo(id);
-  }
+  devAmmo(id: string): string { return this.sceneDev.devAmmo(id); }
 
   devSalaDoChefe(): string { return this.arena.irParaSalaDoChefe(); }
+  devMatarChefe(): string { return this.arena.matarChefe(); }
 
-  restoreHero(): void {
-    this.sceneDev.restoreHero();
-  }
+  restoreHero(): void { this.sceneDev.restoreHero(); }
 
-  toggleFlight(): boolean {
-    return this.sceneDev.toggleFlight();
-  }
+  toggleFlight(): boolean { return this.sceneDev.toggleFlight(); }
 
   get position(): Tile { return this.getters.position; }
   get minimap(): MinimapData { return this.getters.minimap; }
