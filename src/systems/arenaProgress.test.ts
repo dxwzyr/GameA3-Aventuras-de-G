@@ -103,30 +103,26 @@ describe('A.4: três arenas em ordem, Cripta e itens pendentes', () => {
   it('desbloqueio em ordem: cripta → pico → covil, sem pular', async () => {
     const { aplicarRecompensa } = await import('./ArenaRun');
     const { arenaPorId } = await import('../config/arenas');
-    const { maxVida, requiredXp } = await import('./progress');
     const p = newProgress();
-    const regras = { requiredXp, maxVida };
     expect([arenaDesbloqueada(p, 'cripta'), arenaDesbloqueada(p, 'pico'), arenaDesbloqueada(p, 'covil')]).toEqual([true, false, false]);
-    aplicarRecompensa(p, arenaPorId('cripta'), regras);
+    aplicarRecompensa(p, arenaPorId('cripta'));
     expect([arenaDesbloqueada(p, 'pico'), arenaDesbloqueada(p, 'covil')]).toEqual([true, false]);
-    aplicarRecompensa(p, arenaPorId('pico'), regras);
+    aplicarRecompensa(p, arenaPorId('pico'));
     expect(arenaDesbloqueada(p, 'covil')).toBe(true);
-    aplicarRecompensa(p, arenaPorId('covil'), regras);
+    aplicarRecompensa(p, arenaPorId('covil'));
     expect(p.arenasVencidas).toEqual(['cripta', 'pico', 'covil']);
   });
 
   it('Cripta: alabarda só na primeira vitória; repetir dá só xp e ouro', async () => {
     const { aplicarRecompensa } = await import('./ArenaRun');
     const { arenaPorId } = await import('../config/arenas');
-    const { maxVida, requiredXp } = await import('./progress');
     const p = newProgress();
-    const regras = { requiredXp, maxVida };
-    const primeira = aplicarRecompensa(p, arenaPorId('cripta'), regras);
+    const primeira = aplicarRecompensa(p, arenaPorId('cripta'));
     expect(primeira.primeiraVez).toBe(true);
     expect(p.mochila).toContain('alabarda');
     p.mochila = p.mochila.map(() => null);
     const ouro = p.ouro;
-    const repetida = aplicarRecompensa(p, arenaPorId('cripta'), regras);
+    const repetida = aplicarRecompensa(p, arenaPorId('cripta'));
     expect(repetida.primeiraVez).toBe(false);
     expect(p.ouro).toBe(ouro + 80);
     expect(p.mochila.every(item => item === null)).toBe(true);

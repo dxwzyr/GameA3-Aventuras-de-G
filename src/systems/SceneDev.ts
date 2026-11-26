@@ -3,6 +3,7 @@ import { arenas } from '../config/arenas';
 import type { Item } from '../config/items';
 import type { AmmoId } from '../config/ranged';
 import type { Progress, Tile } from '../systems/progress';
+import { manaMax, subirNivel, vidaMax } from './stats';
 import { cabeNaMochila, guardarNaMochila } from './Consumables';
 
 const hero = 'player';
@@ -45,8 +46,6 @@ export interface SceneDevHost {
   heroMovement: { finishDodge(): void };
   player: { setTint(color: number): void };
   scene: import('phaser').Scene;
-  maxVida(nivel: number): number;
-  maxMana: number;
 }
 
 /** Comandos de desenvolvedor (viagem, itens, munição, voo, cura). */
@@ -67,8 +66,8 @@ export class SceneDev {
       host.progress.sonhoPendente = false;
     }
     if (host.getDevMode()) {
-      host.progress.vida = host.maxVida(host.progress.nivel);
-      host.progress.mana = host.maxMana;
+      host.progress.vida = vidaMax(host.progress);
+      host.progress.mana = manaMax(host.progress);
     }
     const entrance = destination === 'sonho' ? { x: 21, y: 15 } : destination === 'cume' ? { x: 22, y: 15 } : null;
     host.travel(destination, entrance);
@@ -139,8 +138,17 @@ export class SceneDev {
   restoreHero(): void {
     const { host } = this;
     if (!host.getDevMode()) return;
-    host.progress.vida = host.maxVida(host.progress.nivel);
-    host.progress.mana = host.maxMana;
+    host.progress.vida = vidaMax(host.progress);
+    host.progress.mana = manaMax(host.progress);
+  }
+
+  /** F8 "Subir nível": +1 nível (3 pontos livres, vida e mana cheias). Só no modo dev. */
+  subirNivel(): string {
+    const { host } = this;
+    if (!host.getDevMode()) return 'Só no modo dev.';
+    subirNivel(host.progress);
+    host.progress.xp = 0;
+    return `Nível ${host.progress.nivel}: ${host.progress.pontos} pontos livres.`;
   }
 
   toggleFlight(): boolean {

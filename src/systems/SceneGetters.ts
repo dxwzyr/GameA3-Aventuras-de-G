@@ -1,6 +1,7 @@
 import { chefePorEspecie, type BossId } from '../config/chefes';
 import type { Monster } from '../entities/Monster';
 import { getItem } from '../config/items';
+import { dano, defesa } from './stats';
 import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
 import type { Progress, Tile } from './progress';
 
@@ -40,12 +41,11 @@ export class SceneGetters {
   get position(): Tile { return this.host.tileOf(hero); }
 
   get damage(): number {
-    const { nivel, equipamento } = this.host.progress();
-    return 8 + (nivel - 1) * 3 + Object.values(equipamento).reduce((total, id) => total + (getItem(id)?.ataque ?? 0), 0);
+    return dano(this.host.progress());
   }
 
   get defense(): number {
-    return Object.values(this.host.progress().equipamento).reduce((total, id) => total + (getItem(id)?.defesa ?? 0), 0);
+    return defesa(this.host.progress());
   }
 
   get rangedWeapon() {

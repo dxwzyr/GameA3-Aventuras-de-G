@@ -1,7 +1,8 @@
+import { manaMax, vidaMax } from './stats';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { consumiveis, sortearConsumivel } from '../config/consumiveis';
 import { stock } from '../config/items';
-import { loadProgress, maxVida, newProgress, saveKey, storeProgress } from './progress';
+import { loadProgress, newProgress, saveKey, storeProgress } from './progress';
 import { Consumables, guardarNaMochila, quantidadeNoEspaco, quantidadeTotal, type PocaoUsada } from './Consumables';
 import { heroiAtingido } from './wiring/consumablesWiring';
 
@@ -40,15 +41,15 @@ describe('Consumables: poções', () => {
     expect(t.progress.vida).toBe(40);
     expect(t.c.quantidade(0)).toBe(2);
     expect(t.save).toHaveBeenCalled();
-    expect(usos).toEqual([{ id: 'pocao-vida-pequena', efeito: 'vida', curado: 30, aplicado: true }]);
+    expect(usos).toEqual([{ id: 'pocao-vida-pequena', efeito: 'vida', curado: 30, mana: 0, aplicado: true }]);
   });
 
   it('não passa da vida máxima e não gasta com a vida cheia', () => {
     const t = montar();
     guardarNaMochila(t.progress, 'pocao-vida-grande', 1);
-    t.progress.vida = maxVida(1) - 5;
+    t.progress.vida = vidaMax(t.progress) - 5;
     expect(t.c.usar('pocao-vida-grande')).toBe('usado');
-    expect(t.progress.vida).toBe(maxVida(1));
+    expect(t.progress.vida).toBe(vidaMax(t.progress));
     guardarNaMochila(t.progress, 'pocao-vida-grande', 1);
     t.avancar(consumiveis.recargaMs);
     expect(t.c.usar('pocao-vida-grande')).toBe('inutil');
@@ -76,6 +77,7 @@ describe('Consumables: poções', () => {
     guardarNaMochila(t.progress, 'antidoto', 3);
     expect(quantidadeNoEspaco(t.progress, espacos[1])).toBe(8);
     guardarNaMochila(t.progress, 'pocao-mana', 1);
+    t.progress.mana = 0;
     t.c.atribuirAtalho(1, 'pocao-mana');
     expect(t.c.usarAtalho(1)).toBe('usado');
     expect(t.progress.mochila.includes('pocao-mana')).toBe(false);
@@ -83,16 +85,23 @@ describe('Consumables: poções', () => {
     expect(t.c.usarAtalho(1)).toBe('vazio');
   });
 
-  it('poção de mana só consome e registra (sem efeito até a 2.2)', () => {
+  it('poção de mana restaura mana de verdade (até o máximo) e recusa com mana cheia', () => {
     const t = montar();
     guardarNaMochila(t.progress, 'pocao-mana', 2);
     t.progress.mana = 0;
     const usos: PocaoUsada[] = [];
     t.c.aoUsar(u => usos.push(u));
     expect(t.c.usar('pocao-mana')).toBe('usado');
-    expect(t.progress.mana).toBe(0);
-    expect(usos[0]).toMatchObject({ efeito: 'mana', aplicado: false });
+    expect(t.progress.mana).toBe(12);
+    expect(usos[0]).toMatchObject({ efeito: 'mana', mana: 12, aplicado: true });
     expect(quantidadeTotal(t.progress, 'pocao-mana')).toBe(1);
+    t.progress.mana = manaMax(t.progress) - 5;
+    t.avancar(2000);
+    expect(t.c.usar('pocao-mana')).toBe('usado');
+    expect(t.progress.mana).toBe(manaMax(t.progress));
+    t.avancar(2000);
+    guardarNaMochila(t.progress, 'pocao-mana', 1);
+    expect(t.c.usar('pocao-mana')).toBe('inutil');
   });
 
   it('atalhos: só consumíveis, 5 posições, item único por atalho', () => {

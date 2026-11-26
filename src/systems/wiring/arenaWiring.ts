@@ -11,7 +11,8 @@ import { BossCinematics } from '../../ui/BossCinematics';
 import type { BossStatusGeral } from '../SceneGetters';
 import { chefePorEspecie } from '../../config/chefes';
 import type { Monster } from '../../entities/Monster';
-import { maxMana, maxVida, requiredXp, storeProgress, type Tile } from '../progress';
+import { storeProgress, type Tile } from '../progress';
+import { manaMax, vidaMax } from '../stats';
 import { ganchoDoHeroi } from '../devHeroi';
 
 const hero = 'player';
@@ -63,7 +64,7 @@ export class ArenaWiring {
       },
       mostrarPortalDeVolta: () => this.portalDeVolta(),
       darRecompensa: () => {
-        const resultado = aplicarRecompensa(scene.progress, arena, { requiredXp, maxVida });
+        const resultado = aplicarRecompensa(scene.progress, arena);
         for (const mensagem of resultado.mensagens) scene.say(mensagem);
         const base = layout?.saida ?? this.tileDoChefe ?? scene.position;
         resultado.itensNoChao.forEach((id, i) => {
@@ -271,8 +272,8 @@ export const montarArena = (scene: GameScene): ArenaWiring => new ArenaWiring(sc
 /** Volta à Vila de Adriel com a vida cheia (sem penalidade). */
 export function voltarParaVila(scene: GameScene): void {
   const progress = scene.state.progress;
-  progress.vida = maxVida(progress.nivel);
-  progress.mana = maxMana;
+  progress.vida = vidaMax(progress);
+  progress.mana = manaMax(progress);
   progress.mapa = 'cidade';
   progress.posicao = null;
   if (!scene.state.devMode) storeProgress(progress);

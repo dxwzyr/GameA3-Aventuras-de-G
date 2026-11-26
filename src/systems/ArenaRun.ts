@@ -2,6 +2,7 @@ import type { ArenaConfig } from '../config/arenas';
 import { items } from '../config/items';
 import { registrarVitoria } from './arenaProgress';
 import type { Progress, Tile } from './progress';
+import { ganharXp, type ComStats } from './stats';
 
 export type FaseArena = 'monstros' | 'passagem-aberta' | 'chefe-entrando' | 'luta' | 'vitoria';
 
@@ -99,7 +100,7 @@ export interface ResultadoRecompensa {
 }
 
 type ComRecompensa = Pick<Progress, 'mochila' | 'ouro' | 'xp' | 'nivel' | 'vida' | 'arenasVencidas' | 'dragaoDerrotado'
-  | 'velakDerrotado' | 'brasaPendente' | 'fogoPendente' | 'sonhoPendente'>;
+  | 'velakDerrotado' | 'brasaPendente' | 'fogoPendente' | 'sonhoPendente'> & ComStats;
 
 const pendencia: Record<string, 'brasaPendente' | 'fogoPendente' | 'sonhoPendente'> = {
   brasa: 'brasaPendente', 'espada-fogo-dourado': 'fogoPendente', 'adaga-sonho': 'sonhoPendente'
@@ -107,20 +108,13 @@ const pendencia: Record<string, 'brasaPendente' | 'fogoPendente' | 'sonhoPendent
 
 /** Aplica a recompensa da arena: ouro e XP sempre; itens só na primeira vitória. Registra a vitória. */
 export function aplicarRecompensa(
-  progress: ComRecompensa, arena: ArenaConfig,
-  regras: { requiredXp(nivel: number): number; maxVida(nivel: number): number }
+  progress: ComRecompensa, arena: ArenaConfig
 ): ResultadoRecompensa {
   const { ouro, xp, itemPrimeiraVez, itensNoChao = [] } = arena.recompensa;
   const primeiraVez = registrarVitoria(progress, arena.id);
   const mensagens = [`Você ganhou ${xp} de XP e ${ouro} moedas.`];
-  progress.xp += xp;
   progress.ouro += ouro;
-  while (progress.xp >= regras.requiredXp(progress.nivel)) {
-    progress.xp -= regras.requiredXp(progress.nivel);
-    progress.nivel++;
-    progress.vida = regras.maxVida(progress.nivel);
-    mensagens.push(`Você chegou ao nível ${progress.nivel}!`);
-  }
+  for (const nivel of ganharXp(progress, xp)) mensagens.push(`Você chegou ao nível ${nivel}!`);
   const noChao: string[] = [];
   if (primeiraVez) {
     if (itemPrimeiraVez) {

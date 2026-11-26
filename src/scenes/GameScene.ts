@@ -6,7 +6,7 @@ import { Monster } from '../entities/Monster';
 import { idleFrame } from '../entities/warrior';
 import { getItem, type Slot, type Shop } from '../config/items';
 import { showItemIcon, tickItemIcons } from '../systems/SwordAura';
-import { maxMana, maxVida, newProgress, storeProgress, type Progress, type Tile } from '../systems/progress';
+import { newProgress, storeProgress, type Progress, type Tile } from '../systems/progress';
 
 import { type MapId } from '../config/world';
 import { ammoIds, ammoLimit, ammunition, isAmmo, type AmmoId } from '../config/ranged';
@@ -35,6 +35,8 @@ import type { WorldPieces } from '../systems/WorldSceneSetup';
 import { RunState, type RunOptions } from '../systems/RunState';
 import { createEnemyCombat, createPlayerCombat, createSceneCombat } from '../systems/wiring/combatWiring';
 import { createConsumables } from '../systems/wiring/consumablesWiring';
+import { regenerarMana, recargaEsquivaMs, vidaMax } from '../systems/stats';
+import { atributos } from '../config/atributos';
 import type { Consumables } from '../systems/Consumables';
 import { SceneGetters, type BossStatus, type MinimapData } from '../systems/SceneGetters';
 
@@ -268,8 +270,6 @@ export class GameScene extends Phaser.Scene {
         setTint: color => this.world.player.setTint(color)
       },
       scene: this,
-      maxVida: nivel => maxVida(nivel),
-      maxMana
     });
 
     this.sceneCombat = createSceneCombat(this);
@@ -324,6 +324,7 @@ export class GameScene extends Phaser.Scene {
           .setOrigin(0).setDepth(this.world.player.depth - 1).setTint(0xbedfff).setAlpha(0.55);
         this.tweens.add({ targets: trace, alpha: 0, duration: 180, onComplete: () => trace.destroy() });
       },
+      dodgeCooldown: () => recargaEsquivaMs(this.state.progress),
       onInputHidden: () => this.combatAudio.stop()
     });
     const step = this.gridEngine.positionChangeStarted().subscribe(({ charId, enterTile }) => {
@@ -338,7 +339,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.time.addEvent({ delay: 10000, loop: true, callback: this.save, callbackScope: this });
-    this.time.addEvent({ delay: 2200, loop: true, callback: this.recover, callbackScope: this });
+    this.time.addEvent({ delay: atributos.regen.intervaloMs, loop: true, callback: this.recover, callbackScope: this });
     const save = () => this.save();
     const visibility = () => { if (document.hidden) this.save(); };
     const onPostUpdate = (time: number, delta: number) => this.sceneVisuals.updateMovementVisuals(time, delta);
@@ -404,6 +405,8 @@ export class GameScene extends Phaser.Scene {
   devMatarChefe(): string { return this.arena.matarChefe(); }
 
   restoreHero(): void { this.sceneDev.restoreHero(); }
+  /** F8: +1 nível com 3 pontos (o Front liga em DevToolsActions). */
+  devSubirNivel(): string { return this.sceneDev.subirNivel(); }
 
   toggleFlight(): boolean { return this.sceneDev.toggleFlight(); }
 
@@ -443,8 +446,9 @@ export class GameScene extends Phaser.Scene {
 
   private recover(): void {
     if (!this.state.playing || this.state.transitioning) return;
-    this.state.progress.mana = Math.min(maxMana, this.state.progress.mana + 1);
-    if (!this.target) this.state.progress.vida = Math.min(maxVida(this.state.progress.nivel), this.state.progress.vida + 1);
+    const { progress } = this.state;
+    regenerarMana(progress);
+    if (!this.target) progress.vida = Math.min(vidaMax(progress), progress.vida + atributos.regen.vida);
   }
 
   targetAtPointer(pointer: Phaser.Input.Pointer): void { this.sceneTarget.atPointer(pointer); }

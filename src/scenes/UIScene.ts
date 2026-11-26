@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { ammunition } from '../config/ranged';
 import { createStatusBar } from '../ui/statusBar';
 import type { Shop } from '../config/items';
-import { clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
+import { clearProgress, loadProgress, newProgress } from '../systems/progress';
+import { manaMax, vidaMax, xpProximo } from '../systems/stats';
 import { BossBar, statusGeralDe } from '../ui/BossBar';
 import { buildWorldMapPanel } from '../ui/WorldMapPanel';
 import { defaultPlazaItems, type PlazaSource } from '../ui/PortalPlaza';
@@ -405,7 +406,7 @@ export class UIScene extends Phaser.Scene {
     else this.bossBar?.esconder();
     this.connection?.setText(this.world.onlineStatus);
     const { nivel, vida, mana, xp } = this.world.progress;
-    const maximum = [maxVida(nivel), maxMana, requiredXp(nivel)];
+    const maximum = [vidaMax(this.world.progress), manaMax(this.world.progress), xpProximo(nivel)];
     this.stats[0]?.setText(`NÍVEL ${nivel}`);
     [vida, mana, xp].forEach((value, index) => {
       const ratio = value / maximum[index];

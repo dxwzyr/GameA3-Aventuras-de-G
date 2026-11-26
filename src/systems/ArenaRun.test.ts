@@ -3,7 +3,7 @@ import { arenaPorId } from '../config/arenas';
 import { aplicarRecompensa, ArenaRun, type ArenaRunHost } from './ArenaRun';
 import { dentroDe, lerArena, tilesDe } from './arenaLayout';
 import { itensDaPraca } from './arenaProgress';
-import { maxVida, newProgress, requiredXp } from './progress';
+import { newProgress } from './progress';
 
 const sala = { x0: 10, y0: 2, x1: 15, y1: 5 };
 
@@ -124,12 +124,10 @@ describe('ArenaRun: morte do herói', () => {
 });
 
 describe('aplicarRecompensa', () => {
-  const regras = { requiredXp, maxVida };
-
   it('primeira vitória: ouro, xp, item na mochila e espelho do save', () => {
     const p = newProgress();
     const ouro = p.ouro;
-    const r = aplicarRecompensa(p, arenaPorId('pico'), regras);
+    const r = aplicarRecompensa(p, arenaPorId('pico'));
     expect(r.primeiraVez).toBe(true);
     expect(p.arenasVencidas).toContain('pico');
     expect(p.dragaoDerrotado).toBe(true);
@@ -143,7 +141,7 @@ describe('aplicarRecompensa', () => {
   it('mochila cheia: o item vai ao chão e fica pendente', () => {
     const p = newProgress();
     p.mochila = p.mochila.map(() => 'pocao');
-    const r = aplicarRecompensa(p, arenaPorId('covil'), regras);
+    const r = aplicarRecompensa(p, arenaPorId('covil'));
     expect(r.itensNoChao).toEqual(['adaga-sonho']);
     expect(p.sonhoPendente).toBe(true);
     expect(p.velakDerrotado).toBe(true);
@@ -151,11 +149,11 @@ describe('aplicarRecompensa', () => {
 
   it('repetir arena vencida dá xp e ouro, nunca o item único', () => {
     const p = newProgress();
-    aplicarRecompensa(p, arenaPorId('pico'), regras);
+    aplicarRecompensa(p, arenaPorId('pico'));
     p.mochila = p.mochila.map(() => null);
     p.fogoPendente = false;
     const ouro = p.ouro;
-    const r = aplicarRecompensa(p, arenaPorId('pico'), regras);
+    const r = aplicarRecompensa(p, arenaPorId('pico'));
     expect(r.primeiraVez).toBe(false);
     expect(p.ouro).toBe(ouro + 120);
     expect(p.mochila.every(item => item === null)).toBe(true);
@@ -166,7 +164,7 @@ describe('aplicarRecompensa', () => {
 
   it('sobe de nível com o xp e a praça mostra a próxima arena aberta', () => {
     const p = newProgress();
-    const r = aplicarRecompensa(p, arenaPorId('cripta'), regras);
+    const r = aplicarRecompensa(p, arenaPorId('cripta'));
     expect(p.nivel).toBeGreaterThan(1);
     expect(r.mensagens.some(m => m.includes('nível'))).toBe(true);
     const praca = itensDaPraca(p);

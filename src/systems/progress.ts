@@ -3,6 +3,8 @@ import { isMap, mapIds, type MapId } from '../config/world';
 import { getItem, slots, type Slot } from '../config/items';
 import { consumiveis } from '../config/consumiveis';
 import { arenaPorMapa, type ArenaId } from '../config/arenas';
+import { atributoIds, atributos, type Atributos } from '../config/atributos';
+import { manaMax, novosAtributos, vidaMax, xpProximo } from './stats';
 import { layoutVilaAtual, migrarArenas, resgatarPendentes } from './arenaProgress';
 
 export const saveKey = 'aventuras-de-g:1';
@@ -17,6 +19,10 @@ export interface Progress {
   xp: number;
   vida: number;
   mana: number;
+  /** Pontos de atributo já gastos (Força, Vitalidade, Espírito, Agilidade). */
+  atributos: Atributos;
+  /** Pontos de atributo ainda livres para distribuir. */
+  pontos: number;
   ouro: number;
   dragaoDerrotado: boolean;
   brasaPendente: boolean;
@@ -38,19 +44,18 @@ export interface Progress {
   equipamento: Partial<Record<Slot, string>>;
 }
 
-export const maxVida = (nivel: number) => 48 + (nivel - 1) * 12;
-export const maxMana = 24;
-export const requiredXp = (nivel: number) => 60 + (nivel - 1) * 30;
-
 export function newProgress(): Progress {
-  return {
-    mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false, brasaPendente: false, fogoPendente: false,
+  const progress: Progress = {
+    mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, xp: 0, vida: 0, mana: 0, atributos: novosAtributos(), pontos: 0, ouro: 35, dragaoDerrotado: false, brasaPendente: false, fogoPendente: false,
     velakDerrotado: false, sonhoPendente: false, arenasVencidas: [], layoutVila: layoutVilaAtual,
     mochila: Array.from({ length: bagSize }, () => null),
     quantidades: Array.from({ length: bagSize }, () => 0),
     atalhos: Array.from({ length: consumiveis.atalhos }, () => null),
     equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null
   };
+  progress.vida = vidaMax(progress);
+  progress.mana = manaMax(progress);
+  return progress;
 }
 
 function numberBetween(value: unknown, fallback: number, min: number, max: number): number {
@@ -80,9 +85,13 @@ export function loadProgress(): Progress | null {
       progress.posicao = { x: saved.posicao.x, y: saved.posicao.y };
     }
     progress.nivel = numberBetween(saved.nivel, 1, 1, 10000);
-    progress.xp = numberBetween(saved.xp, 0, 0, requiredXp(progress.nivel) - 1);
-    progress.vida = numberBetween(saved.vida, maxVida(progress.nivel), 1, maxVida(progress.nivel));
-    progress.mana = numberBetween(saved.mana, maxMana, 0, maxMana);
+    progress.xp = numberBetween(saved.xp, 0, 0, xpProximo(progress.nivel) - 1);
+    // Save sem atributos (anterior à 2.2): começa zerado e os pontos dos níveis já ganhos ficam livres.
+    for (const id of atributoIds) progress.atributos[id] = numberBetween(saved.atributos?.[id], 0, 0, atributos.tetoPorAtributo);
+    const gastos = atributoIds.reduce((total, id) => total + progress.atributos[id], 0);
+    progress.pontos = numberBetween(saved.pontos, Math.max(0, (progress.nivel - 1) * atributos.pontosPorNivel - gastos), 0, 1_000_000);
+    progress.vida = numberBetween(saved.vida, vidaMax(progress), 1, vidaMax(progress));
+    progress.mana = numberBetween(saved.mana, manaMax(progress), 0, manaMax(progress));
     progress.ouro = numberBetween(saved.ouro, 15, 0, Number.MAX_SAFE_INTEGER);
     const valid = (id: unknown) => typeof id === 'string' && getItem(id) ? id : null;
     if (Array.isArray(saved.mochila)) {

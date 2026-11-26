@@ -30,7 +30,6 @@ function fixture(target?: Monster) {
     startMusic: vi.fn(), getMusic: () => undefined, setMusic: vi.fn(),
     drop: calls.drop, say: vi.fn(), pose: vi.fn(), float: vi.fn(), hitSparks: vi.fn(),
     shakeCamera: calls.shake,
-    requiredXp: () => 1000, maxVida: () => 50,
     tweens: { add: vi.fn() }, time: { delayedCall: vi.fn() },
     save: calls.save, items, visual: { cidade: { shake: 0.004 } }, swordLoot, stock
   } as unknown as SceneCombatHost;

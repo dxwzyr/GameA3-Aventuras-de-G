@@ -10,7 +10,6 @@ const movementKeys: Record<string, Direction> = {
 const movementEntries = Object.entries(movementKeys);
 const keyNames = 'UP,DOWN,LEFT,RIGHT,W,A,S,D,E,ONE,TWO,THREE,FOUR,F1,F2,F3,F4,F5,T,SPACE,SHIFT';
 const walkSpeed = movimento.walkSpeed;
-const dodgeCooldown = 650;
 
 export interface HeroMovementHost {
   isPlaying(): boolean;
@@ -38,6 +37,8 @@ export interface HeroMovementHost {
   /** Poção do atalho `index` (F1–F5). */
   useConsumable(index: number): void;
   onDodge(): void;
+  /** Recarga da esquiva em ms (cai com Agilidade; `stats.recargaEsquivaMs`). */
+  dodgeCooldown(): number;
   onInputHidden(): void;
 }
 
@@ -143,7 +144,7 @@ export class HeroMovement {
     if (this.host.isFlying() || now < this.nextDodge) return false;
     const target = this.host.tileInDirection(direction);
     if (!target || !this.host.canDodgeTo(target)) return false;
-    this.nextDodge = now + dodgeCooldown;
+    this.nextDodge = now + this.host.dodgeCooldown();
     this.evadeUntil = now + movimento.dodgeInvulnerability;
     this.dashing = true;
     this.host.setHeroSpeed(movimento.dodgeSpeed);

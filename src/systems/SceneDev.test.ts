@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getItem } from '../config/items';
 import { ammoIds, ammoLimit, ammunition, isAmmo } from '../config/ranged';
-import { maxMana, maxVida, newProgress } from './progress';
+import { newProgress } from './progress';
+import { vidaMax } from './stats';
 import { SceneDev, type SceneDevHost } from './SceneDev';
 
 function fixture(flags: { dev?: boolean; playing?: boolean; transitioning?: boolean } = {}) {
@@ -25,7 +26,6 @@ function fixture(flags: { dev?: boolean; playing?: boolean; transitioning?: bool
     gridEngine: { setPosition, stopMovement: vi.fn(), setOffsetY: vi.fn(), getPosition: () => ({ x: 1, y: 1 }) },
     atmosphere: { footstep: vi.fn() }, walks: new Map(), selectTarget: select,
     heroMovement: { finishDodge: vi.fn() }, player: { setTint: vi.fn() }, scene: {},
-    maxVida, maxMana
   } as unknown as SceneDevHost;
   return { dev: new SceneDev(host), progress, state, travel, playSound, select };
 }
@@ -37,7 +37,7 @@ describe('SceneDev', () => {
     f.progress.dragaoDerrotado = true;
     f.dev.devTravel('cume');
     expect(f.progress.dragaoDerrotado).toBe(false);
-    expect(f.progress.vida).toBe(maxVida(f.progress.nivel));
+    expect(f.progress.vida).toBe(vidaMax(f.progress));
     expect(f.travel).toHaveBeenCalledWith('cume', { x: 22, y: 15 });
     f.dev.devTravel('sonho');
     expect(f.travel).toHaveBeenLastCalledWith('sonho', { x: 21, y: 15 });
@@ -96,7 +96,7 @@ describe('SceneDev', () => {
     const f = fixture();
     f.progress.vida = 3;
     f.dev.restoreHero();
-    expect(f.progress.vida).toBe(maxVida(f.progress.nivel));
+    expect(f.progress.vida).toBe(vidaMax(f.progress));
     expect(f.dev.toggleFlight()).toBe(true);
     expect(f.select).toHaveBeenCalled();
     expect(f.dev.toggleFlight()).toBe(false);

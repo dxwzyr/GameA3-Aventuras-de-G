@@ -3,6 +3,7 @@ import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from '../systems/progress';
 import type { Item } from '../config/items';
+import { ganharXp } from './stats';
 import { consumiveis, sortearConsumivel } from '../config/consumiveis';
 
 /**
@@ -65,8 +66,6 @@ export interface SceneCombatHost {
   hitSparks(sprite: Phaser.GameObjects.Sprite, color: number): void;
   playTime: number;
   shakeCamera(duration: number, strength: number): void;
-  requiredXp(nivel: number): number;
-  maxVida(nivel: number): number;
   tweens: { add(config: any): any };
   time: { delayedCall(delay: number, callback: () => void): any };
   save(): void;
@@ -157,15 +156,9 @@ export class SceneCombat {
   /** XP, ouro e loot aleatório de um monstro comum. */
   private recompensaComum(monster: Monster, tile: Tile): void {
     const { host } = this;
-    host.progress.xp += monster.stats.xp;
     host.progress.ouro += monster.stats.gold;
     host.say(`Você ganhou ${monster.stats.xp} de XP e ${monster.stats.gold} moedas.`);
-    while (host.progress.xp >= host.requiredXp(host.progress.nivel)) {
-      host.progress.xp -= host.requiredXp(host.progress.nivel);
-      host.progress.nivel++;
-      host.progress.vida = host.maxVida(host.progress.nivel);
-      host.say(`Você chegou ao nível ${host.progress.nivel}!`);
-    }
+    for (const nivel of ganharXp(host.progress, monster.stats.xp)) host.say(`Você chegou ao nível ${nivel}!`);
     if (Math.random() < 0.06) {
       host.drop(this.rareSword(), tile);
     } else if (Math.random() < consumiveis.chanceDrop) {

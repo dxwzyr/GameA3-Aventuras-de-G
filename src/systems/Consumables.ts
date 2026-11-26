@@ -1,6 +1,7 @@
 import { getItem } from '../config/items';
 import { consumiveis } from '../config/consumiveis';
-import { bagSize, maxVida, type Progress } from './progress';
+import { bagSize, type Progress } from './progress';
+import { manaMax, vidaMax } from './stats';
 
 export type ResultadoUso = 'usado' | 'recarga' | 'vazio' | 'inutil' | 'invalido';
 
@@ -9,7 +10,8 @@ export interface PocaoUsada {
   efeito: 'vida' | 'mana' | 'antidoto';
   /** Quanto de vida foi realmente curado (0 em mana/antídoto). */
   curado: number;
-  /** false quando o efeito ainda não existe (mana, até a 2.2): a poção só é consumida. */
+  /** Quanto de mana foi realmente restaurado (0 nas outras). */
+  mana: number;
   aplicado: boolean;
 }
 
@@ -147,9 +149,9 @@ export class Consumables {
     const espaco = progress.mochila.indexOf(id);
     if (espaco < 0) { host.say(`Você não tem ${item.nome}.`); return 'vazio'; }
     let curado = 0;
-    let aplicado = true;
+    let restaurado = 0;
     if (efeito.efeito === 'vida') {
-      const max = maxVida(progress.nivel);
+      const max = vidaMax(progress);
       if (progress.vida >= max) { host.say('Sua vida já está cheia.'); return 'inutil'; }
       curado = Math.min(efeito.valor, max - progress.vida);
       progress.vida += curado;
@@ -157,14 +159,16 @@ export class Consumables {
       if (!this.envenenado) { host.say('Você não está envenenado.'); return 'inutil'; }
       this.curarVeneno();
     } else {
-      // Mana: o efeito real chega na etapa 2.2; por ora só consome e fica registrado.
-      aplicado = false;
+      const max = manaMax(progress);
+      if (progress.mana >= max) { host.say('Sua mana já está cheia.'); return 'inutil'; }
+      restaurado = Math.min(efeito.valor, max - progress.mana);
+      progress.mana += restaurado;
     }
     gastarDoEspaco(progress, espaco);
     this.livreEm = host.now() + consumiveis.recargaMs;
     host.say(`Você usou ${item.nome}.`);
     host.save();
-    const uso: PocaoUsada = { id, efeito: efeito.efeito, curado, aplicado };
+    const uso: PocaoUsada = { id, efeito: efeito.efeito, curado, mana: restaurado, aplicado: true };
     for (const ouvinte of [...this.ouvintes]) ouvinte(uso);
     return 'usado';
   }

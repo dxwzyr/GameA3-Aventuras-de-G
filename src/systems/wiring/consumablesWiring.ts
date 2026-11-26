@@ -25,6 +25,7 @@ export function createConsumables(scene: GameScene): Consumables {
     scene.sceneAudio.playSound('item');
     efeitoPocao(scene, scene.world.player, uso);
     if (uso.curado > 0) scene.sceneVisuals.float(scene.world.player, `+${uso.curado}`, 0x8fd06a);
+    else if (uso.mana > 0) scene.sceneVisuals.float(scene.world.player, `+${uso.mana}`, 0x6d9fc6);
     else if (uso.efeito === 'antidoto') scene.sceneVisuals.float(scene.world.player, 'Curado', 0xe9f58a);
   });
   scene.events.once('shutdown', parar);

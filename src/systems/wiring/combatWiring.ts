@@ -4,7 +4,6 @@ import { directions } from '../../entities/warrior';
 import { items, stock, swordLoot, type Shop } from '../../config/items';
 import { tileSize } from '../../config/movimento';
 import { visual } from '../../config/visual';
-import { maxVida, requiredXp } from '../progress';
 import type { DragonFight } from '../DragonFight';
 import type { VelakFight } from '../VelakFight';
 import type { VarkhazMusic } from '../VarkhazMusic';
@@ -14,6 +13,7 @@ import { EnemyCombat } from '../EnemyCombat';
 import { PlayerCombat } from '../PlayerCombat';
 import { SceneCombat } from '../SceneCombat';
 import { heroiAtingido } from './consumablesWiring';
+import { rolarDano } from '../stats';
 
 // Os hosts abaixo leem o estado da cena na hora do uso (getters/funções), nunca cópias de valores.
 const hero = 'player';
@@ -58,8 +58,6 @@ export function createSceneCombat(scene: GameScene): SceneCombat {
       hitSparks: (sprite, color) => scene.sceneVisuals.hitSparks(sprite, color),
       get playTime() { return scene.state.playTime; },
       shakeCamera: (duration, strength) => scene.cameras.main.shake(duration, strength),
-      requiredXp: nivel => requiredXp(nivel),
-      maxVida: nivel => maxVida(nivel),
       get tweens() { return scene.tweens; },
       time: { delayedCall: (delay, callback) => scene.time.delayedCall(delay, callback) },
       save: () => scene.save(),
@@ -86,7 +84,11 @@ export function createPlayerCombat(scene: GameScene): PlayerCombat {
       areaOf: monster => chefePorEspecie(monster.species)?.area ?? areaUnitaria,
       rangedWeapon: () => scene.rangedWeapon,
       selectedAmmo: () => scene.selectedAmmo,
-      damage: () => scene.damage,
+      damage: () => {
+        const golpe = rolarDano(scene.state.progress);
+        if (golpe.critico) scene.say(`Golpe crítico! ${golpe.dano} de dano.`);
+        return golpe.dano;
+      },
       now: () => scene.state.playTime,
       playing: () => scene.state.playing,
       transitioning: () => scene.state.transitioning,
