@@ -35,7 +35,7 @@ async function abrirNavegador() {
 
 const erros = [];
 // Esperas por condição (a máquina ocupada faz os sleeps fixos falharem).
-// Coordenadas legadas (zoom 2x em 1280x720, com faixa); o jogo agora preenche com FIT (2,667x, sem faixa).
+// Coordenadas legadas (zoom 2x em 1280x720, com faixa); o canvas agora estica a 100% da janela (sem faixa), 1280x720 = 2,667x.
 const clicar = (page, x, y) => page.mouse.click(Math.round((x - 160) / 2 * 8 / 3), Math.round((y - 90) / 2 * 8 / 3));
 const ate = (page, fn, arg, ms = 20000) => page.waitForFunction(fn, arg, { timeout: ms });
 async function irPara(page, mapa, x) {

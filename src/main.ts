@@ -21,7 +21,7 @@ const game = new Phaser.Game({
   antialias: false,
   roundPixels: true,
   disableContextMenu: true,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER, zoom: 1 },
   plugins: { scene: [{ key: 'gridEngine', plugin: GridEngine, mapping: 'gridEngine' }] },
   scene: [BootScene, GameScene, UIScene]
 });
@@ -41,5 +41,6 @@ game.events.once(Phaser.Core.Events.DESTROY, () => {
 });
 
 if (import.meta.env.DEV) {
+  Object.assign(window, { __phaserGame: game });
   void import('./systems/debugVisual').then(({ enableVisualDebug }) => enableVisualDebug(game));
 }
