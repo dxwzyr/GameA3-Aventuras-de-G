@@ -28,6 +28,8 @@ export interface DevToolsActions {
   salaDoChefe?(): string;
   /** Destrava as 12 arenas no save de teste; a ação é do G-Back (SceneDev), ainda não ligada. */
   destravarTodas?(): string;
+  /** Mata o chefe da arena atual (GameScene.devMatarChefe). */
+  matarChefe?(): string;
 }
 
 export interface DevToolsPanelRenderer {
@@ -82,6 +84,7 @@ export class DevToolsPanel {
       }),
       this.ui.button(81, 162, 102, 'Sala do chefe', () => this.run(this.actions.salaDoChefe, 'Sala do chefe indisponível aqui.')),
       this.ui.button(187, 162, 102, 'Destravar todas', () => this.run(this.actions.destravarTodas, 'Destravar ainda não está ligado.')),
+      this.ui.button(293, 162, 102, 'Matar chefe', () => this.run(this.actions.matarChefe, 'Sem chefe aqui.')),
       this.ui.button(81, 189, 124, 'Voltar ao menu', () => this.actions.returnToMenu()),
       ...(!inDream ? [this.ui.button(214, 189, 84, 'Testar Velak', () => this.actions.devTravel('sonho'))] : []),
       ...(inArena ? [this.ui.button(inDream ? 215 : 301, 189, inDream ? 132 : 94, 'Vida e mana', () => {

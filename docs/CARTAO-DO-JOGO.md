@@ -41,6 +41,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - A.2 Back feito (`ArenaRun`, `arenaLayout`, `arenaWiring`: passagem, chefe, recompensa, portal de volta, morte; falta o botão F8 "sala do chefe" chamando `GameScene.devSalaDoChefe`).
 - A.3 Back feito (`BossEncounter` com fases, entrada invulnerável e saída única; `bossFootprint`; Varkhaz e Velak 2× em área 4×4, troll 3× em 3×3; BossCinematics ligado; F8 "Destravar todas"; a barra lê o status do `BossEncounter`).
 - A.4 Back feito (Grakkar jogável na Cripta com alabarda na 1ª vitória; chefe vem só do objeto `chefe`; *Pendente migra para a mochila ou cai na vila; F8: `matarChefe` via `GameScene.devMatarChefe`; smoke cobre o fluxo da Cripta).
+- A.4 Front feito: 3 arenas ampliadas (`npm run arte:arenas`, fundo provisório gerado por código), sprite provisório do Grakkar (`troll-chefe`, `npm run arte:troll`; a config ainda usa a textura `troll`), F8 "Matar chefe".
 - Próximo: **A.1** (Vila de Adriel, praça dos portais, fim da troca pelas bordas). Depois A.2–A.5 e só então o Marco 2.
 
 ## Documentos grandes: abrir só na etapa que precisa

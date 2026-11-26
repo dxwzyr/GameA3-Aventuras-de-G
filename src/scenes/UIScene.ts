@@ -84,7 +84,8 @@ export class UIScene extends Phaser.Scene {
       devItem: (id, equipNow) => world.devItem(id, equipNow),
       devAmmo: id => world.devAmmo(id),
       salaDoChefe: () => world.devSalaDoChefe(),
-      destravarTodas: () => world.devDestravarTodas()
+      destravarTodas: () => world.devDestravarTodas(),
+      matarChefe: () => world.devMatarChefe()
     });
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
