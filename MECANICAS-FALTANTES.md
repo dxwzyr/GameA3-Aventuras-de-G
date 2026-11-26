@@ -130,7 +130,7 @@ Use o prompt completo **"2. Gráfico das armas"** do mesmo arquivo. Faça depois
   **Save antigo:** não precisa ser mantido nesta etapa (decisão do usuário); o formato pode mudar e o
   usuário apaga o save antigo.
 
-### [x] 2.2 Mana, atributos e tela de status (hashes 0d670c8 + HASHFRONT)
+### [x] 2.2 Mana, atributos e tela de status (hashes 0d670c8 + 88796d1)
 **Hoje:** `maxMana = 24` fixa. O nível só aumenta a vida e o dano. A defesa vem só dos itens.
 - Mana máxima cresce com o nível (por exemplo, `24 + (n-1)·4`). Regeneração definida em `src/config/`.
 - Ao subir de nível, o herói ganha **3 pontos** para distribuir em Força (dano), Vitalidade (vida),
