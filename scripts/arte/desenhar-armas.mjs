@@ -10,7 +10,7 @@ const pegadas = [
   [[25,33],[23,32],[19,34],[25,33],[21,30],[22,34]],
   [[28,32],[28,32],[31,36],[28,32],[29,34],[29,35]],
   [[29,35],[29,35],[29,35],[29,35],[32,34],[30,37]],
-  [[42,33],[34,35],[38,34],[42,33],[36,35],[38,36]]
+  [[42,33],[41,35],[40,34],[42,33],[41,35],[40,36]]
 ];
 const estilos = {
   espada: { angulos: [-2,-1,1,2], avanços: [-2,-3,5,1], tempos: [0,49,115,218,400] },
@@ -141,7 +141,7 @@ for (const [n, id] of ordem.entries()) {
     const [hx, hy] = pegadas[d][0];
     const quadros = pegadas[d].map(([x,y], j) => ({
       x, y, angulo: [3,3,1,7][d] + (j === 2 && d !== 0 ? 1 : 0),
-      atras: d === 3 || d === 1 && j % 3 !== 2 || d === 2 && j === 5
+      atras: d === 3 || d === 1 // andando: mesma camada em todos os quadros da direção (esquerda e cima atrás, baixo e direita na frente)
     }));
     for (let f = 0; f < 4; f++) {
       const levantado = id === 'azagaia' && f < 2 ? 5 : 0;

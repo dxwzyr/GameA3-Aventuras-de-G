@@ -5,13 +5,28 @@
 //  - a espada (mão da arma) trocar de camada (atrás/frente) entre quadros do mesmo passo, ou mostrar pose de outra direção.
 // Não mexe no jogo: só lê pelo gancho `__devJogo.heroi` (src/systems/devHeroi.ts).
 
+import { readFileSync } from 'node:fs';
+
 const LINHA = { down: 0, left: 1, right: 2, up: 3 };
 const NOME = { down: 'baixo', left: 'esquerda', right: 'direita', up: 'cima' };
 const QUADROS_POR_LINHA = 6; // folha do cavaleiro-sem-arma: 6 quadros por direção
 const MAO_POR_LINHA = 10; // a folha da mão tem 10 colunas por direção (linha * 10 + quadro)
 const TEXTURA_HEROI = 'cavaleiro-sem-arma';
 
+// A mão da espada não pode pular de lado no ciclo de andar (6 quadros): para cima, no máximo 3 px de variação em x.
+function conferirPulosDaMao(erros) {
+  const ficha = JSON.parse(readFileSync(new URL('../src/config/armas-visuais.json', import.meta.url), 'utf8'));
+  for (const [id, arma] of Object.entries(ficha.armas)) {
+    for (const [d, dir] of Object.keys(LINHA).entries()) {
+      if (dir !== 'up') continue; // só cima: o defeito visto; em baixo a mão acompanha o balanço do corpo
+      const xs = arma.poses[d].slice(0, QUADROS_POR_LINHA).map(p => p.x);
+      if (Math.max(...xs) - Math.min(...xs) > 3) erros.push(`andar ${NOME[dir]}: a mão de ${id} pula de lado no passo (x ${xs.join(',')})`);
+    }
+  }
+}
+
 export async function testarAndarHeroi(page, erros) {
+  conferirPulosDaMao(erros);
   await page.evaluate(() => window.__devJogo.heroi.gravar(true));
   for (const dir of Object.keys(LINHA)) {
     let andou = 0;
