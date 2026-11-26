@@ -27,7 +27,12 @@ const game = new Phaser.Game({
 });
 game.registry.set('gameEventBus', eventBus);
 
-const ajustar = () => game.scale.refresh();
+// Phaser só remede o parent a cada 500 ms: força a remedição logo após o reflow (e de novo depois, para tela cheia).
+const ajustar = () => {
+  game.scale.refresh();
+  requestAnimationFrame(() => game.scale.refresh());
+  window.setTimeout(() => game.scale.refresh(), 150);
+};
 window.addEventListener('resize', ajustar);
 document.addEventListener('fullscreenchange', ajustar);
 game.events.once(Phaser.Core.Events.DESTROY, () => {
