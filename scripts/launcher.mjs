@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { atualizarRepo } from './atualizar-repo.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -12,6 +13,10 @@ try {
   if ((major !== 22 || minor < 12) && major < 24) {
     throw new Error('Instale o Node.js 22.12+ ou 24+.');
   }
+
+  // Atualiza só se for seguro; as dependências (npm ci) são refeitas abaixo se o package-lock mudou.
+  console.log('Procurando atualizações do jogo...');
+  console.log(atualizarRepo(root).mensagem);
 
   const stamp = 'node_modules/.aventuras-launcher-lock';
   const lock = createHash('sha256')
