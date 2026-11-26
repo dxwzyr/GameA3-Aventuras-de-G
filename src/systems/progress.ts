@@ -3,6 +3,7 @@ import { isMap, mapIds, type MapId } from '../config/world';
 import { getItem, slots, type Slot } from '../config/items';
 import { consumiveis } from '../config/consumiveis';
 import { arenaPorMapa, type ArenaId } from '../config/arenas';
+import { ehDebuff } from '../config/death';
 import { atributoIds, atributos, type Atributos } from '../config/atributos';
 import { manaMax, novosAtributos, vidaMax, xpProximo } from './stats';
 import { layoutVilaAtual, migrarArenas, resgatarPendentes } from './arenaProgress';
@@ -42,6 +43,8 @@ export interface Progress {
   municao: Partial<Record<AmmoId, number>>;
   municaoAtiva: AmmoId | null;
   equipamento: Partial<Record<Slot, string>>;
+  /** Debuffs ativos (ids de `config/death`), ex.: `marca-da-queda`. Save antigo = lista vazia. */
+  debuffs: string[];
 }
 
 export function newProgress(): Progress {
@@ -51,7 +54,7 @@ export function newProgress(): Progress {
     mochila: Array.from({ length: bagSize }, () => null),
     quantidades: Array.from({ length: bagSize }, () => 0),
     atalhos: Array.from({ length: consumiveis.atalhos }, () => null),
-    equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null
+    equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null, debuffs: []
   };
   progress.vida = vidaMax(progress);
   progress.mana = manaMax(progress);
@@ -93,6 +96,7 @@ export function loadProgress(): Progress | null {
     progress.vida = numberBetween(saved.vida, vidaMax(progress), 1, vidaMax(progress));
     progress.mana = numberBetween(saved.mana, manaMax(progress), 0, manaMax(progress));
     progress.ouro = numberBetween(saved.ouro, 15, 0, Number.MAX_SAFE_INTEGER);
+    if (Array.isArray(saved.debuffs)) progress.debuffs = [...new Set<string>(saved.debuffs.filter(ehDebuff))];
     const valid = (id: unknown) => typeof id === 'string' && getItem(id) ? id : null;
     if (Array.isArray(saved.mochila)) {
       progress.mochila = Array.from({ length: bagSize }, (_, index) => valid(saved.mochila[index]));

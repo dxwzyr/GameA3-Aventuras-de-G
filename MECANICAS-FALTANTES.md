@@ -158,9 +158,11 @@ têm monstros comuns.
 > **Muda com o Marco A:** morrer na arena já volta à vila e reinicia a arena (A.2). Aqui fica só a penalidade.
 
 **Hoje:** ao cair, você acorda na vila com tudo.
-- Perda de uma porcentagem do XP do nível atual (sem perder nível) e de 10% do ouro carregado.
-- Tela curta de "Você caiu" com o botão **Voltar à vila**.
-- Modo dev continua imortal. O chefe reinicia a luta como hoje.
+- Ao morrer: perde 10% do XP do nível atual (nunca perde nível) e 10% do ouro carregado (`src/config/death.ts`).
+- Tela "VOCÊ MORREU" em maiúsculas, vermelho, estilo letreiro, sem sons, com o botão **Voltar à vila**.
+- Debuff **Marca da Queda**: ícone de caveira vermelha perto da barra de vida, sem efeito por enquanto, nenhuma poção
+  remove, permanente; morrer de novo não duplica (`progress.debuffs`).
+- Modo dev continua imortal (sem penalidade nem debuff). O chefe reinicia a luta como hoje.
 - **Aceite:** os números ficam em `src/config/`. Fechar o jogo durante a tela de morte não duplica
   nem apaga a penalidade.
 

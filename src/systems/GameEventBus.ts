@@ -3,6 +3,8 @@ import type { Shop } from '../config/items';
 
 type GameEvents = {
   'trade:request': { shop: Shop };
+  /** Herói morreu (penalidade já gravada); o retorno à vila segue automático. */
+  'heroi-morreu': { xpPerdido: number; ouroPerdido: number; jaTinhaMarca: boolean };
 };
 
 /** Barramento tipado, criado uma vez para cada instância do jogo. */

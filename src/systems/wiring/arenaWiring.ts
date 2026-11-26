@@ -13,6 +13,8 @@ import { chefePorEspecie } from '../../config/chefes';
 import type { Monster } from '../../entities/Monster';
 import { storeProgress, type Tile } from '../progress';
 import { manaMax, vidaMax } from '../stats';
+import { registrarMorte } from '../DeathPenalty';
+import { getGameEventBus } from '../GameEventBus';
 import { ganchoDoHeroi } from '../devHeroi';
 
 const hero = 'player';
@@ -269,7 +271,7 @@ export class ArenaWiring {
 
 export const montarArena = (scene: GameScene): ArenaWiring => new ArenaWiring(scene);
 
-/** Volta à Vila de Adriel com a vida cheia (sem penalidade). */
+/** Volta à Vila de Adriel com a vida cheia (a penalidade da morte já foi aplicada em `heroiCaiu`). */
 export function voltarParaVila(scene: GameScene): void {
   const progress = scene.state.progress;
   progress.vida = vidaMax(progress);
@@ -282,5 +284,11 @@ export function voltarParaVila(scene: GameScene): void {
 
 /** Herói sem vida: a arena trata; depois da vitória (ou fora de arena) volta direto à vila. */
 export function heroiCaiu(scene: GameScene): void {
+  // Penalidade gravada ANTES de qualquer tela: fechar o jogo agora não repete nem perde.
+  const morte = registrarMorte(scene.state.progress, scene.state.devMode);
+  if (morte) {
+    storeProgress(scene.state.progress);
+    getGameEventBus(scene.game).emit('heroi-morreu', morte);
+  }
   if (!scene.arena.run?.heroiCaiu()) voltarParaVila(scene);
 }
