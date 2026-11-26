@@ -34,6 +34,8 @@ import { SceneDrops } from '../systems/SceneDrops';
 import type { WorldPieces } from '../systems/WorldSceneSetup';
 import { RunState, type RunOptions } from '../systems/RunState';
 import { createEnemyCombat, createPlayerCombat, createSceneCombat } from '../systems/wiring/combatWiring';
+import { createConsumables } from '../systems/wiring/consumablesWiring';
+import type { Consumables } from '../systems/Consumables';
 import { SceneGetters, type BossStatus, type MinimapData } from '../systems/SceneGetters';
 
 const hero = 'player';
@@ -49,6 +51,8 @@ export class GameScene extends Phaser.Scene {
   private inventoryActions!: InventoryActions;
   private playerCombat!: PlayerCombat;
   private enemyCombat!: EnemyCombat;
+  /** Poções (F1–F5) e veneno: a API que o HUD usa (`usarAtalho`, `atribuirAtalho`, `quantidade`, `recargaRestante`, `aoUsar`). */
+  consumables!: Consumables;
   music?: Phaser.Sound.BaseSound;
   sceneAudio!: SceneAudio;
   private sceneDev!: SceneDev;
@@ -285,6 +289,7 @@ export class GameScene extends Phaser.Scene {
       save: () => this.save()
     });
     this.playerCombat = createPlayerCombat(this);
+    this.consumables = createConsumables(this);
     this.enemyCombat = createEnemyCombat(this);
     this.heroMovement = new HeroMovement(this, {
       isPlaying: () => this.state.playing,

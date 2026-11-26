@@ -139,7 +139,7 @@ export class DevToolsPanel {
       const y = 83 + Math.floor(index / 2) * 27;
       const active = id === selected.id;
       const item = getItem(id);
-      const equipped = item && state.progress.equipamento[item.tipo] === id;
+      const equipped = item && item.tipo !== 'consumivel' && state.progress.equipamento[item.tipo] === id;
       const hit = this.ui.box(x, y, 170, 23, active ? 0x55402d : 0x2d211b, active ? gold : edge)
         .setInteractive({ useHandCursor: true });
       hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {

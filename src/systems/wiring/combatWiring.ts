@@ -13,6 +13,7 @@ import { areaUnitaria } from '../bossFootprint';
 import { EnemyCombat } from '../EnemyCombat';
 import { PlayerCombat } from '../PlayerCombat';
 import { SceneCombat } from '../SceneCombat';
+import { heroiAtingido } from './consumablesWiring';
 
 // Os hosts abaixo leem o estado da cena na hora do uso (getters/funções), nunca cópias de valores.
 const hero = 'player';
@@ -121,6 +122,7 @@ export function createEnemyCombat(scene: GameScene): EnemyCombat {
       turnTowards: (monster, direction) => scene.gridEngine.turnTowards(monster.id, direction),
       pose: (monster, name, duration) => scene.sceneVisuals.pose(monster.id, name, duration),
       hurtPlayer: amount => scene.hurtPlayer(amount),
+      heroHit: monster => heroiAtingido(scene.consumables, monster.species),
       playCombat: cue => scene.sceneAudio.playCombat(cue),
       hasMonster: monster => scene.world.monsters.has(monster.id),
       transitioning: () => scene.state.transitioning,

@@ -3,6 +3,7 @@ import { arenas } from '../config/arenas';
 import type { Item } from '../config/items';
 import type { AmmoId } from '../config/ranged';
 import type { Progress, Tile } from '../systems/progress';
+import { cabeNaMochila, guardarNaMochila } from './Consumables';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -88,6 +89,16 @@ export class SceneDev {
     const item = host.getItem(id);
     if (!item) return '';
     const bag = host.progress.mochila;
+    if (item.tipo === 'consumivel') {
+      // Consumível não se equipa: os dois botões do F8 dão 5 unidades e, se couber, ligam a um atalho livre.
+      if (!cabeNaMochila(host.progress, id, 5)) return 'A mochila está cheia.';
+      guardarNaMochila(host.progress, id, 5);
+      const { atalhos } = host.progress;
+      const livre = atalhos.indexOf(null);
+      if (livre >= 0 && !atalhos.includes(id)) atalhos[livre] = id;
+      host.playSound('item');
+      return '+5 na mochila (atalho F' + (atalhos.indexOf(id) + 1) + ').';
+    }
     if (equipNow) {
       const previous = host.progress.equipamento[item.tipo];
       if (previous !== id) {

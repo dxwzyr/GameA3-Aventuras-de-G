@@ -20,6 +20,8 @@ export interface EnemyCombatHost {
   turnTowards(monster: Monster, direction: Direction): void;
   pose(monster: Monster, name: string, duration: number): void;
   hurtPlayer(damage: number): void;
+  /** Opcional: chamado depois que o golpe do monstro acerta o herói (veneno etc.). */
+  heroHit?(monster: Monster): void;
   playCombat(cue: CombatCue): void;
   hasMonster(monster: Monster): boolean;
   transitioning(): boolean;
@@ -118,7 +120,7 @@ export class EnemyCombat {
       if (!this.active || generation !== this.generation || this.host.transitioning() || !this.host.hasMonster(monster)) return;
       this.host.pose(monster, `slash-${direction}`, 360);
       this.host.playCombat('ataque-inimigo');
-      if (distance(this.host.playerTile(), playerTile) === 0) this.host.hurtPlayer(Math.round(monster.stats.damage * mult.dano));
+      if (distance(this.host.playerTile(), playerTile) === 0) { this.host.hurtPlayer(Math.round(monster.stats.damage * mult.dano)); this.host.heroHit?.(monster); }
     });
     pending = { timer, warning };
     this.pending.add(pending);

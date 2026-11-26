@@ -1,6 +1,7 @@
 import { ammoIds, ammoLimit, isAmmo, type AmmoId } from '../config/ranged';
 import { isMap, mapIds, type MapId } from '../config/world';
 import { getItem, slots, type Slot } from '../config/items';
+import { consumiveis } from '../config/consumiveis';
 import { arenaPorMapa, type ArenaId } from '../config/arenas';
 import { layoutVilaAtual, migrarArenas, resgatarPendentes } from './arenaProgress';
 
@@ -28,6 +29,10 @@ export interface Progress {
   layoutVila: number;
   sonhoPendente: boolean;
   mochila: (string | null)[];
+  /** Unidades por espaço da mochila (só vale para consumíveis empilháveis; o resto é 1). */
+  quantidades: number[];
+  /** Barra de poções (F1–F5): id do consumível de cada atalho. */
+  atalhos: (string | null)[];
   municao: Partial<Record<AmmoId, number>>;
   municaoAtiva: AmmoId | null;
   equipamento: Partial<Record<Slot, string>>;
@@ -42,6 +47,8 @@ export function newProgress(): Progress {
     mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, xp: 0, vida: maxVida(1), mana: maxMana, ouro: 35, dragaoDerrotado: false, brasaPendente: false, fogoPendente: false,
     velakDerrotado: false, sonhoPendente: false, arenasVencidas: [], layoutVila: layoutVilaAtual,
     mochila: Array.from({ length: bagSize }, () => null),
+    quantidades: Array.from({ length: bagSize }, () => 0),
+    atalhos: Array.from({ length: consumiveis.atalhos }, () => null),
     equipamento: { arma: 'espada' }, municao: {}, municaoAtiva: null
   };
 }
@@ -80,6 +87,16 @@ export function loadProgress(): Progress | null {
     const valid = (id: unknown) => typeof id === 'string' && getItem(id) ? id : null;
     if (Array.isArray(saved.mochila)) {
       progress.mochila = Array.from({ length: bagSize }, (_, index) => valid(saved.mochila[index]));
+    }
+    if (Array.isArray(saved.quantidades)) {
+      progress.quantidades = progress.mochila.map((id, i) =>
+        id && getItem(id)?.tipo === 'consumivel' ? numberBetween(saved.quantidades[i], 1, 1, consumiveis.pilhaMax) : id ? 1 : 0);
+    } else progress.quantidades = progress.mochila.map(id => id ? 1 : 0);
+    if (Array.isArray(saved.atalhos)) {
+      progress.atalhos = Array.from({ length: consumiveis.atalhos }, (_, i) => {
+        const id = valid(saved.atalhos[i]);
+        return id && getItem(id)?.tipo === 'consumivel' ? id : null;
+      });
     }
     for (const id of ammoIds) {
       const count = numberBetween(saved.municao?.[id], 0, 0, ammoLimit);

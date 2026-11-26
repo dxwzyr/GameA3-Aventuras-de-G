@@ -3,6 +3,7 @@ import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from '../systems/progress';
 import type { Item } from '../config/items';
+import { consumiveis, sortearConsumivel } from '../config/consumiveis';
 
 /**
  * ATENÇÃO: estado mutável do host (tempo, flags, alvo, música, chefes…) deve ser lido sempre vivo —
@@ -167,8 +168,10 @@ export class SceneCombat {
     }
     if (Math.random() < 0.06) {
       host.drop(this.rareSword(), tile);
+    } else if (Math.random() < consumiveis.chanceDrop) {
+      host.drop(host.items[sortearConsumivel()], tile);
     } else if (Math.random() < 0.65) {
-      const loot = host.stock('mercador');
+      const loot = host.stock('mercador').filter(item => item.tipo !== 'consumivel');
       host.drop(loot[Math.floor(Math.random() * loot.length)], tile);
     }
   }

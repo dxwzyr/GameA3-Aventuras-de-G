@@ -1,6 +1,7 @@
 import { getItem, stock, type Shop, type Slot } from '../config/items';
 import { ammoIds, ammunition, ammoLimit, type AmmoFamily, type AmmoId } from '../config/ranged';
 import type { Progress, Tile } from './progress';
+import { cabeNaMochila, guardarNaMochila, gastarDoEspaco } from './Consumables';
 
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
@@ -29,9 +30,8 @@ export class InventoryActions {
   pickup(id: string, tile: Tile, consume: () => void): boolean {
     if (!this.host.playing() || this.host.flying()) return false;
     if (distance(this.host.playerTile(), tile) > 1) { this.host.say('Aproxime-se para recolher o item.'); return false; }
-    const index = this.host.progress.mochila.indexOf(null);
-    if (index < 0) { this.host.say('A mochila está cheia.'); return false; }
-    this.host.progress.mochila[index] = id;
+    if (!cabeNaMochila(this.host.progress, id)) { this.host.say('A mochila está cheia.'); return false; }
+    guardarNaMochila(this.host.progress, id);
     if (id === 'brasa') this.host.progress.brasaPendente = false;
     if (id === 'espada-fogo-dourado') this.host.progress.fogoPendente = false;
     if (id === 'adaga-sonho') this.host.progress.sonhoPendente = false;
@@ -55,16 +55,16 @@ export class InventoryActions {
 
   buy(id: string, shop: Shop): void {
     const item = stock(shop).find(entry => entry.id === id); if (!item || !this.canTrade(shop)) return;
-    const p = this.host.progress; const index = p.mochila.indexOf(null);
-    if (index < 0 || p.ouro < item.preco) { this.host.say(index < 0 ? 'A mochila está cheia.' : 'Você precisa de mais moedas.'); return; }
-    p.ouro -= item.preco; p.mochila[index] = id; this.host.say(`Você comprou ${item.nome}.`); this.host.sound(); this.host.save();
+    const p = this.host.progress; const cabe = cabeNaMochila(p, id);
+    if (!cabe || p.ouro < item.preco) { this.host.say(!cabe ? 'A mochila está cheia.' : 'Você precisa de mais moedas.'); return; }
+    p.ouro -= item.preco; guardarNaMochila(p, id); this.host.say(`Você comprou ${item.nome}.`); this.host.sound(); this.host.save();
   }
 
   sell(index: number, shop: Shop): void {
     const p = this.host.progress; const id = p.mochila[index]; const item = id && getItem(id);
     if (!item || !this.canTrade(shop)) return;
     if (item.id === 'adaga-sonho' || item.id === 'brasa') { this.host.say(`${item.nome} é uma relíquia única.`); return; }
-    p.ouro += Math.floor(item.preco / 2); p.mochila[index] = null; this.host.say(`Você vendeu ${item.nome}.`); this.host.save();
+    p.ouro += Math.floor(item.preco / 2); gastarDoEspaco(p, index); this.host.say(`Você vendeu ${item.nome}.`); this.host.save();
   }
 
   buyAmmo(id: AmmoId): void {
