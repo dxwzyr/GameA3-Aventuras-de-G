@@ -22,7 +22,7 @@ try {
     await page.evaluate(() => {
       const w = window.__arte.scene.getScene('Game');
       const free = (x, y) => w.sceneVisuals.isLandingTile({ x, y }) && !w.gridEngine.isBlocked({ x, y });
-      for (let y = 1; y < w.board.height - 5; y++) for (let x = 1; x < w.board.width - 5; x++) {
+      for (let y = 1; y < w.world.board.height - 5; y++) for (let x = 1; x < w.world.board.width - 5; x++) {
         const run = [0, 1, 2, 3, 4];
         if (!run.every(i => free(x + i, y) && free(x + i, y + 4) && free(x, y + i) && free(x + 4, y + i))) continue;
         w.gridEngine.setPosition('player', { x, y });
@@ -44,7 +44,7 @@ try {
         // Mede um corredor real sem portal ou NPC, usando a colisão do mapa.
         let best = 0;
         let start = w.position;
-        for (let y = 1; y < w.board.height - 1; y++) for (let x = 1; x < w.board.width - 1; x++) {
+        for (let y = 1; y < w.world.board.height - 1; y++) for (let x = 1; x < w.world.board.width - 1; x++) {
           const free = (x, y) => w.sceneVisuals.isLandingTile({ x, y }) && !w.gridEngine.isBlocked({ x, y });
           if (!free(x, y)) continue;
           let n = 0;
@@ -55,9 +55,9 @@ try {
         window.movimento = [];
         window.amostra = (_renderer, _time, delta) => {
           const cam = w.cameras.main;
-          const x = cam.clampX(Math.floor(w.player.x) - 208);
-          const y = cam.clampY(Math.floor(w.player.y) - 103);
-          window.movimento.push([w.player.x, w.player.y, Number(w.player.frame.name),
+          const x = cam.clampX(Math.floor(w.world.player.x) - 208);
+          const y = cam.clampY(Math.floor(w.world.player.y) - 103);
+          window.movimento.push([w.world.player.x, w.world.player.y, Number(w.world.player.frame.name),
             w.gridEngine.isMoving('player'), cam.scrollX, cam.scrollY, delta, cam.zoom,
             Math.abs(cam.scrollX - x) + Math.abs(cam.scrollY - y)]);
         };
@@ -112,7 +112,7 @@ try {
       game.loop.sleep();
       const free = (x, y) => w.sceneVisuals.isLandingTile({ x, y }) && !grid.isBlocked({ x, y });
       let start;
-      for (let y = 2; y < w.board.height - 8 && !start; y++) for (let x = 2; x < w.board.width - 4; x++) {
+      for (let y = 2; y < w.world.board.height - 8 && !start; y++) for (let x = 2; x < w.world.board.width - 4; x++) {
         if ([0, 1, 2, 3].every(i => free(x + i, y)) &&
             [1, 2, 3, 4, 5, 6, 7].every(i => free(x + 2, y + i))) {
           start = { x, y };
@@ -122,45 +122,45 @@ try {
       if (!start) throw new Error('Não encontrou corredor com curva');
       const results = [];
       let time = w.time.now;
-      const key = (name, event) => w.keys[name].emit(event);
+      const key = (name, event) => w.heroMovement.keys[name].emit(event);
       for (const fps of [30, 60, 120, 144]) {
         const dt = 1000 / fps;
         const step = (delta = dt) => w.sys.step(time += delta, delta);
         const ticks = ms => { for (let t = 0; t < ms; t += dt) step(); };
         grid.setPosition('player', start);
-        w.walks.get('player').reset();
+        w.state.walks.get('player').reset();
         key('RIGHT', 'down');
         // O down real também marca isDown, usado pela prioridade de teclas.
-        w.keys.RIGHT.isDown = true;
+        w.heroMovement.keys.RIGHT.isDown = true;
         ticks(285);
         key('DOWN', 'down');
-        w.keys.DOWN.isDown = true;
+        w.heroMovement.keys.DOWN.isDown = true;
         let turned = false;
         let stopped = 0;
         let maxError = 0;
         let phaseErrors = 0;
         let previousDelta = dt;
         for (let i = 0; i < Math.round(fps * 0.9); i++) {
-          const x = w.player.x;
-          const y = w.player.y;
+          const x = w.world.player.x;
+          const y = w.world.player.y;
           const delta = i === 7 ? 67 : dt;
           step(delta);
-          const moved = Math.abs(x - w.player.x) + Math.abs(y - w.player.y);
+          const moved = Math.abs(x - w.world.player.x) + Math.abs(y - w.world.player.y);
           stopped += Number(moved === 0);
           maxError = Math.max(maxError, Math.abs(moved - previousDelta * 0.16));
           previousDelta = delta;
-          turned ||= w.player.y > y;
-          const walk = w.walks.get('player');
-          const faseCorreta = Number(w.player.frame.name) % 6 === Math.floor(walk.traveled * 6 / 64);
+          turned ||= w.world.player.y > y;
+          const walk = w.state.walks.get('player');
+          const faseCorreta = Number(w.world.player.frame.name) % 6 === Math.floor(walk.traveled * 6 / 64);
           phaseErrors += Number(walk.idleFor > 0 || !faseCorreta);
         }
         // Soltar a tecla mais antiga não deve alterar a direção enquanto a atual está pressionada.
-        w.keys.RIGHT.isDown = false;
+        w.heroMovement.keys.RIGHT.isDown = false;
         key('RIGHT', 'up');
-        const y = w.player.y;
+        const y = w.world.player.y;
         ticks(80);
-        const priority = w.player.y > y;
-        w.keys.DOWN.isDown = false;
+        const priority = w.world.player.y > y;
+        w.heroMovement.keys.DOWN.isDown = false;
         key('DOWN', 'up');
         ticks(300);
         const stoppedAfterRelease = !grid.isMoving('player');
@@ -172,24 +172,24 @@ try {
         grid.setPosition('player', start);
         grid.turnTowards('player', 'right');
         step();
-        const launchX = w.player.x;
+        const launchX = w.world.player.x;
         key('RIGHT', 'down');
-        w.keys.RIGHT.isDown = true;
+        w.heroMovement.keys.RIGHT.isDown = true;
         key('SHIFT', 'down');
         ticks(90);
-        const dodge = grid.getSpeed('player') === 10 && w.player.x > launchX;
+        const dodge = grid.getSpeed('player') === 10 && w.world.player.x > launchX;
         let afterDodgeStops = 0;
         for (let t = 0; t < 200; t += dt) {
-          const x = w.player.x;
+          const x = w.world.player.x;
           step();
-          afterDodgeStops += Number(w.player.x === x);
+          afterDodgeStops += Number(w.world.player.x === x);
         }
         const recovered = grid.getSpeed('player') === 5 && afterDodgeStops === 0;
-        w.keys.RIGHT.isDown = true;
+        w.heroMovement.keys.RIGHT.isDown = true;
         ticks(70);
         window.dispatchEvent(new Event('blur'));
         ticks(300);
-        const blur = !grid.isMoving('player') && !w.heldMovement.length;
+        const blur = !grid.isMoving('player') && !w.heroMovement.heldMovement.length;
         results.push({ fps, turned, stopped, maxError, phaseErrors, priority, stoppedAfterRelease, shortTap, dodge, recovered, blur });
         ticks(700);
       }

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { colisao, imagemColisao, mapas } from './mapas.mjs';
@@ -34,11 +35,13 @@ try {
   const foto = async (nome, ms = 300) => {
     await page.clock.runFor(ms);
     if (filtro && !filtro.split(',').includes(nome)) return;
-    await page.locator('canvas').screenshot({ path: new URL(`${nome}.png`, pasta).pathname });
+    await page.locator('canvas').screenshot({ path: fileURLToPath(new URL(`${nome}.png`, pasta)) });
   };
   const rodar = (method, ...args) => page.evaluate(({ method, args }) => {
-    const [scene, name] = method.split('.');
-    window.__arte.scene.getScene(scene)[name](...args);
+    const [scene, ...caminho] = method.split('.');
+    let alvo = window.__arte.scene.getScene(scene);
+    for (const parte of caminho.slice(0, -1)) alvo = alvo[parte];
+    alvo[caminho.at(-1)](...args);
   }, { method, args });
 
   await esperar('cidade', false);
@@ -62,7 +65,7 @@ try {
       await rodar('UI.toggleBag');
       await foto('mochila-e-equipamento');
       await rodar('UI.closeModal');
-      await rodar('UI.openTrade', 'ferreiro');
+      await rodar('UI.inventoryPanel.openTrade', 'ferreiro');
       await foto('loja');
       await rodar('UI.closeModal');
       await rodar('UI.toggleLog');
@@ -75,19 +78,19 @@ try {
     if (regiao === 'ruinas') {
       await page.evaluate(() => {
         const world = window.__arte.scene.getScene('Game');
-        const alvo = [...world.monsters.values()][0];
+        const alvo = [...world.world.monsters.values()][0];
         world.gridEngine.setPosition('player', {
           x: world.gridEngine.getPosition(alvo.id).x + 1, y: world.gridEngine.getPosition(alvo.id).y
         });
-        world.selectTarget(alvo);
-        world.damageMonster(alvo, 1);
+        world.sceneTarget.select(alvo);
+        world.sceneCombat.damageMonster(alvo, 1);
       });
       await foto('combate', 128);
     }
     if (regiao === 'cume' || regiao === 'sonho') {
       await page.evaluate(() => {
         const world = window.__arte.scene.getScene('Game');
-        const boss = world.dragon ?? world.velak;
+        const boss = world.world.dragon ?? world.world.velak;
         const sprite = boss.sprite;
         world.cameras.main.stopFollow().centerOn(sprite.x + sprite.width / 2, sprite.y + sprite.height / 2);
       });

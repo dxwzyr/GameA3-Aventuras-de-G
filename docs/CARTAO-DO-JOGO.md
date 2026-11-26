@@ -32,7 +32,8 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 ## Estado (atualizado em 26/11/2026, v0.9.0, commit `2b554f9`)
 - Feito: 4 regiões, combate com esquiva/alvo/F1–F4, armas à distância, Varkhaz e Velak, 13 itens, 2 lojas, save, arte 0–7, modo dev, online básico, instalador.
 - Refatoração do `GameScene` concluída (1.550 → 549 linhas, meta < 600). Smoke automático pronto.
-- Checklist: 1.1 (movimento fluido) e 1.2 (armas) parecem feitas: conferir o aceite antes de marcar.
+- Marco A aprovado pelo usuário em 26/11/2026, decisões definitivas: item único por chefe, Grakkar chefe da arena 1, morte sem penalidade.
+- 1.1 (movimento fluido) fechada (`a7ba2d9`; `arte:movimento` e `arte:diff` passam, baseline regerado). Próximo = 1.2 (armas, ainda a conferir).
 - **Visão nova: jogo de arenas.** Vila de Adriel com praça de 12 portais (3 ativos), cada um leva a uma arena instanciada com chefe. **O Marco A (Arenas) vem antes do Marco 2.**
 - Marco A: passo A.0 (visão, plano e molde) feito. Plano técnico em `docs/planos/marco-a-arenas.md`; arenas 4–12 em `docs/planos/molde-arena-chefe.md`.
 - A.1 Front feito: praça de 12 portais (`praca-1..12`) no mapa da cidade, bordas sem trilhas, `PortalPlaza` e `WorldMapPanel` prontos (falta o Back ligar `PortalPlaza.set` e `plazaItems()` no GameScene).
@@ -43,8 +44,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - A.3 Back feito (`BossEncounter` com fases, entrada invulnerável e saída única; `bossFootprint`; Varkhaz e Velak 2× em área 4×4, troll 3× em 3×3; BossCinematics ligado; F8 "Destravar todas"; a barra lê o status do `BossEncounter`).
 - A.4 Back feito (Grakkar jogável na Cripta com alabarda na 1ª vitória; chefe vem só do objeto `chefe`; *Pendente migra para a mochila ou cai na vila; F8: `matarChefe` via `GameScene.devMatarChefe`; smoke cobre o fluxo da Cripta).
 - A.4 Front feito: 3 arenas ampliadas (`npm run arte:arenas`, fundo provisório gerado por código), sprite provisório do Grakkar (`troll-chefe`, `npm run arte:troll`; a config ainda usa a textura `troll`), F8 "Matar chefe".
-- A.5 Back feito (Grakkar com a textura `troll-chefe`, fixtures reais de save antigo, teste do molde das arenas, teste de Destravar todas, smoke confere o Grakkar na tela). Marco A fechado no Back; falta só o aceite do usuário.
-- Próximo: Marco 2.
+- A.5 Back feito (Grakkar com a textura `troll-chefe`, fixtures reais de save antigo, teste do molde das arenas, teste de Destravar todas, smoke confere o Grakkar na tela). Marco A fechado.
 - Pacote de economia feito (checar, mapa, gancho pre-push, atualizador PT-BR). Medir próximo marco em `docs/custos-bots.md`.
 
 ## Documentos grandes: abrir só na etapa que precisa

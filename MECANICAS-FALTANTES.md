@@ -94,7 +94,7 @@
 
 ## Marco 1: Polimento do que já existe
 
-### [ ] 1.1 Movimento fluido
+### [x] 1.1 (a7ba2d9) Movimento fluido
 Use o prompt completo **"1. Animação fluida de movimento"** de `docs/prompts/movimento-fluido-e-armas.md`.
 - **Resumo:** sem pausa entre tiles, animação de passos pela distância (`src/systems/WalkAnimator.ts`),
   números em `src/config/movimento.ts`, câmera sem tremido, monstros sem pés deslizando e interpolação
