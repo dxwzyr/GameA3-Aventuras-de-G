@@ -14,6 +14,7 @@ export class DeathBanner {
   private camada?: Phaser.GameObjects.Container;
   private fechando = false;
   private pronto = false;
+  private avisar = false;
 
   constructor(private readonly scene: Phaser.Scene, private readonly botao: Botao) {
     const bus = getGameEventBus(scene.game);
@@ -28,11 +29,12 @@ export class DeathBanner {
 
   get aberto(): boolean { return Boolean(this.camada); }
 
-  mostrar = (dados: DadosDaMorte): void => {
+  mostrar = (dados: DadosDaMorte, avisar = true): void => {
     if (this.camada) return;
     const s = this.scene;
     this.fechando = false;
     this.pronto = false;
+    this.avisar = avisar;
     const veu = s.add.rectangle(0, 0, 480, 270, 0x0a0305, 0.8).setOrigin(0).setAlpha(0).setInteractive();
     const titulo = s.add.container(240, 104).setScale(3.2).setAlpha(0);
     // Contorno grosso: cópias escuras deslocadas em volta do texto vermelho.
@@ -74,6 +76,8 @@ export class DeathBanner {
     if (!camada || this.fechando || !this.pronto) return;
     this.fechando = true;
     this.scene.input.keyboard?.off('keydown', this.tecla, this);
+    // Avisa o Back (uma vez): só agora a volta à vila acontece. A troca de cena destrói o painel, por isso o fade é curto.
+    if (this.avisar) getGameEventBus(this.scene.game).emit('morte-confirmada', undefined);
     this.scene.tweens.add({
       targets: camada, alpha: 0, duration: 250,
       onComplete: () => { camada.destroy(); if (this.camada === camada) this.camada = undefined; }

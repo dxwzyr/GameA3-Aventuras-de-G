@@ -154,7 +154,7 @@ têm monstros comuns.
 - **Aceite:** matar e esperar faz o monstro voltar. Trocar de mapa não duplica monstros. O FPS não cai
   (`arte:fps`).
 
-### [ ] 2.4 Morte com penalidade leve
+### [x] 2.4 Morte com penalidade leve (Back 1e35371 + b608549, Front 7bb590b + correção HASHFIM)
 > **Muda com o Marco A:** morrer na arena já volta à vila e reinicia a arena (A.2). Aqui fica só a penalidade.
 
 **Hoje:** ao cair, você acorda na vila com tudo.

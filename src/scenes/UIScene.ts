@@ -97,7 +97,7 @@ export class UIScene extends Phaser.Scene {
       destravarTodas: () => world.devDestravarTodas(),
       matarChefe: () => world.devMatarChefe(),
       subirNivel: () => world.devSubirNivel(),
-      verTelaDeMorte: () => { this.deathBanner?.mostrar({ xpPerdido: 120, ouroPerdido: 35, jaTinhaMarca: false }); return 'Tela de morte (teste).'; },
+      verTelaDeMorte: () => { this.deathBanner?.mostrar({ xpPerdido: 120, ouroPerdido: 35, jaTinhaMarca: false }, false); return 'Tela de morte (teste).'; },
       alternarMarca: () => alternarMarca(world.progress.debuffs)
     });
     this.statusPanel = new StatusPanel({
