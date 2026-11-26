@@ -1,6 +1,6 @@
 // Carimbos de teste: "este código já passou neste teste". Ficam no .git comum, então valem em qualquer área
 // (pasta principal e cópias de trabalho de `npm run area`): mesmo código = mesmo carimbo, e ninguém repete o teste.
-// A chave é a "foto" (tree) dos arquivos do Git como estão na pasta. Arquivos soltos fora do Git ficam de fora.
+// A chave é a "foto" (tree) dos arquivos como estão na pasta (com código novo ainda sem commit; soltos em docs/ ficam de fora).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,6 +26,9 @@ export function treeDaPasta() {
   const env = { GIT_INDEX_FILE: idx };
   sh('git read-tree HEAD', { env });
   sh('git add -u', { env });
+  // arquivo NOVO de código (ainda sem commit) também entra: testar antes do commit vale depois dele.
+  // Prints e referências soltos em docs/ ficam de fora.
+  sh('git add -A -- src public scripts server electron index.html', { env });
   const t = linha1(sh('git write-tree', { env }).out);
   rmSync(idx, { force: true });
   return t;
