@@ -33,6 +33,7 @@ import { SceneAudio } from '../systems/SceneAudio';
 import { SceneDev } from '../systems/SceneDev';
 import { SceneVisuals } from '../systems/SceneVisuals';
 import { SceneCombat } from '../systems/SceneCombat';
+import { SceneTarget } from '../systems/SceneTarget';
 import { SceneDrops } from '../systems/SceneDrops';
 import { SceneGetters, type BossStatus, type MinimapData } from '../systems/SceneGetters';
 
@@ -71,7 +72,8 @@ export class GameScene extends Phaser.Scene {
   private heroEquipment!: HeroEquipment;
   private player!: Phaser.GameObjects.Sprite;
   private marker!: Phaser.GameObjects.Graphics;
-  private target?: Monster;
+  private sceneTarget!: SceneTarget;
+  private get target(): Monster | undefined { return this.sceneTarget.target; }
   private merchants = new Map<Shop, Tile>();
   private portals: Destination[] = [];
   private board!: Phaser.Tilemaps.Tilemap;
@@ -159,7 +161,20 @@ export class GameScene extends Phaser.Scene {
       pickup: (id, tile, onTaken) => this.inventoryActions.pickup(id, tile, onTaken)
     });
     this.performing.clear();
-    this.target = undefined;
+    this.sceneTarget = new SceneTarget({
+      playing: () => this.playing,
+      flying: () => this.flying,
+      transitioning: () => this.transitioning,
+      uiBlocking: () => (this.scene.get('UI') as Phaser.Scene & { blocksMovement: boolean }).blocksMovement,
+      camera: () => this.cameras.main,
+      monsters: () => this.monsters.values(),
+      hitTest: (pointer, sprites, camera, hits) => this.input.manager.hitTest(pointer, sprites, camera, hits),
+      setMarkerVisible: visible => this.marker.setVisible(visible),
+      shops: () => this.merchants.keys(),
+      canTrade: shop => this.canTrade(shop),
+      requestTrade: shop => getGameEventBus(this.game).emit('trade:request', { shop }),
+      say: text => this.say(text)
+    });
     this.merchants.clear();
     this.portals = [];
     this.dragon = undefined;
@@ -252,7 +267,7 @@ export class GameScene extends Phaser.Scene {
         footstep: (scene, tile) => this.atmosphere.footstep(scene, tile)
       },
       walks: this.walks,
-      selectTarget: () => this.selectTarget(),
+      selectTarget: () => this.sceneTarget.select(),
       heroMovement: {
         finishDodge: () => this.heroMovement.finishDodge()
       },
@@ -330,7 +345,7 @@ export class GameScene extends Phaser.Scene {
       },
       hurtPlayer: amount => scene.hurtPlayer(amount),
       isBoss: monster => scene.isBoss(monster),
-      selectTarget: monster => scene.selectTarget(monster),
+      selectTarget: monster => scene.sceneTarget.select(monster),
       startMusic: () => scene.sceneAudio.startMusic(),
       getMusic: () => scene.music,
       setMusic: music => { scene.music = music; },
@@ -384,7 +399,7 @@ export class GameScene extends Phaser.Scene {
       playing: () => this.playing,
       transitioning: () => this.transitioning,
       flying: () => this.flying,
-      uiBlocksCombat: () => this.uiBlocksMovement(),
+      uiBlocksCombat: () => this.sceneTarget.uiBlocksMovement(),
       invulnerableUntil: () => this.heroMovement?.invulnerableUntil ?? 0,
       heroMoving: () => this.gridEngine.isMoving(hero),
       isBoss: monster => this.isBoss(monster),
@@ -428,7 +443,7 @@ export class GameScene extends Phaser.Scene {
       isFlying: () => this.flying,
       isMoving: () => this.gridEngine.isMoving(hero),
       isStepEndingAtPortal: () => this.stepEndsAtPortal,
-      isUiBlockingMovement: () => this.uiBlocksMovement(),
+      isUiBlockingMovement: () => this.sceneTarget.uiBlocksMovement(),
       now: () => this.playTime,
       isInsideMap: tile => tile.x >= 0 && tile.y >= 0 && tile.x < this.board.width && tile.y < this.board.height,
       facing: () => this.gridEngine.getFacingDirection(hero),
@@ -681,27 +696,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.target) this.progress.vida = Math.min(maxVida(this.progress.nivel), this.progress.vida + 1);
   }
 
-  targetAtPointer(pointer: Phaser.Input.Pointer): void {
-    if (!this.playing || this.flying || this.transitioning || this.uiBlocksMovement()) return;
-    const camera = this.cameras.main;
-    const monsters = [...this.monsters.values()];
-    const hits: Phaser.GameObjects.Sprite[] = [];
-    const { worldX, worldY } = pointer;
-    // Mantém os resultados de seleção do mundo separados do teste de clique do HUD.
-    this.input.manager.hitTest(pointer, monsters.map(monster => monster.sprite), camera, hits);
-    pointer.worldX = worldX;
-    pointer.worldY = worldY;
-    const top = hits.sort((a, b) => camera.renderList.indexOf(b) - camera.renderList.indexOf(a))[0];
-    const monster = monsters.find(entry => entry.sprite === top);
-    if (!monster) return;
-    this.selectTarget(this.target === monster ? undefined : monster);
-    if (this.target) this.say(`Alvo: ${monster.stats.name}.`);
-  }
-
-  private selectTarget(monster?: Monster): void {
-    this.target = monster;
-    this.marker.setVisible(Boolean(monster));
-  }
+  targetAtPointer(pointer: Phaser.Input.Pointer): void { this.sceneTarget.atPointer(pointer); }
 
   private float(sprite: Phaser.GameObjects.Sprite, text: string, color: number): void {
     const x = Math.round(sprite.x + sprite.width / 2);
@@ -772,14 +767,7 @@ export class GameScene extends Phaser.Scene {
     return this.inventoryActions.canTrade(shop);
   }
 
-  private interact(preferred?: Shop): void {
-    if (!this.playing || this.transitioning) return;
-    const shop = preferred ?? [...this.merchants.keys()].find(option => this.canTrade(option));
-    if (shop && this.canTrade(shop)) {
-      getGameEventBus(this.game).emit('trade:request', { shop });
-    }
-    else this.say('Fique ao lado de Alda ou de Bram para negociar.');
-  }
+  private interact(preferred?: Shop): void { this.sceneTarget.interact(preferred); }
 
   useAbility(index: number): void {
     this.playerCombat.useAbility(index);
@@ -826,10 +814,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private uiBlocksMovement(): boolean {
-    return (this.scene.get('UI') as Phaser.Scene & { blocksMovement: boolean }).blocksMovement;
-  }
-
   private updateBossVisuals(): void {
     const encounter = this.bossStatus;
     if (!encounter) return;
@@ -870,7 +854,7 @@ export class GameScene extends Phaser.Scene {
       if (this.messages.at(-1) !== message) this.say(message);
     }
 
-    if (!this.uiBlocksMovement()) this.heroMovement.update(now);
+    if (!this.sceneTarget.uiBlocksMovement()) this.heroMovement.update(now);
     if (this.flying) return;
     this.dragonFight?.update(now);
     this.velakFight?.update(now);
