@@ -195,17 +195,9 @@ export class SceneVisuals {
     if (host.lastBossPhase === phase) return;
     const initial = host.lastBossPhase === 0;
     host.lastBossPhase = phase;
-    const dream = encounter.id === 'velak';
-    const { scene } = host;
-    if (initial) {
-      const veil = scene.add.rectangle(0, 0, 480, 270, 0x15132c, 0.52)
-        .setOrigin(0).setScrollFactor(0).setDepth(1580);
-      const title = scene.add.bitmapText(240, 121, 'pixel', dream ? 'VELAK' : 'VARKHAZ', 22)
-        .setOrigin(0.5).setScrollFactor(0).setTint(dream ? 0xd8c7ff : 0xffe28a).setDepth(1581);
-      scene.tweens.add({ targets: [veil, title], alpha: 0, delay: 320, duration: 360,
-        onComplete: () => { veil.destroy(); title.destroy(); } });
-    } else if (dream && host.velak) {
-      scene.cameras.main.flash(200, 114, 91, 172);
+    // O véu e o nome de entrada são do BossCinematics; aqui fica só o aviso de troca de fase do Velak.
+    if (!initial && encounter.id === 'velak' && host.velak) {
+      host.scene.cameras.main.flash(200, 114, 91, 172);
       this.hitSparks(host.velak.sprite, 0xd8c7ff);
     }
   }

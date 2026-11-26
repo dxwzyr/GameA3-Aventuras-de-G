@@ -133,15 +133,15 @@ describe('SceneVisuals', () => {
     expect(rectangles[0].slice(0, 4)).toEqual([2 * 32 + 16, 3 * 32 + 29, 6 * 5 + 8, 13]);
   });
 
-  it('updateBossVisuals anuncia o chefe uma vez por fase', () => {
+  it('updateBossVisuals só registra a fase (o véu é do BossCinematics)', () => {
     const { visuals, state, scene } = fixture();
     visuals.updateBossVisuals();
     expect(scene.tweens.add).not.toHaveBeenCalled();
     state.bossStatus = { id: 'dragao', life: 10, total: 10, phase: 1 };
     visuals.updateBossVisuals();
     expect(state.lastBossPhase).toBe(1);
-    expect(scene.tweens.add).toHaveBeenCalledOnce();
+    expect(scene.tweens.add).not.toHaveBeenCalled();
     visuals.updateBossVisuals();
-    expect(scene.tweens.add).toHaveBeenCalledOnce();
+    expect(state.lastBossPhase).toBe(1);
   });
 });

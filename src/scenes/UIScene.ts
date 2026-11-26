@@ -3,7 +3,7 @@ import { ammunition } from '../config/ranged';
 import { createStatusBar } from '../ui/statusBar';
 import type { Shop } from '../config/items';
 import { clearProgress, loadProgress, maxMana, maxVida, newProgress, requiredXp } from '../systems/progress';
-import { VelakHud } from '../ui/VelakHud';
+import { BossBar, statusGeralDe } from '../ui/BossBar';
 import { buildWorldMapPanel } from '../ui/WorldMapPanel';
 import { defaultPlazaItems, type PlazaSource } from '../ui/PortalPlaza';
 import type { GameScene } from './GameScene';
@@ -40,10 +40,7 @@ export class UIScene extends Phaser.Scene {
   private ammoHud?: Label;
   private ammoIcon?: Phaser.GameObjects.Image;
   private minimapDots?: Phaser.GameObjects.Graphics;
-  private bossBar?: Phaser.GameObjects.Container;
-  private bossFill?: Phaser.GameObjects.Image;
-  private bossTitle?: Label;
-  private velakHud?: VelakHud;
+  private bossBar?: BossBar;
   private flightStatus?: Label;
   private hudSound?: Label;
   private cooldownLabel?: Label;
@@ -85,15 +82,13 @@ export class UIScene extends Phaser.Scene {
       returnToMenu: () => world.returnToMenu(),
       say: text => world.say(text),
       devItem: (id, equipNow) => world.devItem(id, equipNow),
-      devAmmo: id => world.devAmmo(id)
+      devAmmo: id => world.devAmmo(id),
+      salaDoChefe: () => world.devSalaDoChefe()
     });
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
     this.minimapDots = undefined;
     this.bossBar = undefined;
-    this.bossFill = undefined;
-    this.bossTitle = undefined;
-    this.velakHud = undefined;
     this.flightStatus = undefined;
     this.hudSound = undefined;
     this.cooldownLabel = undefined;
@@ -291,16 +286,7 @@ export class UIScene extends Phaser.Scene {
       this.button(280, 240, 67, 'F8 Dev', () => this.toggleDev());
       this.flightStatus = this.label(15, 73, '', 8, 0xa7ecff);
     }
-    if (this.world.progress.mapa === 'sonho') {
-      this.velakHud = new VelakHud(this);
-      return;
-    }
-    const frame = pixelFrame(this, 0, 0, 190, 34);
-    const seal = this.add.image(17, 17, 'arte-icone-dragao').setDisplaySize(24, 24);
-    const backing = this.add.rectangle(33, 19, 148, 8, 0x321928).setOrigin(0);
-    this.bossFill = this.add.image(33, 19, 'arte-lava').setOrigin(0).setDisplaySize(148, 8);
-    this.bossTitle = this.label(252, 10, '', 8, 0xffd3a0).setOrigin(0.5).setDepth(1).setVisible(false);
-    this.bossBar = this.add.container(145, 4, [frame, backing, this.bossFill, seal]).setVisible(false);
+    this.bossBar = new BossBar(this);
   }
 
   private toggleLog(): void {
@@ -409,14 +395,8 @@ export class UIScene extends Phaser.Scene {
     }
     this.flightStatus?.setText(this.world.flying ? 'DEV IMORTAL · VOO LIGADO' : 'DEV IMORTAL');
     const encounter = this.world.bossStatus;
-    this.velakHud?.update(time, encounter?.id === 'velak' ? encounter : undefined);
-    const boss = encounter?.id === 'dragao' ? encounter : undefined;
-    this.bossBar?.setVisible(Boolean(boss));
-    this.bossTitle?.setVisible(Boolean(boss));
-    if (boss) {
-      this.bossFill?.setCrop(0, 0, this.bossFill.width * boss.life / boss.total, this.bossFill.height);
-      this.bossTitle?.setText(`VARKHAZ  ·  FASE ${boss.phase}  ·  ${boss.life}/${boss.total}`);
-    }
+    if (encounter) this.bossBar?.atualizar(statusGeralDe(encounter));
+    else this.bossBar?.esconder();
     this.connection?.setText(this.world.onlineStatus);
     const { nivel, vida, mana, xp } = this.world.progress;
     const maximum = [maxVida(nivel), maxMana, requiredXp(nivel)];

@@ -5,6 +5,7 @@ import { varkhazMusicKey } from '../systems/VarkhazMusic';
 import { mapIds } from '../config/world';
 import texturas from '../config/texturas.json';
 import { items } from '../config/items';
+import { chefes } from '../config/chefes';
 import { createSwordAuras } from '../systems/SwordAura';
 
 export class BootScene extends Phaser.Scene {
@@ -50,6 +51,10 @@ export class BootScene extends Phaser.Scene {
       if (typeof width === 'number' && typeof height === 'number') {
         this.textures.addSpriteSheet('', texture, { frameWidth: width, frameHeight: height });
       }
+    }
+    // Todo chefe da config precisa ter a textura registrada pela chave `textura`.
+    for (const cfg of Object.values(chefes)) {
+      if (!this.textures.exists(cfg.textura)) throw new Error(`Textura do chefe ausente: ${cfg.textura}`);
     }
     createSwordAuras(this, Object.values(items));
     this.scene.start('Game');

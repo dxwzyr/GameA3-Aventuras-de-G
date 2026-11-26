@@ -24,6 +24,10 @@ export interface DevToolsActions {
   say(text: string): void;
   devItem(id: string, equipNow: boolean): string;
   devAmmo(id: AmmoId): string;
+  /** Leva o herói à sala do chefe da arena atual (GameScene.devSalaDoChefe). */
+  salaDoChefe?(): string;
+  /** Destrava as 12 arenas no save de teste; a ação é do G-Back (SceneDev), ainda não ligada. */
+  destravarTodas?(): string;
 }
 
 export interface DevToolsPanelRenderer {
@@ -55,16 +59,16 @@ export class DevToolsPanel {
       this.ui.button(279, 51, 93, 'Itens de teste', () => this.showCatalog('armas'), true),
       this.ui.button(380, 51, 23, 'X', () => this.ui.closeModal())
     ]);
-    const destinations = { cidade: 'Vila', ruinas: 'Cripta', cume: 'Pico', sonho: 'Covil' };
+    const destinations = { cidade: 'Vila', ruinas: 'Arena 1', cume: 'Arena 2', sonho: 'Arena 3' };
     mapIds.forEach((map, index) => {
       layer.add(this.ui.button(81 + index * 79, 109, 76, destinations[map], () => this.actions.devTravel(map)));
     });
     const inDream = state.progress.mapa === 'sonho';
     const inArena = state.progress.mapa === 'cume' || inDream;
     layer.add([
-      this.ui.button(81, 143, 102, inDream ? 'Reiniciar Velak' : inArena ? 'Reiniciar Varkhaz' : 'Testar Varkhaz',
+      this.ui.button(81, 135, 102, inDream ? 'Reiniciar Velak' : inArena ? 'Reiniciar Varkhaz' : 'Testar Varkhaz',
         () => this.actions.devTravel(inDream ? 'sonho' : 'cume'), true),
-      this.ui.button(187, 143, 102, inArena ? 'Sair do boss' : 'Restaurar vida', () => {
+      this.ui.button(187, 135, 102, inArena ? 'Sair do boss' : 'Restaurar vida', () => {
         if (inArena) this.actions.devTravel('cidade');
         else {
           this.actions.restoreHero();
@@ -72,17 +76,24 @@ export class DevToolsPanel {
           this.ui.closeModal();
         }
       }),
-      this.ui.button(293, 143, 102, state.flying ? 'F9 Voo ligado' : 'F9 Ligar voo', () => {
+      this.ui.button(293, 135, 102, state.flying ? 'F9 Voo ligado' : 'F9 Ligar voo', () => {
         this.actions.toggleFlight();
         this.ui.closeModal();
       }),
-      this.ui.button(81, 183, 124, 'Voltar ao menu', () => this.actions.returnToMenu()),
-      ...(!inDream ? [this.ui.button(214, 183, 84, 'Testar Velak', () => this.actions.devTravel('sonho'))] : []),
-      ...(inArena ? [this.ui.button(inDream ? 215 : 301, 183, inDream ? 132 : 94, 'Vida e mana', () => {
+      this.ui.button(81, 162, 102, 'Sala do chefe', () => this.run(this.actions.salaDoChefe, 'Sala do chefe indisponível aqui.')),
+      this.ui.button(187, 162, 102, 'Destravar todas', () => this.run(this.actions.destravarTodas, 'Destravar ainda não está ligado.')),
+      this.ui.button(81, 189, 124, 'Voltar ao menu', () => this.actions.returnToMenu()),
+      ...(!inDream ? [this.ui.button(214, 189, 84, 'Testar Velak', () => this.actions.devTravel('sonho'))] : []),
+      ...(inArena ? [this.ui.button(inDream ? 215 : 301, 189, inDream ? 132 : 94, 'Vida e mana', () => {
         this.actions.restoreHero();
         this.ui.closeModal();
       })] : [])
     ]);
+  }
+
+  private run(action: (() => string) | undefined, fallback: string): void {
+    this.actions.say(action ? action() : fallback);
+    this.ui.closeModal();
   }
 
   toggleFlightHotkey(reopenPanel: boolean): void {
