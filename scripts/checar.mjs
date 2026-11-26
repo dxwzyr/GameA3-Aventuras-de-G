@@ -24,7 +24,8 @@ const falhar = (etapa, saida) => {
 
 const gitDir = rodar('git rev-parse --git-dir').saida.trim().split(/\r?\n/)[0];
 const CARIMBO = join(gitDir, 'checar-ok');
-const treeHead = () => rodar('git rev-parse HEAD^{tree}').saida.trim().split(/\r?\n/)[0];
+// Sem `HEAD^{tree}`: no Windows o `^` some no cmd.exe e o carimbo nunca batia (o push refazia o teste completo sempre).
+const treeHead = () => rodar('git log -1 --format=%T HEAD').saida.trim().split(/\r?\n/)[0];
 /** tree dos arquivos do Git como estão na pasta, sem mexer no índice real. Arquivos soltos fora do Git (prints em docs/bugs,
  *  referências) ficam de fora: senão o carimbo nunca bate com o commit e o push refaz o teste completo à toa.
  *  (O `npm run entregar` recusa arquivo de código novo esquecido fora do commit.) */
