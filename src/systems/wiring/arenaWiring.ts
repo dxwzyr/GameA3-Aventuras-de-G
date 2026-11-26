@@ -24,8 +24,15 @@ export class ArenaWiring {
   encounter?: BossEncounter;
   /** Último status publicado pelo BossEncounter; a `BossBar` (no UIScene) o lê pelo `bossStatus` da cena. */
   statusGeral?: BossStatusGeral;
+  /** A cena fechou (morte, menu, troca): o que ainda estava pendente não pode mais dar vitória, itens ou portal. */
+  private encerrada = false;
 
   constructor(private readonly scene: GameScene) {
+    scene.events.once('shutdown', () => { this.encerrada = true; });
+    // Só para o smoke: a cena do jogo (e o menu) já existe.
+    Object.assign(window, { __jogoPronto: true });
+    // Só para o smoke: cada início de cena publica o mapa atual (o smoke espera por isso, não por sleep).
+    if (scene.state.devMode) Object.assign(window, { __devMapa: scene.progress.mapa });
     const arena = arenaPorMapa(scene.progress.mapa);
     if (!arena) return;
     const layout = scene.world.arenaLayout;
@@ -50,9 +57,10 @@ export class ArenaWiring {
           scene.sceneDrops.drop(items[id], { x: base.x + lado.x, y: base.y + lado.y });
         });
         if (resultado.primeiraVez) scene.say(`${arena.nome} vencida! A próxima arena foi aberta na praça.`);
+        scene.save();
       },
       voltarParaVila: () => voltarParaVila(scene),
-      transicao: () => scene.state.transitioning
+      transicao: () => this.encerrada || scene.state.transitioning
     }, {
       monstros: comuns,
       naSalaDoChefe: layout ? tile => dentroDe(layout.salaChefe, tile) : undefined,
@@ -94,7 +102,7 @@ export class ArenaWiring {
 
   /** A cada quadro: roda os cérebros de Varkhaz e Velak e publica o status na barra. */
   atualizar(now: number): void {
-    if (!this.lutaLiberada) return;
+    if (!this.lutaLiberada || this.chefeInvulneravel) return;
     const { world } = this.scene;
     world.dragonFight?.update(now);
     world.velakFight?.update(now);
@@ -118,7 +126,7 @@ export class ArenaWiring {
     this.encounter = new BossEncounter(cfg, {
       esperar: ms => new Promise(resolve => scene.time.delayedCall(ms, () => resolve())),
       chefeMorreu: (_tile, alvo) => this.apagarChefe(alvo as Phaser.GameObjects.Sprite),
-      transicao: () => scene.state.transitioning
+      transicao: () => this.encerrada || scene.state.transitioning
     }, {
       fx: new BossCinematics(scene),
       hud,
@@ -178,6 +186,7 @@ export class ArenaWiring {
   private ganchoDev(): void {
     if (!this.scene.state.devMode) return;
     Object.assign(window, { __devArena: {
+      mapa: this.scene.progress.mapa,
       salaDoChefe: () => this.irParaSalaDoChefe(), matarChefe: () => this.matarChefe(),
       estado: () => ({ sprite: this.spriteDoChefe(), fase: this.run?.fase, chefeVivo: !!this.chefe && this.scene.world.monsters.has(this.chefe.id), invulneravel: this.chefeInvulneravel, vencidas: [...this.scene.progress.arenasVencidas] }),
       irAoPortal: () => { const s = this.scene.world.arenaLayout?.saida; if (s) this.scene.gridEngine.setPosition(hero, s); }

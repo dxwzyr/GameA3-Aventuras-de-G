@@ -196,3 +196,17 @@ describe('arenaLayout', () => {
     expect(lerArena(objetos.filter(o => o.name !== 'saida'))).toBeUndefined();
   });
 });
+
+describe('ArenaRun: cena encerrada durante a saída do chefe', () => {
+  it('chefeMorreu depois do shutdown não dá vitória, recompensa nem portal', () => {
+    const { run, chamadas, estado } = montar(0);
+    run.iniciar();
+    run.heroiEntrou({ x: 11, y: 3 });
+    run.chefeEntrou();
+    estado.transicao = true; // wiring: `encerrada || transitioning`
+    run.chefeMorreu();
+    expect(run.fase).toBe('luta');
+    expect(chamadas).not.toContain('recompensa');
+    expect(chamadas).not.toContain('portal');
+  });
+});
