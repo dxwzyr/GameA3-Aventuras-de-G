@@ -8,7 +8,7 @@ describe('RunState.reset', () => {
     state.reset({});
     expect(state.playing).toBe(false);
     expect(state.progress.mapa).toBe('cidade');
-    expect(state.location).toBe('Vila do Carvalho');
+    expect(state.location).toBe('Vila de Adriel');
     expect(state.muted).toBe(false);
     expect(state.devMode).toBe(false);
     expect(state.messages).toEqual([]);

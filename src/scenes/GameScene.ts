@@ -432,7 +432,7 @@ export class GameScene extends Phaser.Scene {
     this.state.progress.mapa = 'cidade';
     this.state.progress.posicao = null;
     if (!this.state.devMode) storeProgress(this.state.progress);
-    this.changeScene(this.state.progress, ['Você acordou na Vila do Carvalho.']);
+    this.changeScene(this.state.progress, ['Você acordou na Vila de Adriel.']);
   }
 
   say(text: string): void {

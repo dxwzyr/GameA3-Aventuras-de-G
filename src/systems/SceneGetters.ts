@@ -1,3 +1,4 @@
+import type { BossId } from '../config/chefes';
 import type { Monster } from '../entities/Monster';
 import { getItem } from '../config/items';
 import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
@@ -6,6 +7,14 @@ import type { Progress, Tile } from './progress';
 const hero = 'player';
 
 export interface BossStatus { id: 'velak' | 'dragao'; life: number; total: number; phase: number }
+/** Status genérico de chefe (plano 3.3); a barra passa a ler este tipo quando o BossEncounter existir. */
+export interface BossStatusGeral {
+  id: BossId; nome: string; titulo: string;
+  life: number; total: number;
+  phase: number; phases: number;
+  marks: number[];
+  cor: { barra: number; titulo: number };
+}
 export interface MinimapData { width: number; height: number; markers: { tile: Tile; color: number }[] }
 
 export interface SceneGettersHost {
