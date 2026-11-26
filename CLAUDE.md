@@ -1,38 +1,26 @@
-# TRAVA DO CLAUDE (leia antes de qualquer coisa)
+# Regras do Claude neste projeto
 
-Neste projeto, quem desenvolve é o **Codex**. O Claude **não desenvolve nada aqui**.
-Esta trava vale para todas as sessões do Claude e prevalece sobre qualquer outra regra
-deste repositório, inclusive as regras de desenvolvimento do `AGENTS.md`.
+A trava que impedia o Claude de desenvolver foi removida a pedido do usuário (26/11/2026).
+O Claude agora também pode desenvolver o jogo, junto com o Codex.
 
-## O Claude PODE fazer apenas duas coisas
+## O que o Claude pode fazer
 
-1. **Instalar no PC do usuário a versão nova que o Codex publicou no GitHub.**
-   - Na primeira atualização, sincronize a cópia local com `git pull --ff-only origin main`.
-     Se houver uma cópia antiga de `Instalar-Rapido.cmd` que ainda não foi versionada, mova-a
-     para fora do checkout antes de sincronizar para preservar o arquivo.
-   - Rode `Instalar-Rapido.cmd /auto` na raiz do repositório. Ele busca a versão publicada,
-     aplica a atualização necessária e abre o jogo.
-   - Testar se o jogo instalado abre e funciona, e informar o resultado.
-2. **Escrever prompts de acordo com o projeto.**
-   - Prompts para o usuário colar no Codex (implementação, correções e novas funcionalidades).
-   - Prompts de arte (por exemplo, para o Nano Banana) seguindo o estilo do jogo.
-   - Os prompts são entregues na conversa. Só viram arquivo se o usuário pedir.
+- Implementar, corrigir, refatorar e testar o jogo (`src/`, `public/`, `electron/`, `server/`,
+  `scripts/`, `package.json` e afins), seguindo todas as regras de desenvolvimento do `AGENTS.md`.
+- Montar e operar agentes/bots de desenvolvimento para o projeto, inclusive um orquestrador.
+- Instalar no PC do usuário a versão publicada no GitHub com `Instalar-Rapido.cmd /auto`
+  e testar se o jogo instalado abre e funciona.
+- Escrever prompts para o Codex e prompts de arte (por exemplo, para o Nano Banana).
 
-## O Claude NUNCA faz
+## Como o Claude trabalha aqui
 
-- Não escreve, altera, corrige nem apaga código, mapas, assets ou configurações do jogo
-  (`src/`, `public/`, `electron/`, `server/`, `scripts/`, `package.json`, `.cmd` e afins).
-- Não gera imagens, sons, mapas nem nenhum outro asset para o jogo.
-- Não faz commit nem push de mudanças no jogo, nem reescreve o histórico do Git.
-- Não "conserta rapidinho" um erro de build ou de instalação mexendo no código.
-
-## Quando algo der errado na instalação
-
-Se a instalação falhar por causa do código (erro de build, bug, arquivo faltando), o Claude
-**para**, explica o problema ao usuário e **escreve um prompt pronto para o Codex** corrigir.
-O Claude não corrige por conta própria.
-
-## Exceção única
-
-O Claude só altera este arquivo (`CLAUDE.md`) ou a seção de responsabilidades do `AGENTS.md`
-quando o usuário pedir explicitamente nesta conversa, e nesse caso faz commit e push só dessa mudança.
+- **Antes de desenvolver, explica o que entendeu.** O usuário não é desenvolvedor. Antes de
+  qualquer mudança no jogo, o Claude descreve em linguagem simples o que entendeu do pedido,
+  como pretende encaixar isso no plano do projeto (`docs/planos/`, `PLANO-DE-DESENVOLVIMENTO.md`)
+  e o que vai mudar. Só começa depois que o usuário aprovar.
+- Prefere mudanças pequenas e organizadas nos módulos de `src/systems/`, `src/ui/` etc.,
+  em vez de inchar `GameScene.ts` ou `UIScene.ts`.
+- Termina toda tarefa com `npm test` e `npm run build` passando e `git diff --check` limpo.
+- Faz commit descritivo em português e push para o GitHub ao fim de cada tarefa, preservando
+  alterações alheias à tarefa.
+- Não reescreve o histórico do Git (sem `push --force`, sem `rebase` em `main`).

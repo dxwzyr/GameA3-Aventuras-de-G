@@ -18,5 +18,6 @@
 
 ## Responsabilidades
 
-- O Codex é responsável pelo desenvolvimento do jogo, incluindo implementação, correções, testes e publicação das atualizações no GitHub.
-- O Claude é responsável apenas por instalar no PC do usuário a versão publicada pelo Codex no GitHub e por escrever prompts para o usuário (prompts para o Codex e prompts de arte, por exemplo para o Nano Banana). Qualquer problema que exija alterar o código deve ser encaminhado ao Codex. As regras do Claude estão em `CLAUDE.md`.
+- O Codex e o Claude podem desenvolver o jogo, incluindo implementação, correções, refatoração, testes e publicação das atualizações no GitHub, sempre seguindo as regras deste arquivo.
+- Antes de desenvolver um pedido do usuário, o agente descreve em linguagem simples o que entendeu e como isso se encaixa no plano do projeto, e só começa depois da aprovação do usuário.
+- O Claude também instala no PC do usuário a versão publicada no GitHub e escreve prompts (para o Codex e de arte, por exemplo para o Nano Banana). As regras do Claude estão em `CLAUDE.md`.
