@@ -62,14 +62,14 @@ const catalog: Item[] = [
   { id: 'escudo', nome: 'Escudo de carvalho', tipo: 'escudo', ataque: 0, defesa: 2, icone: 3, cor: 0xbb8d58, preco: 16 },
   { id: 'calcas', nome: 'Calças de couro', tipo: 'calças', ataque: 0, defesa: 1, icone: 4, cor: 0xa98274, preco: 10 },
   { id: 'botas', nome: 'Botas de viajante', tipo: 'botas', ataque: 0, defesa: 1, icone: 5, cor: 0xd4a177, preco: 10 },
-  // Ícones provisórios (reaproveitam quadros existentes); a arte final vem do G-Front.
-  { id: 'pocao-vida-pequena', nome: 'Poção de vida pequena', tipo: 'consumivel', ataque: 0, defesa: 0, icone: 4, cor: 0xe05a5a, preco: 12,
+  // Ícones 24–27 de `items`: desenhados por `npm run arte:pocoes`.
+  { id: 'pocao-vida-pequena', nome: 'Poção de vida pequena', tipo: 'consumivel', ataque: 0, defesa: 0, icone: 24, cor: 0xe05a5a, preco: 12,
     consumivel: { efeito: 'vida', valor: 30 } },
-  { id: 'pocao-vida-grande', nome: 'Poção de vida grande', tipo: 'consumivel', ataque: 0, defesa: 0, icone: 4, cor: 0xff3b3b, preco: 30,
+  { id: 'pocao-vida-grande', nome: 'Poção de vida grande', tipo: 'consumivel', ataque: 0, defesa: 0, icone: 25, cor: 0xff3b3b, preco: 30,
     consumivel: { efeito: 'vida', valor: 80 } },
-  { id: 'pocao-mana', nome: 'Poção de mana', tipo: 'consumivel', ataque: 0, defesa: 0, icone: 4, cor: 0x5a8cff, preco: 15,
+  { id: 'pocao-mana', nome: 'Poção de mana', tipo: 'consumivel', ataque: 0, defesa: 0, icone: 26, cor: 0x5a8cff, preco: 15,
     consumivel: { efeito: 'mana', valor: 12 } },
-  { id: 'antidoto', nome: 'Antídoto', tipo: 'consumivel', ataque: 0, defesa: 0, icone: 4, cor: 0x7ad06a, preco: 10,
+  { id: 'antidoto', nome: 'Antídoto', tipo: 'consumivel', ataque: 0, defesa: 0, icone: 27, cor: 0x7ad06a, preco: 10,
     consumivel: { efeito: 'antidoto', valor: 0 } }
 ];
 

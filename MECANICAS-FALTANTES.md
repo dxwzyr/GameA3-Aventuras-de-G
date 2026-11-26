@@ -115,7 +115,7 @@ Use o prompt completo **"2. Gráfico das armas"** do mesmo arquivo. Faça depois
 
 ## Marco 2: Núcleo de RPG
 
-### [ ] 2.1 Consumíveis e barra de atalhos
+### [x] 2.1 Consumíveis e barra de atalhos (`1f5091f`)
 **Hoje:** não existe nenhum item de uso. A vida só volta +1 por ciclo fora de combate ou ao morrer.
 - Novo tipo de item `consumivel` em `src/config/items.ts`: Poção de vida pequena e grande, Poção de
   mana e Antídoto (cura o veneno, que deve passar a afetar o herói também). Itens empilháveis

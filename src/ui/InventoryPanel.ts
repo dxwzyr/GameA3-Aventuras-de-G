@@ -4,9 +4,11 @@ import { getItem, stock, slots, type Item, type Slot, type Shop } from '../confi
 import { bagSize, type Progress } from '../systems/progress';
 import { pixelFrame } from './PixelFrame';
 import { showItemIcon } from '../systems/SwordAura';
+import { quantidadeNoEspaco, type Consumables } from '../systems/Consumables';
+import { consumiveis } from '../config/consumiveis';
 
 type Label = Phaser.GameObjects.BitmapText;
-type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image };
+type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image; count?: Label };
 
 export interface InventoryWorld {
   playing: boolean;
@@ -23,6 +25,8 @@ export interface InventoryWorld {
   say(text: string): void;
   buy(id: string, shop: Shop): void;
   unequip(slot: Slot): void;
+  /** Poções: atalhos F1–F5 (arrastar da mochila para um deles). */
+  consumables?: Pick<Consumables, 'atalho' | 'atribuirAtalho'>;
 }
 
 export interface InventoryPanelRenderer {
@@ -43,6 +47,7 @@ export class InventoryPanel {
   private readonly bagCells: Cell[] = [];
   private readonly gearCells = new Map<Slot, Cell>();
   private readonly ammoRows = new Map<AmmoId, Label>();
+  private readonly shortcutCells: Cell[] = [];
   private tooltip?: Phaser.GameObjects.Container;
   private dragIcon?: Phaser.GameObjects.Image;
   private inventoryDetails?: Label;
@@ -66,6 +71,7 @@ export class InventoryPanel {
     this.mode = null;
     this.bagCells.length = 0;
     this.gearCells.clear();
+    this.shortcutCells.length = 0;
     this.ammoRows.clear();
     this.inventoryDetails = undefined;
   }
@@ -83,7 +89,7 @@ export class InventoryPanel {
       scene.add.image(240, 134, shop ? 'arte-loja' : 'arte-menu').setDisplaySize(346, 223),
       pixelFrame(scene, 82, 40, 316, 189).setAlpha(0.98),
       this.ui.label(96, 49, shop === 'ferreiro' ? 'Bram, ferreiro de armas' : shop ? 'Alda, loja de itens' : 'Inventário', 13, gold),
-      this.ui.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar. Clique no equipamento para guardar.', 8, muted),
+      this.ui.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar ou para os atalhos F1 a F5.', 8, muted),
       this.ui.button(363, 45, 23, 'X', () => this.ui.closeModal()),
       this.ui.label(96, 86, 'MOCHILA', 9, gold),
       this.ui.label(216, 86, showAmmo ? (shop ? 'ESTOQUE' : 'ALJAVA') : shop ? 'MERCADORIAS' : 'EQUIPAMENTO', 9, gold)
@@ -105,7 +111,8 @@ export class InventoryPanel {
         const id = this.world.progress.mochila[i];
         return id ? getItem(id) : undefined;
       });
-      layer.add([cell.hit, cell.icon]);
+      cell.count = this.ui.label(x + 22, y + 10, '', 8).setOrigin(1, 0);
+      layer.add([cell.hit, cell.icon, cell.count]);
       this.bagCells.push(cell);
       if (shop) {
         cell.hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -132,10 +139,32 @@ export class InventoryPanel {
           for (const [slot, target] of this.gearCells) {
             if (target.hit.getBounds().contains(point.x, point.y)) {
               this.world.equip(i, slot);
-              break;
+              return;
             }
           }
+          const atalho = this.shortcutCells.findIndex(target => target.hit.getBounds().contains(point.x, point.y));
+          const id = this.world.progress.mochila[i];
+          if (atalho >= 0 && id) {
+            if (!this.world.consumables?.atribuirAtalho(atalho, id)) this.world.say('Só poções e antídotos vão para os atalhos.');
+            else this.world.say(`${getItem(id)?.nome} no atalho F${atalho + 1}.`);
+          }
         });
+      }
+    }
+    if (!shop && this.world.consumables) {
+      for (let a = 0; a < consumiveis.atalhos; a++) {
+        const x = 272 + a * 22;
+        const cell = this.cell(x, 203, () => {
+          const id = this.world.consumables?.atalho(a);
+          return id ? getItem(id) : undefined;
+        });
+        cell.hit.setSize(21, 18);
+        cell.hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+          if (pointer.leftButtonDown() && this.world.consumables?.atalho(a)) this.world.consumables.atribuirAtalho(a, null);
+        });
+        cell.icon.setX(x + 10);
+        this.shortcutCells.push(cell);
+        layer.add([cell.hit, cell.icon, this.ui.label(x + 5, 222, `F${a + 1}`, 8, gold)]);
       }
     }
     if (showAmmo) {
@@ -242,7 +271,13 @@ export class InventoryPanel {
       const item = id ? getItem(id) : undefined;
       showItemIcon(cell.icon, item).setVisible(Boolean(item));
     };
-    this.bagCells.forEach((cell, index) => update(cell, progress.mochila[index]));
+    this.bagCells.forEach((cell, index) => {
+      update(cell, progress.mochila[index]);
+      const quantidade = quantidadeNoEspaco(progress, index);
+      const empilha = getItem(progress.mochila[index] ?? '')?.tipo === 'consumivel';
+      cell.count?.setText(empilha && quantidade > 0 ? String(quantidade) : '');
+    });
+    this.shortcutCells.forEach((cell, index) => update(cell, this.world.consumables?.atalho(index)));
     this.gearCells.forEach((cell, slot) => update(cell, progress.equipamento[slot]));
     const selected = this.world.selectedAmmo;
     for (const [id, label] of this.ammoRows) {
@@ -251,6 +286,6 @@ export class InventoryPanel {
       const suffix = this.mode === 'trade' ? ` ${ammo.pack}x/${ammo.price} ou.` : ` x${count}`;
       label.setText(ammo.name + suffix).setTint(this.mode === 'bag' && selected === id ? gold : ivory);
     }
-    this.inventoryDetails?.setText(`Ouro ${progress.ouro}     Ataque ${this.world.damage}     Defesa ${this.world.defense}`);
+    this.inventoryDetails?.setText(`Ouro ${progress.ouro}  Ataque ${this.world.damage}  Defesa ${this.world.defense}`);
   }
 }

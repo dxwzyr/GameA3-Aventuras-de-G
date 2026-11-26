@@ -8,7 +8,7 @@ const movementKeys: Record<string, Direction> = {
   DOWN: Direction.DOWN, S: Direction.DOWN, RIGHT: Direction.RIGHT, D: Direction.RIGHT
 };
 const movementEntries = Object.entries(movementKeys);
-const keyNames = 'UP,DOWN,LEFT,RIGHT,W,A,S,D,E,F1,F2,F3,F4,T,SPACE,SHIFT';
+const keyNames = 'UP,DOWN,LEFT,RIGHT,W,A,S,D,E,ONE,TWO,THREE,FOUR,F1,F2,F3,F4,F5,T,SPACE,SHIFT';
 const walkSpeed = movimento.walkSpeed;
 const dodgeCooldown = 650;
 
@@ -35,6 +35,8 @@ export interface HeroMovementHost {
   cycleAmmo(): void;
   interact(): void;
   useAbility(index: number): void;
+  /** Poção do atalho `index` (F1–F5). */
+  useConsumable(index: number): void;
   onDodge(): void;
   onInputHidden(): void;
 }
@@ -83,9 +85,9 @@ export class HeroMovement {
     this.bindDown('SHIFT', () => { this.pendingDodge = this.host.now() + movimento.controlBuffer; });
     this.bindDown('T', () => this.host.cycleAmmo());
     this.bindDown('E', () => this.host.interact());
-    for (let index = 0; index < 4; index++) {
-      this.bindDown(`F${index + 1}`, () => this.host.useAbility(index));
-    }
+    // Habilidades nas teclas 1–4; poções nas teclas F1–F5 (a captura impede o F5 de recarregar a página).
+    ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((name, index) => this.bindDown(name, () => this.host.useAbility(index)));
+    for (let index = 0; index < 5; index++) this.bindDown(`F${index + 1}`, () => this.host.useConsumable(index));
     this.scene.input.on('pointerdown', this.pointerDown, this);
   }
 

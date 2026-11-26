@@ -317,6 +317,7 @@ export class GameScene extends Phaser.Scene {
       cycleAmmo: () => this.cycleAmmo(),
       interact: () => this.interact(),
       useAbility: index => this.playerCombat.useAbility(index),
+      useConsumable: index => { this.consumables.usarAtalho(index); },
       onDodge: () => {
         this.sceneAudio.playCombat('esquiva');
         const trace = this.add.sprite(this.world.player.x, this.world.player.y, this.world.player.texture.key, this.world.player.frame.name)

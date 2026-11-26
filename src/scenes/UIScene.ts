@@ -14,6 +14,7 @@ import { tickItemIcons } from '../systems/SwordAura';
 import { qualities, saveGraphics } from '../systems/settings';
 import { getGameEventBus } from '../systems/GameEventBus';
 import { InventoryPanel } from '../ui/InventoryPanel';
+import { PotionBar } from '../ui/PotionBar';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
 
 const gold = 0xd9ad66;
@@ -41,6 +42,7 @@ export class UIScene extends Phaser.Scene {
   private ammoIcon?: Phaser.GameObjects.Image;
   private minimapDots?: Phaser.GameObjects.Graphics;
   private bossBar?: BossBar;
+  private potionBar?: PotionBar;
   private flightStatus?: Label;
   private hudSound?: Label;
   private cooldownLabel?: Label;
@@ -91,6 +93,7 @@ export class UIScene extends Phaser.Scene {
     this.ammoIcon = undefined;
     this.minimapDots = undefined;
     this.bossBar = undefined;
+    this.potionBar = undefined;
     this.flightStatus = undefined;
     this.hudSound = undefined;
     this.cooldownLabel = undefined;
@@ -275,7 +278,7 @@ export class UIScene extends Phaser.Scene {
     this.button(14, 226, 58, 'L Registro', () => this.toggleLog());
     this.message = this.label(78, 225, '', 8).setMaxWidth(158, 32);
 
-    ['F1', 'F2', 'F3', 'F4'].forEach((key, index) => {
+    ['1', '2', '3', '4'].forEach((key, index) => {
       this.button(351 + 29 * index, 215, 26, key, () => this.world.useAbility(index));
     });
     this.button(351, 240, 79, 'I Mochila', () => this.toggleBag());
@@ -289,6 +292,7 @@ export class UIScene extends Phaser.Scene {
       this.flightStatus = this.label(15, 73, '', 8, 0xa7ecff);
     }
     this.bossBar = new BossBar(this);
+    this.potionBar = new PotionBar(this, () => this.world.consumables);
   }
 
   private toggleLog(): void {
@@ -422,6 +426,7 @@ export class UIScene extends Phaser.Scene {
       this.lastMessage = message;
       this.message?.setText(message);
     }
+    this.potionBar?.update();
     this.inventoryPanel.update();
   }
 }
