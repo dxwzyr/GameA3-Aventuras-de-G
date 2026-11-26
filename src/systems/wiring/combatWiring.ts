@@ -63,7 +63,8 @@ export function createSceneCombat(scene: GameScene): SceneCombat {
       items,
       visual,
       swordLoot,
-      stock: (shopId: string) => stock(shopId as Shop)
+      stock: (shopId: string) => stock(shopId as Shop),
+      get arena() { return scene.arena; }
     });
 }
 

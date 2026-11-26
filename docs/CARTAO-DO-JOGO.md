@@ -37,6 +37,7 @@ Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit ju
 - A.1 Front feito: praça de 12 portais (`praca-1..12`) no mapa da cidade, bordas sem trilhas, `PortalPlaza` e `WorldMapPanel` prontos (falta o Back ligar `PortalPlaza.set` e `plazaItems()` no GameScene).
 - A.2 Front feito: camada Tiled `arena` (`entrada`, `passagem`, `sala-chefe`, `chefe`, `saida`) em ruinas, cume e sonho; `ArenaExitPortal.show(scene,x,y)` pronto; `dragao`/`velak` seguem na camada `monstros` até o Back ligar o chefe.
 - A.1 Back feito (config, arenaProgress, ArenaGate, save migrado, sem troca pelas bordas, praça ligada ao PortalPlaza).
+- A.2 Back feito (`ArenaRun`, `arenaLayout`, `arenaWiring`: passagem, chefe, recompensa, portal de volta, morte; falta o botão F8 "sala do chefe" chamando `GameScene.devSalaDoChefe`).
 - Próximo: **A.1** (Vila de Adriel, praça dos portais, fim da troca pelas bordas). Depois A.2–A.5 e só então o Marco 2.
 
 ## Documentos grandes: abrir só na etapa que precisa

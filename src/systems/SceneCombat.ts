@@ -3,7 +3,6 @@ import type { CombatCue } from './CombatAudio';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from '../systems/progress';
 import type { Item } from '../config/items';
-import { registrarVitoria } from './arenaProgress';
 
 /**
  * ATENÇÃO: estado mutável do host (tempo, flags, alvo, música, chefes…) deve ser lido sempre vivo —
@@ -74,6 +73,8 @@ export interface SceneCombatHost {
   visual: Record<string, { shake: number }>;
   swordLoot: [string, number][];
   stock: (shopId: string) => Item[];
+  /** Arena da cena: recebe a morte de monstros comuns e do chefe (recompensa e vitória). */
+  arena?: { monstroMorreu(): void; chefeMorreu(tile: Tile): void };
 }
 
 /** Resolução de dano, recompensas e derrota de monstros (incluindo chefões). */
@@ -119,7 +120,6 @@ export class SceneCombat {
       host.dragonFight?.clear();
       host.dragonFight = undefined as unknown as typeof host.dragonFight;
       host.dragon = undefined as unknown as typeof host.dragon;
-      registrarVitoria(host.progress, 'pico');
       monster.sprite.play('dragao-fall');
       host.varkhazMusic?.stop(0.7);
       host.varkhazMusic = undefined as unknown as typeof host.varkhazMusic;
@@ -131,13 +131,24 @@ export class SceneCombat {
       host.time.delayedCall(700, () => host.startMusic());
       host.velakFight = undefined as unknown as typeof host.velakFight;
       host.velak = undefined as unknown as typeof host.velak;
-      registrarVitoria(host.progress, 'covil');
-      host.progress.sonhoPendente = true;
     }
     host.hitSparks(monster.sprite, 0xcbbaa4);
     host.tweens.add({ targets: monster.sprite, alpha: 0, delay: host.isBoss(monster) ? 630 : 0, duration: 350,
       onComplete: () => monster.sprite.destroy() });
     if (host.target === monster) host.selectTarget();
+    if (host.isBoss(monster)) {
+      host.say(`${monster.stats.name} caiu!`);
+      host.arena?.chefeMorreu(tile);
+    } else {
+      this.recompensaComum(monster, tile);
+      host.arena?.monstroMorreu();
+    }
+    host.save();
+  }
+
+  /** XP, ouro e loot aleatório de um monstro comum. */
+  private recompensaComum(monster: Monster, tile: Tile): void {
+    const { host } = this;
     host.progress.xp += monster.stats.xp;
     host.progress.ouro += monster.stats.gold;
     host.say(`Você ganhou ${monster.stats.xp} de XP e ${monster.stats.gold} moedas.`);
@@ -147,30 +158,12 @@ export class SceneCombat {
       host.progress.vida = host.maxVida(host.progress.nivel);
       host.say(`Você chegou ao nível ${host.progress.nivel}!`);
     }
-    if (finalFight) {
-      host.drop(host.items['adaga-sonho'], tile);
-      host.say('Velak caiu! Recolha a Adaga do Sonho.');
-    } else if (dragon) {
-      const free = host.progress.mochila.indexOf(null);
-      host.progress.brasaPendente = free < 0;
-      if (free >= 0) {
-        host.progress.mochila[free] = 'brasa';
-        host.say('Lança de Varkhaz recebida.');
-      } else {
-        host.drop(host.items.brasa, tile);
-        host.say('Mochila cheia. A lança fica guardada no pico até ser recolhida.');
-      }
-      host.progress.fogoPendente = true;
-      host.drop(host.items['espada-fogo-dourado'], { x: tile.x + 1, y: tile.y });
-      host.say('Uma lâmina em chamas douradas surgiu ao lado de Varkhaz.');
-      host.say('Varkhaz caiu! O caminho para o Covil do Sonho está aberto.');
-    } else if (Math.random() < 0.06) {
+    if (Math.random() < 0.06) {
       host.drop(this.rareSword(), tile);
     } else if (Math.random() < 0.65) {
       const loot = host.stock('mercador');
       host.drop(loot[Math.floor(Math.random() * loot.length)], tile);
     }
-    host.save();
   }
 
   /** Sorteia uma espada rara pelos pesos de swordLoot. */

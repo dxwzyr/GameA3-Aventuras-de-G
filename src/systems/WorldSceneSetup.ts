@@ -2,9 +2,10 @@ import Phaser from 'phaser';
 import GridEngine from 'grid-engine';
 import { Direction, NumberOfDirections } from 'grid-engine';
 import type { Tile } from '../systems/progress';
+import { lerArena, type ArenaLayout } from './arenaLayout';
 import { Monster } from '../entities/Monster';
 import { isEnemy, isMap, type MapId } from '../config/world';
-import { arenaPorId, portaisDaPraca } from '../config/arenas';
+import { arenaPorId, arenaPorMapa, portaisDaPraca } from '../config/arenas';
 import { items, type Item, type Shop } from '../config/items';
 import { movimento, tileSize } from '../config/movimento';
 import { visual } from '../config/visual';
@@ -44,6 +45,8 @@ export interface WorldPieces {
   monsters: Map<string, Monster>;
   portals: Destination[];
   marker: Phaser.GameObjects.Graphics;
+  /** Camada Tiled `arena`; ausente = mapa sem arena (comportamento antigo). */
+  arenaLayout?: ArenaLayout;
   merchants: Map<Shop, Tile>;
   dragon?: Monster;
   dragonFight?: DragonFight;
@@ -94,11 +97,13 @@ export class WorldSceneSetup {
     const tileAnimation = new TileAnimation(cenarios, [chao, acima]);
     const atmosphere = new WorldAtmosphere(scene, aspecto, map.widthInPixels, map.heightInPixels, acima, cenarios);
 
-    const spawn = this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
+    const arenaLayout = arenaPorMapa(mapa) ? lerArena(map.getObjectLayer('arena')?.objects ?? [], tileSize) : undefined;
+    const spawn = arenaLayout?.entrada ?? this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
     const saved = host.progress.posicao;
     const occupied = (layer: string, position: Tile) => map.getObjectLayer(layer)?.objects
       .some(object => distance(position, this.objectTile(object)) === 0);
-    const canResume = saved && saved.x >= 0 && saved.y >= 0 && saved.x < map.width && saved.y < map.height
+    // A arena não é retomada no meio: sempre nasce na `entrada`.
+    const canResume = !arenaLayout && saved && saved.x >= 0 && saved.y >= 0 && saved.x < map.width && saved.y < map.height
       && !map.getTileAt(saved.x, saved.y, false, 'objetos')?.properties.ge_collide
       && !occupied('npcs', saved) && !occupied('monstros', saved) && !occupied('portais', saved);
 
@@ -124,15 +129,16 @@ export class WorldSceneSetup {
     for (const object of map.getObjectLayer('monstros')?.objects ?? []) {
       const species = object.name;
       if (!isEnemy(species)) continue;
-      const tile = this.objectTile(object);
+      const tile = (species === 'dragao' || species === 'velak') && arenaLayout ? arenaLayout.chefe : this.objectTile(object);
+      // Com a camada `arena` o chefe renasce a cada entrada (arena repetível); sem ela, vale o comportamento antigo.
       if (species === 'dragao' && host.progress.dragaoDerrotado) {
         if (host.progress.brasaPendente) host.drop(items.brasa, tile);
         if (host.progress.fogoPendente) host.drop(items['espada-fogo-dourado'], { x: tile.x + 1, y: tile.y });
-        continue;
+        if (!arenaLayout) continue;
       }
       if (species === 'velak' && host.progress.velakDerrotado) {
         if (host.progress.sonhoPendente) host.drop(items['adaga-sonho'], tile);
-        continue;
+        if (!arenaLayout) continue;
       }
       const id = `monstro-${object.id}`;
       const boss = species === 'dragao' || species === 'velak';
@@ -244,7 +250,7 @@ export class WorldSceneSetup {
     scene.scale.on(Phaser.Scale.Events.RESIZE, fitWorld);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.scale.off(Phaser.Scale.Events.RESIZE, fitWorld));
 
-    return { board: map, tileAnimation, atmosphere, player, heroEquipment, gridEngine, monsters, portals, marker, merchants, dragon, dragonFight, varkhazMusic, velak, velakFight, velakMusic };
+    return { board: map, tileAnimation, atmosphere, player, heroEquipment, gridEngine, monsters, portals, marker, arenaLayout, merchants, dragon, dragonFight, varkhazMusic, velak, velakFight, velakMusic };
   }
 
   private objectTile(object: Phaser.Types.Tilemaps.TiledObject): Tile {

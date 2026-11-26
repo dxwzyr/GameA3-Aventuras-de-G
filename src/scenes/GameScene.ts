@@ -25,6 +25,7 @@ import { SceneAudio } from '../systems/SceneAudio';
 import { SceneDev } from '../systems/SceneDev';
 import { ArenaGate } from '../systems/ArenaGate';
 import { montarPraca, plazaItems } from '../systems/wiring/plazaWiring';
+import { heroiCaiu, montarArena, type ArenaWiring } from '../systems/wiring/arenaWiring';
 import { SceneVisuals } from '../systems/SceneVisuals';
 import { SceneCombat } from '../systems/SceneCombat';
 import { SceneTravel } from '../systems/SceneTravel';
@@ -52,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   sceneAudio!: SceneAudio;
   private sceneDev!: SceneDev;
   private readonly arenaGate = new ArenaGate({ progress: () => this.state.progress, devMode: () => this.state.devMode });
+  arena!: ArenaWiring;
   sceneVisuals!: SceneVisuals;
   sceneCombat!: SceneCombat;
   private getters!: SceneGetters;
@@ -221,6 +223,7 @@ export class GameScene extends Phaser.Scene {
     const world = setup.setup();
     this.state.world = world;
     this.gridEngine = world.gridEngine; montarPraca(this, world.board, this.state.progress);
+    this.arena = montarArena(this);
 
     this.sceneDev = new SceneDev({
       get progress() { return scene.state.progress; },
@@ -394,6 +397,8 @@ export class GameScene extends Phaser.Scene {
     return this.sceneDev.devAmmo(id);
   }
 
+  devSalaDoChefe(): string { return this.arena.irParaSalaDoChefe(); }
+
   restoreHero(): void {
     this.sceneDev.restoreHero();
   }
@@ -412,7 +417,7 @@ export class GameScene extends Phaser.Scene {
 
   private travel(destination: MapId, entrance: Tile | null = null): void { this.sceneTravel.travel(destination, entrance); }
 
-  private changeScene(progress: Progress | undefined, messages: string[], dev = this.state.devMode): void {
+  changeScene(progress: Progress | undefined, messages: string[], dev = this.state.devMode): void {
     this.sceneTravel.changeScene(progress, messages, dev);
   }
 
@@ -429,12 +434,7 @@ export class GameScene extends Phaser.Scene {
     this.sceneAudio.playCombat('dano-heroi');
     if (!this.playerCombat.attack && !this.state.performing.has(hero)) this.sceneVisuals.pose(hero, 'hurt', 210);
     if (this.state.progress.vida > 0) return;
-    this.state.progress.vida = maxVida(this.state.progress.nivel);
-    this.state.progress.mana = maxMana;
-    this.state.progress.mapa = 'cidade';
-    this.state.progress.posicao = null;
-    if (!this.state.devMode) storeProgress(this.state.progress);
-    this.changeScene(this.state.progress, ['Você acordou na Vila de Adriel.']);
+    heroiCaiu(this);
   }
 
   say(text: string): void {
@@ -534,8 +534,8 @@ export class GameScene extends Phaser.Scene {
 
     if (!this.sceneTarget.uiBlocksMovement()) this.heroMovement.update(now);
     if (this.state.flying) return;
-    this.world.dragonFight?.update(now);
-    this.world.velakFight?.update(now);
+    this.arena.heroiEntrou(position);
+    if (this.arena.lutaLiberada) { this.world.dragonFight?.update(now); this.world.velakFight?.update(now); }
     if (this.state.transitioning) return;
     this.sceneVisuals.updateBossVisuals();
 
