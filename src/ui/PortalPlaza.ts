@@ -106,7 +106,10 @@ export class PortalPlaza {
       lock.lineStyle(2, 0xd9ad66).strokeRect(x - 3, y - 9, 6, 5);
     }
     const color = open ? 0xf3e5c3 : item.estado === 'trancada' ? 0xa0ad97 : 0x6b6670;
-    this.track(scene.add.bitmapText(x, y + 12, 'pixel-8', plazaCaption(item, all), 8)
+    // Portais a 64 px um do outro: legendas alternam em duas linhas e se limitam a 22 letras para não se sobrepor.
+    const texto = plazaCaption(item, all);
+    const legenda = texto.length > 22 ? `${texto.slice(0, 21)}.` : texto;
+    this.track(scene.add.bitmapText(x, y + (item.ordem % 2 ? 12 : 22), 'pixel-8', legenda, 8)
       .setOrigin(0.5, 0).setTint(color).setDepth(depth + 1).setAlpha(item.estado === 'embreve' ? 0.7 : 1));
   }
 }

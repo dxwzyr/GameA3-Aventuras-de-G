@@ -33,6 +33,7 @@ export class BossCinematics implements BossFx {
       scene.tweens.add({ targets: [veil, name, title], alpha: 0, delay: duracaoMs - fade, duration: fade });
       const body = comoAlvo(alvo);
       if (!body) return;
+      this.mostrarChefe(body, duracaoMs, limpar);
       const { x, y, scaleX, scaleY } = body;
       // Se a cena fechar no meio, o chefe volta ao repouso (posição, escala e opacidade originais).
       limpar(() => { if (body.active) body.setPosition(x, y).setScale(scaleX, scaleY).setAlpha(1); });
@@ -51,6 +52,34 @@ export class BossCinematics implements BossFx {
         scene.cameras.main.shake(duracaoMs * 0.8, 0.008);
         scene.tweens.add({ targets: body, scaleX: scaleX * 1.12, scaleY: scaleY * 1.12, duration: duracaoMs * 0.2, yoyo: true, repeat: 1 });
       }
+    });
+  }
+
+  /**
+   * A câmera solta o herói, vai até o chefe (que pode nascer a 8–12 tiles, fora da tela), espera e volta,
+   * tudo dentro de `duracaoMs`. O follow é restaurado no fim ou se a cena fechar (cleanup do `run`).
+   */
+  private mostrarChefe(body: Alvo, duracaoMs: number, limpar: (fn: () => void) => void): void {
+    const { scene } = this;
+    const cam = scene.cameras?.main;
+    const heroi = (cam as unknown as { _follow?: Phaser.GameObjects.GameObject & { x: number; y: number } })?._follow;
+    if (!cam || !heroi) return;
+    const { x: ox, y: oy } = cam.followOffset;
+    const lerp = { x: cam.lerp.x, y: cam.lerp.y };
+    const centro = (body as unknown as Partial<Phaser.GameObjects.Sprite>).getCenter?.() ?? { x: body.x, y: body.y };
+    const ida = Math.min(900, duracaoMs * 0.3);
+    const volta = Math.min(700, duracaoMs * 0.22);
+    cam.stopFollow();
+    cam.pan(centro.x, centro.y, ida, 'Sine.easeInOut', true);
+    const retorno = scene.time.delayedCall(Math.max(ida, duracaoMs - volta - 120), () => {
+      if (heroi.active) cam.pan(heroi.x - ox, heroi.y - oy, volta, 'Sine.easeInOut', true);
+    });
+    limpar(() => {
+      retorno.remove(false);
+      try {
+        cam.panEffect.reset();
+        if (heroi.active) cam.startFollow(heroi, true, lerp.x, lerp.y, ox, oy);
+      } catch { /* câmera já destruída com a cena */ }
     });
   }
 
