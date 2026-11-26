@@ -42,7 +42,7 @@ export const chefes: Record<BossId, BossConfig> = {
     especie: 'troll-chefe',
     nome: 'GRAKKAR',
     titulo: 'O Troll do Gelo Eterno',
-    textura: 'troll',
+    textura: 'troll-chefe',
     escala: 3,
     area: { largura: 3, altura: 3 },
     fases: [{ aPartirDe: 1 }, { aPartirDe: 0.5, nome: 'Fúria do gelo', danoMult: 1.25, velocidadeMult: 1.2 }],
@@ -51,7 +51,7 @@ export const chefes: Record<BossId, BossConfig> = {
     cor: { barra: 0x6fc7e8, titulo: 0xcfefff },
     cerebro: 'basico',
     offsetY: 4,
-    clique: { x: 9, y: 4, largura: 46, recuoBaixo: 16 }
+    clique: { x: 5, y: 4, largura: 54, recuoBaixo: 8 }
   },
   dragao: {
     id: 'dragao',

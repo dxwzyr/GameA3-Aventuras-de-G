@@ -95,6 +95,8 @@ try {
   await page.waitForTimeout(4500);
   const antes = await page.evaluate(() => window.__devArena?.estado());
   if (!antes || antes.fase !== 'luta' || !antes.chefeVivo) erros.push(`Cripta: esperava luta com chefe vivo, veio ${JSON.stringify(antes)}`);
+  const sg = antes?.sprite;
+  if (!sg || sg.textura !== 'troll-chefe' || !sg.visivel || sg.alpha < 0.9 || !sg.naTela) erros.push(`Cripta: Grakkar deveria aparecer com a textura troll-chefe, veio ${JSON.stringify(sg)}`);
   await page.screenshot({ path: join(shotDir, '07-cripta-grakkar.png') });
   await page.evaluate(() => window.__devArena?.matarChefe());
   await page.waitForTimeout(4500);

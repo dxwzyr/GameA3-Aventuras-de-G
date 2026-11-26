@@ -45,6 +45,18 @@ describe('SceneDev', () => {
     expect(f.travel).toHaveBeenLastCalledWith('cidade', null);
   });
 
+  it('destravar todas abre as arenas só no modo dev', async () => {
+    const { arenaDesbloqueada } = await import('./arenaProgress');
+    const off = fixture({ dev: false });
+    expect(off.dev.destravarTodas()).toBe('Só no modo dev.');
+    expect(off.progress.arenasVencidas).toEqual([]);
+    const f = fixture();
+    f.dev.destravarTodas();
+    f.dev.destravarTodas();
+    expect(f.progress.arenasVencidas).toEqual(['cripta', 'pico']);
+    for (const id of ['cripta', 'pico', 'covil'] as const) expect(arenaDesbloqueada(f.progress, id)).toBe(true);
+  });
+
   it('comandos dev não fazem nada fora do modo dev ou em transição', () => {
     const off = fixture({ dev: false });
     off.dev.devTravel('cume');

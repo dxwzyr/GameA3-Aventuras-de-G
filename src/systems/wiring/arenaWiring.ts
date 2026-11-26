@@ -145,7 +145,8 @@ export class ArenaWiring {
     if (!this.run || !layout) return 'Esta região não tem sala de chefe.';
     this.run.forcarPassagem();
     const { salaChefe } = layout;
-    const tile = { x: Math.floor((salaChefe.x0 + salaChefe.x1) / 2), y: salaChefe.y1 };
+    // Perto do chefe (4 tiles abaixo, dentro da sala) para ele aparecer na tela de 480x270.
+    const tile = { x: Math.min(Math.max(layout.chefe.x, salaChefe.x0), salaChefe.x1), y: Math.min(layout.chefe.y + 4, salaChefe.y1) };
     this.scene.gridEngine.stopMovement(hero);
     this.scene.gridEngine.setPosition(hero, tile);
     return 'Você está na sala do chefe.';
@@ -178,9 +179,18 @@ export class ArenaWiring {
     if (!this.scene.state.devMode) return;
     Object.assign(window, { __devArena: {
       salaDoChefe: () => this.irParaSalaDoChefe(), matarChefe: () => this.matarChefe(),
-      estado: () => ({ fase: this.run?.fase, chefeVivo: !!this.chefe && this.scene.world.monsters.has(this.chefe.id), invulneravel: this.chefeInvulneravel, vencidas: [...this.scene.progress.arenasVencidas] }),
+      estado: () => ({ sprite: this.spriteDoChefe(), fase: this.run?.fase, chefeVivo: !!this.chefe && this.scene.world.monsters.has(this.chefe.id), invulneravel: this.chefeInvulneravel, vencidas: [...this.scene.progress.arenasVencidas] }),
       irAoPortal: () => { const s = this.scene.world.arenaLayout?.saida; if (s) this.scene.gridEngine.setPosition(hero, s); }
     } });
+  }
+
+  /** Só para o smoke: textura, visibilidade e se o sprite do chefe cai dentro da câmera. */
+  private spriteDoChefe(): { textura: string; visivel: boolean; alpha: number; naTela: boolean; x: number; y: number; vista: number[]; escala: number } | null {
+    const sprite = this.chefe?.sprite;
+    if (!sprite || !sprite.active) return null;
+    const vista = this.scene.cameras.main.worldView;
+    const caixa = sprite.getBounds();
+    return { textura: sprite.texture.key, visivel: sprite.visible, alpha: sprite.alpha, naTela: caixa.right > vista.x && caixa.x < vista.right && caixa.bottom > vista.y && caixa.y < vista.bottom, x: sprite.x, y: sprite.y, vista: [vista.x, vista.y, vista.width, vista.height], escala: sprite.scaleX };
   }
 
   private abrirPassagem(): void {

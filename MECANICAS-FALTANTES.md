@@ -26,7 +26,7 @@
 ### [x] A.0 Visão, plano e molde
 - **Resumo:** documentação e plano técnico (este bloco, o plano mestre, os dois planos em `docs/planos/`).
 
-### [ ] A.1 Vila de Adriel e a praça dos portais
+### [x] A.1 (2a2ca6e, fa51bef) Vila de Adriel e a praça dos portais
 - **Resumo:** `cidade` passa a se chamar **Vila de Adriel** (o id `cidade` fica). Praça com 12 portais: 3 ativos
   (Cripta, Pico das Cinzas, Covil do Sonho) e 9 trancados com indicação visual "em breve"; portal de arena ainda
   não destravada mostra cadeado e o que falta vencer. Some a troca de mapa pelas bordas (`trilhaInicio`, setas,
@@ -40,7 +40,7 @@
   depois da arena anterior vencida (ou no modo dev); não existe caminho pelas bordas; M lista as arenas; save
   antigo de quem venceu Varkhaz abre a vila com Cripta e Pico vencidos; `GameScene` e `UIScene` não crescem.
 
-### [ ] A.2 Molde de arena
+### [x] A.2 (e8b1c8e, 3538d09) Molde de arena
 - **Resumo:** arena orientada a dados (`src/config/arenas.ts` + camada `arena` no Tiled: `entrada`, `passagem`,
   `sala-chefe`, `chefe`, `saida`). Fluxo: portal → área dos monstros → passagem que abre ao matar todos → sala do
   chefe (entrar dispara o chefe) → luta → **vitória** (recompensa, portal de volta para a vila, próxima arena
@@ -54,7 +54,7 @@
   todos os monstros mortos; vencer grava `arenasVencidas` e destrava a próxima; morrer e voltar recria monstros e
   chefe; nenhum `if` com nome de arena ou chefe no `GameScene`.
 
-### [ ] A.3 Molde de chefe
+### [x] A.3 (7b4f06c, 8a182d1) Molde de chefe
 - **Resumo:** chefe orientado a dados (`src/config/chefes.ts`): barra própria (nome, título, vida, marcas de fase,
   cor), animação de entrada ao aparecer (invulnerável durante ela) e de saída ao morrer, 1 a 4 fases configuráveis
   pela fração de vida, escala enorme (inteira) com colisão e alcance coerentes com a área em tiles. Varkhaz e Velak
@@ -67,7 +67,7 @@
   marcas e as trocas de fase sem tocar em código; um chefe 3×3 é atingido de qualquer tile vizinho da área e não
   atravessa paredes; `isBoss` e `bossStatus` não citam espécies; `UIScene` encolhe.
 
-### [ ] A.4 As 3 arenas
+### [x] A.4 (5082d47, e6f853f, da386e5) As 3 arenas
 - **Resumo:** ampliar `ruinas` (Cripta), `cume` (Pico das Cinzas) e `sonho` (Covil do Sonho) para arenas
   espaçosas (área dos monstros, corredor, sala do chefe), distribuir os monstros existentes (proposta: Cripta =
   rato, goblin, esqueleto; Pico = lobo, orc, goblin; Covil = esqueleto, orc, troll comum) e criar o **Troll-chefe**
@@ -80,7 +80,7 @@
 - **Aceite:** as 3 arenas jogáveis do portal até a vitória; `arte:check` e `arte:fps` passando; nome, título,
   recompensa e números do Troll vêm só da config (nome final é decisão do usuário).
 
-### [ ] A.5 Save e qualidade
+### [x] A.5 Save e qualidade
 - **Resumo:** fechar a migração (`arenasVencidas`, `layoutVila`, itens pendentes `*Pendente` conforme a decisão
   D2 do plano técnico), atalhos F8 (ir a cada arena, ir direto à sala do chefe, destravar todas), testes novos e
   smoke atualizado (portal da praça → arena → sala do chefe → volta).
