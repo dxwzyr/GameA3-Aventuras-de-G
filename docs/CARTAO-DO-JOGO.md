@@ -4,6 +4,7 @@ Leia só isto no começo de cada conversa. Os documentos grandes ficam para a et
 Quem atualiza a seção "Estado" é o G-Gerente, ao fechar cada etapa (commit junto com a etapa).
 
 ## Regras que valem sempre
+- Antes de abrir arquivos, leia `docs/MAPA-DO-CODIGO.md` (regere com `npm run mapa`); para teste use `npm run checar`.
 - Pasta: `C:\Users\KykSolana\OneDrive\Documentos\Game - A3 - Aventuras de G` (todo comando roda nela). GitHub: `kykgirahdolaq-sys/GameA3-Aventuras-de-G`, ramo `main`.
 - RPG 2D de cima, pixel art, guerreiro em grade. Phaser 3.90 + TypeScript + Vite 7, `grid-engine`, mapas do Tiled, Electron 45, Colyseus 0.18.
 - Proibido asset, nome ou mapa do Tibia. Asset de terceiros = licença em `public/assets/characters/CREDITS.txt`.

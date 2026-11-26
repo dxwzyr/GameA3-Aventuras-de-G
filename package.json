@@ -27,7 +27,9 @@
     "arte:espadas": "node scripts/arte/espadas.mjs",
     "arte:movimento": "node scripts/arte/movimento.mjs",
     "checar": "node scripts/checar.mjs",
-    "mapa": "node scripts/mapa.mjs"
+    "mapa": "node scripts/mapa.mjs",
+    "hooks": "git config core.hooksPath .githooks",
+    "prepare": "git config core.hooksPath .githooks || exit 0"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",
