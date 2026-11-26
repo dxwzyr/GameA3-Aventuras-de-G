@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SceneAudio, type SceneAudioHost } from './SceneAudio';
 import type { CombatCue } from './CombatAudio';
 
@@ -96,5 +96,33 @@ describe('SceneAudio', () => {
     setMuted(true);
     audio.playSound('item');
     expect(calls).not.toContain('sound.play');
+  });
+});
+
+describe('SceneAudio com estado vivo no host', () => {
+  it('lê muted/playing/transitioning atuais, não os da criação', () => {
+    const state = { muted: false, playing: false, transitioning: true };
+    const play = vi.fn();
+    const audio = new SceneAudio({
+      get muted() { return state.muted; },
+      setMuted: (value: boolean) => { state.muted = value; },
+      get playing() { return state.playing; },
+      get transitioning() { return state.transitioning; },
+      combatAudio: { play, stop: vi.fn() },
+      getMusic: () => undefined, setMusic: vi.fn(),
+      sound: { play: vi.fn(), add: vi.fn() },
+      saveSoundMuted: vi.fn(),
+      progress: { mapa: 'cidade' }
+    } as unknown as ConstructorParameters<typeof SceneAudio>[0]);
+    audio.playCombat('impacto-fisico');
+    expect(play).not.toHaveBeenCalled();
+    state.playing = true;
+    state.transitioning = false;
+    audio.playCombat('impacto-fisico');
+    expect(play).toHaveBeenCalledTimes(1);
+    audio.toggleAudio();
+    expect(state.muted).toBe(true);
+    audio.playCombat('impacto-fisico');
+    expect(play).toHaveBeenCalledTimes(1);
   });
 });

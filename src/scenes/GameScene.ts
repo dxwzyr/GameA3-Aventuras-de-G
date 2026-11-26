@@ -128,20 +128,22 @@ export class GameScene extends Phaser.Scene {
       attackCooldown: () => this.playerCombat.attackCooldown
     });
     this.combatAudio = new CombatAudio(this);
+    const scene = this;
+    // O host lê o estado da cena por getters: copiar o valor aqui congelaria o que muda depois.
     this.sceneAudio = new SceneAudio({
-      muted: this.muted,
-      setMuted: muted => { this.muted = muted; },
-      playing: this.playing,
-      transitioning: this.transitioning,
-      velakFight: this.velakFight,
-      varkhazMusic: this.varkhazMusic,
-      velakMusic: this.velakMusic,
-      combatAudio: this.combatAudio,
-      getMusic: () => this.music,
-      setMusic: music => { this.music = music; },
-      sound: this.sound,
+      get muted() { return scene.muted; },
+      setMuted: muted => { scene.muted = muted; },
+      get playing() { return scene.playing; },
+      get transitioning() { return scene.transitioning; },
+      get velakFight() { return scene.velakFight; },
+      get varkhazMusic() { return scene.varkhazMusic; },
+      get velakMusic() { return scene.velakMusic; },
+      get combatAudio() { return scene.combatAudio; },
+      getMusic: () => scene.music,
+      setMusic: music => { scene.music = music; },
+      get sound() { return scene.sound; },
       saveSoundMuted: muted => saveSoundMuted(muted),
-      progress: this.progress
+      get progress() { return scene.progress; }
     });
     this.transitioning = false;
     this.sprites.clear();
@@ -218,10 +220,10 @@ export class GameScene extends Phaser.Scene {
     this.velakMusic = world.velakMusic;
 
     this.sceneDev = new SceneDev({
-      devMode: this.devMode,
-      transitioning: this.transitioning,
-      playing: this.playing,
-      progress: this.progress,
+      get devMode() { return scene.devMode; },
+      get transitioning() { return scene.transitioning; },
+      get playing() { return scene.playing; },
+      get progress() { return scene.progress; },
       travel: (destination, entrance) => this.travel(destination, entrance),
       getItem: id => getItem(id),
       ammoIds,
@@ -263,80 +265,87 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.sceneVisuals = new SceneVisuals({
-      scene: this,
-      sprites: this.sprites,
+      scene,
+      get sprites() { return scene.sprites; },
       gridEngine: {
-        getFacingDirection: id => this.gridEngine.getFacingDirection(id),
-        isMoving: id => this.gridEngine.isMoving(id),
-        getPosition: id => this.gridEngine.getPosition(id)
+        getFacingDirection: id => scene.gridEngine.getFacingDirection(id),
+        isMoving: id => scene.gridEngine.isMoving(id),
+        getPosition: id => scene.gridEngine.getPosition(id)
       },
-      walks: this.walks,
-      performing: this.performing,
-      heroMovement: { invulnerableUntil: this.heroMovement.invulnerableUntil },
-      playerCombat: { attack: this.playerCombat.attack },
-      player: this.player,
-      progress: { mapa: this.progress.mapa, equipamento: this.progress.equipamento },
+      get walks() { return scene.walks; },
+      get performing() { return scene.performing; },
+      get heroMovement() { return scene.heroMovement; },
+      get playerCombat() { return scene.playerCombat; },
+      get player() { return scene.player; },
+      get progress() { return scene.progress; },
       atmosphere: {
-        footstep: (scene, tile) => this.atmosphere.footstep(scene, tile),
-        draw: (time, worldView, sprites, quality) => this.atmosphere.draw(time, worldView, sprites, quality)
+        footstep: (target, tile) => scene.atmosphere.footstep(target, tile),
+        draw: (time, worldView, sprites, quality) => scene.atmosphere.draw(time, worldView, sprites, quality)
       },
-      cameras: { main: { worldView: this.cameras.main.worldView } },
-      graphics: { quality: this.graphics.quality },
-      playTime: this.playTime,
-      flying: this.flying,
-      transitioning: this.transitioning,
-      playing: this.playing,
-      walkingOnDirt: this.walkingOnDirt,
-      setWalkingOnDirt: value => { this.walkingOnDirt = value; },
+      get cameras() { return scene.cameras; },
+      get graphics() { return scene.graphics; },
+      get playTime() { return scene.playTime; },
+      get flying() { return scene.flying; },
+      get transitioning() { return scene.transitioning; },
+      get playing() { return scene.playing; },
+      get walkingOnDirt() { return scene.walkingOnDirt; },
+      set walkingOnDirt(value: boolean) { scene.walkingOnDirt = value; },
+      setWalkingOnDirt: value => { scene.walkingOnDirt = value; },
       heroEquipment: {
         update: (player, equipamento, direction, attack) =>
-          this.heroEquipment.update(player, equipamento, direction, attack)
+          scene.heroEquipment.update(player, equipamento, direction, attack)
       },
       sceneAudio: {
-        playCombat: (cue, detune, pan) => this.sceneAudio.playCombat(cue, detune, pan)
+        playCombat: (cue, detune, pan) => scene.sceneAudio.playCombat(cue, detune, pan)
       },
       movimento: { footstepPan: movimento.footstepPan },
-      guests: this.guests
+      get guests() { return scene.guests; }
     });
 
     this.sceneCombat = new SceneCombat({
-      progress: this.progress,
+      get progress() { return scene.progress; },
       gridEngine: {
-        getPosition: id => this.gridEngine.getPosition(id),
-        removeCharacter: id => this.gridEngine.removeCharacter(id)
+        getPosition: id => scene.gridEngine.getPosition(id),
+        removeCharacter: id => scene.gridEngine.removeCharacter(id)
       },
-      sprites: this.sprites,
-      walks: this.walks,
-      performing: this.performing,
-      monsters: this.monsters,
-      target: this.target,
-      marker: { setVisible: visible => this.marker.setVisible(visible) },
-      velak: this.velak,
-      velakFight: this.velakFight,
-      dragon: this.dragon,
-      dragonFight: this.dragonFight,
-      varkhazMusic: this.varkhazMusic,
-      velakMusic: this.velakMusic,
+      get sprites() { return scene.sprites; },
+      get walks() { return scene.walks; },
+      get performing() { return scene.performing; },
+      get monsters() { return scene.monsters; },
+      get target() { return scene.target; },
+      marker: { setVisible: visible => scene.marker.setVisible(visible) },
+      get velak() { return scene.velak; },
+      set velak(value) { scene.velak = value; },
+      get velakFight() { return scene.velakFight; },
+      set velakFight(value) { scene.velakFight = value as VelakFight | undefined; },
+      get dragon() { return scene.dragon; },
+      set dragon(value) { scene.dragon = value; },
+      get dragonFight() { return scene.dragonFight; },
+      set dragonFight(value) { scene.dragonFight = value as DragonFight | undefined; },
+      get varkhazMusic() { return scene.varkhazMusic; },
+      set varkhazMusic(value) { scene.varkhazMusic = value as VarkhazMusic | undefined; },
+      get velakMusic() { return scene.velakMusic; },
       sceneAudio: {
-        playCombat: (cue, detune, pan) => this.sceneAudio.playCombat(cue, detune, pan)
+        playCombat: (cue, detune, pan) => scene.sceneAudio.playCombat(cue, detune, pan)
       },
-      hurtPlayer: amount => this.hurtPlayer(amount),
-      isBoss: monster => this.isBoss(monster),
-      selectTarget: monster => this.selectTarget(monster),
-      startMusic: () => this.sceneAudio.startMusic(),
-      getMusic: () => this.music,
-      setMusic: music => { this.music = music; },
-      drop: (item, tile) => this.sceneDrops.drop(item, tile),
-      say: text => this.say(text),
-      pose: (id, key, duration) => this.pose(id, key, duration),
-      float: (sprite, text, color) => this.float(sprite, text, color),
-      hitSparks: (sprite, color) => this.hitSparks(sprite, color),
-      playTime: this.playTime,
+      hurtPlayer: amount => scene.hurtPlayer(amount),
+      isBoss: monster => scene.isBoss(monster),
+      selectTarget: monster => scene.selectTarget(monster),
+      startMusic: () => scene.sceneAudio.startMusic(),
+      getMusic: () => scene.music,
+      setMusic: music => { scene.music = music; },
+      drop: (item, tile) => scene.sceneDrops.drop(item, tile),
+      say: text => scene.say(text),
+      pose: (id, key, duration) => scene.pose(id, key, duration),
+      float: (sprite, text, color) => scene.float(sprite, text, color),
+      hitSparks: (sprite, color) => scene.hitSparks(sprite, color),
+      get playTime() { return scene.playTime; },
+      shakeCamera: (duration, strength) => scene.cameras.main.shake(duration, strength),
       requiredXp: nivel => requiredXp(nivel),
       maxVida: nivel => maxVida(nivel),
-      tweens: this.tweens,
-      time: { delayedCall: (delay, callback) => this.time.delayedCall(delay, callback) },
-      save: () => this.save(),
+      get tweens() { return scene.tweens; },
+      time: { delayedCall: (delay, callback) => scene.time.delayedCall(delay, callback) },
+      save: () => scene.save(),
       items,
       visual,
       swordLoot,

@@ -58,6 +58,7 @@ export interface SceneCombatHost {
   float(sprite: Phaser.GameObjects.Sprite, text: string, color: number): void;
   hitSparks(sprite: Phaser.GameObjects.Sprite, color: number): void;
   playTime: number;
+  shakeCamera(duration: number, strength: number): void;
   requiredXp(nivel: number): number;
   maxVida(nivel: number): number;
   tweens: { add(config: any): any };
@@ -84,8 +85,7 @@ export class SceneCombat {
     host.hitSparks(monster.sprite, 0xffd88e);
     if (amount >= 12) {
       if (host.visual[host.progress.mapa]?.shake) {
-        const { cameras } = host as unknown as { cameras: { main: { shake: (dur: number, str: number) => void } } };
-        cameras.main.shake(90, host.visual[host.progress.mapa].shake);
+        host.shakeCamera(90, host.visual[host.progress.mapa].shake);
       }
       const animation = monster.sprite.anims.currentAnim;
       if (monster.sprite.anims.isPlaying) {
