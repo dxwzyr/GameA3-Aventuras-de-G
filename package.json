@@ -27,6 +27,7 @@
     "arte:espadas": "node scripts/arte/espadas.mjs",
     "arte:movimento": "node scripts/arte/movimento.mjs",
     "arte:folha": "node scripts/arte/folha.mjs",
+    "arte:caminhada": "node scripts/arte/caminhada-heroi.mjs",
     "arte:baseline": "node scripts/arte/baseline-verificar.mjs",
     "arte:alarme": "node scripts/arte/alarme-quadros.mjs",
     "checar": "node scripts/checar.mjs",

@@ -6,3 +6,4 @@ Cada regeração de `docs/arte/antes-depois/antes` e `armas-antes` precisa de um
 | data | commit (HEAD ao aceitar) | hash | motivo |
 |---|---|---|---|
 | 2026-11-26 | fc7da95 | fda5e9daf96ba1be | registro inicial da trava: baseline herdado da 1.1/1.2, regerado sem conferir os quadros do herói (andar com defeito, ver arteExcecoes) |
+| 2026-11-26 | 05bfed1 | fda5e9daf96ba1be | Novo ciclo de caminhada do herói (6 quadros por direção, pernas alternando) |

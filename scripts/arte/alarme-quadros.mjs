@@ -5,7 +5,7 @@ import { direcoes, lerTextura, medidas, texturasAndando } from './quadros.mjs';
 
 const fonte = await readFile(new URL('../../src/config/arteLimites.ts', import.meta.url), 'utf8');
 const limite = (nome) => Number(fonte.match(new RegExp(nome + ':\\s*(\\d+)'))[1]);
-const L = { pix: limite('pixelsDiferentesPct'), caixa: limite('caixaPx'), pes: limite('pesPx'), cores: limite('coresPct') };
+const L = { parado: limite('pixelsMinimosPct'), pix: limite('pixelsDiferentesPct'), caixa: limite('caixaPx'), pes: limite('pesPx'), cores: limite('coresPct') };
 const excecoes = process.argv.includes('--sem-excecoes') ? [] :
   [...(fonte.match(/arteExcecoes[^=]*=\s*\[([\s\S]*?)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
 
@@ -35,6 +35,7 @@ for (const t of await texturasAndando()) {
     for (let i = 3; i < p.length; i += 4) { const a = p[i] > 40, b = r[i] > 40; if (a || b) ops++; if (a !== b) dif++; }
     const m = medidas(p, tam), n = medidas(r, tam);
     const motivos = [];
+    if (100 * dif / (ops || 1) < L.parado) motivos.push(`quadros quase idênticos (${(100 * dif / (ops || 1)).toFixed(1)}% de diferença, mínimo ${L.parado}): pernas paradas, o personagem desliza`);
     const pct = (100 * dif) / (ops || 1);
     if (pct > L.pix) motivos.push(`${pct.toFixed(0)}% dos pixels diferem (limite ${L.pix})`);
     if (Math.abs(n.w - m.w) > L.caixa) motivos.push(`largura varia ${n.w - m.w}px (limite ${L.caixa})`);

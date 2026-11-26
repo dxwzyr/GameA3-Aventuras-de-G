@@ -4,6 +4,8 @@
 export const arteLimites = {
   /** % de pixels opacos que diferem entre dois quadros vizinhos (ciclo de andar normal: até ~67). */
   pixelsDiferentesPct: 70,
+  /** Mínimo (%) de pixels diferentes entre vizinhos: abaixo disso as pernas estão paradas e o personagem desliza. */
+  pixelsMinimosPct: 3,
   /** Variação máxima (em px) da largura ou da altura da caixa ocupada. */
   caixaPx: 11,
   /** Variação máxima (em px) da linha dos pés (pixel opaco mais baixo): o personagem não pode "pular". */
