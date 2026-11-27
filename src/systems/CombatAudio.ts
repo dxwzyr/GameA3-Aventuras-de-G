@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { sonsChefes, type SomChefe } from '../config/audioChefes';
 
 export const combatVolumes = {
   'passo-terra': 0.16, 'passo-pedra': 0.14,
@@ -13,26 +14,35 @@ export const combatVolumes = {
   'teleporte-velak': 0.34, 'derrota-chefe': 0.50
 } as const;
 
-export type CombatCue = keyof typeof combatVolumes;
+export type CombatCue = keyof typeof combatVolumes | SomChefe;
+
+/** Chave de áudio no Phaser: sons de chefes vêm de config/audioChefes, o resto de `combate-<cue>`. */
+export const combatKey = (cue: CombatCue): string => (cue in sonsChefes ? `chefe-${cue}` : `combate-${cue}`);
+const combatVolume = (cue: CombatCue): number =>
+  cue in sonsChefes ? sonsChefes[cue as SomChefe].volume : combatVolumes[cue as keyof typeof combatVolumes];
 
 export class CombatAudio {
   private readonly voices = new Set<Phaser.Sound.BaseSound>();
   private readonly last = new Map<CombatCue, number>();
+  /** Cues de chefe que de fato tocaram (para o roteiro de teste conferir). */
+  readonly tocados: CombatCue[] = [];
 
   constructor(private readonly scene: Phaser.Scene) {}
 
   play(cue: CombatCue, detune = 0, pan = 0): void {
     const now = this.scene.time.now;
     if (now - (this.last.get(cue) ?? -Infinity) < 65 || this.voices.size >= 12) return;
-    const voice = this.scene.sound.add(`combate-${cue}`, { volume: combatVolumes[cue], detune, pan });
+    const voice = this.scene.sound.add(combatKey(cue), { volume: combatVolume(cue), detune, pan });
     this.voices.add(voice);
     const dispose = () => {
       this.voices.delete(voice);
       voice.destroy();
     };
     voice.once('complete', dispose);
-    if (voice.play()) this.last.set(cue, now);
-    else dispose();
+    if (voice.play()) {
+      this.last.set(cue, now);
+      if (cue in sonsChefes || cue === 'derrota-chefe' || cue === 'fase-velak') this.tocados.push(cue);
+    } else dispose();
   }
 
   stop(): void {

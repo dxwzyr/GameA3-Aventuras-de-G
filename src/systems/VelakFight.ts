@@ -34,6 +34,9 @@ interface Attack {
   echo?: true;
 }
 
+/** Quanto o dragão pisca em pé antes de o espírito se erguer (a transição inteira dura 1150 ms). */
+const dragonFallMs = 700;
+
 export class VelakFight {
   phase = 1;
   active = false;
@@ -76,14 +79,17 @@ export class VelakFight {
     this.phase++;
     this.arena.boss.vida = this.phaseTotal;
     this.arena.music(this.phase);
-    this.arena.sound('fase-velak');
+    this.arena.sound(this.phase === 2 ? 'morte-dragao-velak' : 'fase-velak');
     this.pending = undefined;
     this.clearAt = 0;
     this.warning.clear();
     this.turn = 0;
     this.transitionStart = now;
     this.transitionUntil = now + (this.phase === 2 ? 1150 : 950);
-    this.arena.boss.sprite.clearTint().play(this.phase === 2 ? 'velak-transformacao' : 'velak-espirito-teleporte');
+    const sprite = this.arena.boss.sprite;
+    sprite.clearTint();
+    if (this.phase === 2) this.dragonFalls(sprite);
+    else sprite.play('velak-espirito-teleporte');
     this.arena.say(this.phase === 2
       ? 'O dragão morreu, mas o espírito de Velak se ergue do corpo com a Adaga do Sonho!'
       : this.phase === 3 ? 'Pesadelo! Os ataques de Velak agora deixam um eco.'
@@ -138,6 +144,19 @@ export class VelakFight {
     this.queue(now, this.phase === 4 ? 920 : this.phase === 3 ? 1050 : 1150, tiles, destination, this.phase >= 3 ? true : undefined);
     arena.say(this.turn % 2 === 0 ? 'Adaga do Sonho: saia do corte circular.' : 'Sombras cruzadas: esquive na diagonal.');
     this.nextAttack = now + (this.phase === 4 ? 2850 : this.phase === 3 ? 3150 : 3200);
+  }
+
+  /**
+   * Morte da forma de dragão: ele continua em pé, no tamanho normal de luta, piscando, e só então o espírito se ergue (último quadro
+   * de `velak-transformacao`). Os quadros do dragão deitado não entram: eles eram menores e davam a impressão de o dragão encolher.
+   */
+  private dragonFalls(sprite: Phaser.GameObjects.Sprite): void {
+    const scene = this.arena.scene;
+    sprite.play('velak-corpo-idle');
+    scene.tweens.add({ targets: sprite, alpha: 0.3, duration: 90, yoyo: true, repeat: 3 });
+    scene.time.delayedCall(dragonFallMs, () => {
+      if (sprite.active && this.phase === 2) sprite.play('velak-transformacao');
+    });
   }
 
   defeat(): void {

@@ -113,7 +113,7 @@ export class SceneCombat {
     host.pose(monster.id, 'hurt', 210);
     finalFight?.onDamage(host.playTime);
     if (monster.vida > 0) return;
-    host.sceneAudio.playCombat(host.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
+    host.sceneAudio.playCombat(monster === host.dragon ? 'morte-varkhaz' : host.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
 
     const tile = host.gridEngine.getPosition(monster.id);
     host.gridEngine.removeCharacter(monster.id);

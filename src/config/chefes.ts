@@ -1,4 +1,5 @@
 import type { EnemyId } from './world';
+import type { SomChefe } from './audioChefes';
 
 export type BossId = 'troll-chefe' | 'dragao' | 'velak';
 /** Qual lógica de ataque usar (a de hoje). */
@@ -26,7 +27,7 @@ export interface BossConfig {
   area: { largura: number; altura: number };
   /** 1 a 4 fases. */
   fases: BossPhase[];
-  entrada: { tipo: 'queda' | 'surgir' | 'rugido'; duracaoMs: number };
+  entrada: { tipo: 'queda' | 'surgir' | 'rugido'; duracaoMs: number; /** Som tocado no início da entrada. */ som?: SomChefe };
   saida: { tipo: 'desabar' | 'dissolver'; duracaoMs: number };
   cor: { barra: number; titulo: number };
   cerebro: BossBrain;
@@ -62,7 +63,7 @@ export const chefes: Record<BossId, BossConfig> = {
     escala: 2,
     area: { largura: 4, altura: 4 },
     fases: [{ aPartirDe: 1 }, { aPartirDe: 0.5, nome: 'Furioso' }],
-    entrada: { tipo: 'rugido', duracaoMs: 1500 },
+    entrada: { tipo: 'rugido', duracaoMs: 1500, som: 'rugido-varkhaz' },
     saida: { tipo: 'desabar', duracaoMs: 2000 },
     cor: { barra: 0xe5482a, titulo: 0xffb089 },
     cerebro: 'varkhaz',
