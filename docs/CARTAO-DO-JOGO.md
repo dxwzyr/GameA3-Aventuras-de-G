@@ -41,6 +41,7 @@ O histórico completo fica no `MECANICAS-FALTANTES.md` (caixas `[x]` com hash) e
 | `server/` · `electron/` · `scripts/` | Colyseus · app de desktop e launcher · instalador, testes, `arte/*` |
 
 ## Estado (26/11/2026, v0.9.0)
+- Etapa A.6: Vila de Adriel refinada (praça de pedra variada com caminho marcado, 3 portais com sinais de aberto, trancado e vencido, luzes, fumaça e placas, casas e bordas com colisão); minimapa e guia visual atualizados.
 - Jogo de arenas: Vila de Adriel com praça de 12 portais (3 ativos), arenas instanciadas com chefe (Grakkar, Varkhaz, Velak). Marco A e Marco 1 fechados.
 - Marco 2 em andamento: 2.1 (poções F1–F5, habilidades 1–4), 2.2 (status na tecla C), 2.4/2.4b (morte: −10% XP/ouro, Marca da Queda, tela com letreiro e música) feitas.
 - Etapa 2.4c: Vila e luta do Varkhaz com música em loop sem emenda, rugido/morte do Varkhaz, Velak com música da fase 4 nas fases 2–4 e som de morte do dragão, dragão sem encolher.
