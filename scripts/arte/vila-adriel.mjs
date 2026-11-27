@@ -55,7 +55,7 @@ const tipoDe = (id) => id < 0 ? 'x' : id < 2 || (id >= 18 && id <= 33) ? 'pedra'
 
 // ---------- colisão: casas fechadas, entradas abertas ----------
 const idx = (x, y) => y * LW + x;
-const ABRIR = [[21, 22], [22, 22], [23, 22], [35, 22], [36, 22], [37, 22], [38, 22], [39, 22], [40, 22]]; // entradas do ferreiro e da casa do guarda
+const ABRIR = [[21, 22], [22, 22], [23, 22], [35, 22], [36, 22], [37, 22], [38, 22], [39, 22], [40, 22], [35, 23], [36, 23], [37, 23], [38, 23], [39, 23], [40, 23]]; // entradas do ferreiro e da casa do guarda
 for (const [x, y] of ABRIR) obj[idx(x, y)] = 0;
 let fechados = 0;
 for (let i = 0; i < obj.length; i++) if (vila[i] && !obj[i]) { obj[i] = BLOQ; fechados++; }
@@ -319,8 +319,8 @@ for (const [tx, ty, tipo, n] of [[29, 21, 'barril', 2], [35, 21, 'caixote', 2], 
   if (tipo === 'barril') { barril(frente, x - 6, y); barril(frente, x + 7, y - 2); } else { caixote(frente, x - 5, y, 12); if (n > 1) { caixote(frente, x + 7, y, 12); caixote(frente, x + 1, y - 12, 11); } }
 }
 // cerca embaixo da entrada da casa do guarda e ao lado da forja
-exigeBloqueado(36, 23, 'cerca'); exigeBloqueado(40, 23, 'cerca');
-cerca(frente, 35 * T + 2, 41 * T - 2, 24 * T - 4);
+exigeBloqueado(36, 24, 'cerca'); exigeBloqueado(40, 24, 'cerca');
+cerca(frente, 35 * T + 2, 37 * T - 2, 25 * T - 6); cerca(frente, 40 * T + 2, 42 * T - 2, 25 * T - 6);
 // postes de lanterna ao longo do caminho (células bloqueadas rente à pedra)
 const postes = [[27, 22], [34, 21], [41, 20], [44, 11], [60, 12], [43, 8], [61, 8]];
 for (const [tx, ty] of postes) {

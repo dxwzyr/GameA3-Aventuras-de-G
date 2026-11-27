@@ -8,6 +8,8 @@ interface Grade {
   getPosition(id: string): { x: number; y: number };
   setPosition(id: string, tile: { x: number; y: number }): void;
   move(id: string, direction: never): void;
+  moveTo(id: string, tile: { x: number; y: number }): void;
+  isMoving(id: string): boolean;
   isBlocked(tile: { x: number; y: number }): boolean;
 }
 
@@ -24,6 +26,8 @@ export function montarPraca(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap, p
     posicao: () => ({ ...jogo.gridEngine.getPosition('player') }),
     teleportar: (x: number, y: number) => jogo.gridEngine.setPosition('player', { x, y }),
     tentar: (direcao: string) => jogo.gridEngine.move('player', direcao as never),
+    andarPara: (x: number, y: number) => jogo.gridEngine.moveTo('player', { x, y }),
+    andando: () => jogo.gridEngine.isMoving('player'),
     colisao: (x: number, y: number) => !!map.getTileAt(x, y, false, 'objetos')?.properties.ge_collide,
     bloqueado: (x: number, y: number) => jogo.gridEngine.isBlocked({ x, y }),
     npcs: () => Object.fromEntries(['mercador', 'ferreiro', 'guarda'].map(id => [id, { ...jogo.gridEngine.getPosition(id) }])),

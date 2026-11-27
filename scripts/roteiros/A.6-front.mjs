@@ -46,6 +46,15 @@ export default async (j) => {
     await j.foto('05-entrada-caminho');
   });
 
+  await j.passo('Caminho de verdade: do mercado, passando pelo guarda parado diante da casa, até o lado leste', async () => {
+    await vila(j, 'teleportar', 34, 22);
+    await j.esperar(200);
+    await vila(j, 'andarPara', 41, 21);
+    await j.ate(() => { const p = window.__devVila.posicao(); return p.x === 41 && p.y === 21; }, undefined, 12000);
+    const n = await vila(j, 'npcs');
+    j.checar(n.guarda.x === 38 && n.guarda.y === 22, 'o guarda saiu do lugar');
+  });
+
   await j.passo('Caso difícil (a): casa barra o herói (porta da forja, casa do guarda e o corredor que atravessava a casa)', async () => {
     for (const [x, y, dir, lado] of [[22, 22, 'up', 'forja'], [37, 22, 'up', 'casa do guarda'], [35, 20, 'right', 'lado da casa do guarda']]) {
       await vila(j, 'teleportar', x, y);
