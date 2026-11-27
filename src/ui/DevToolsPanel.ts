@@ -91,7 +91,11 @@ export class DevToolsPanel {
       this.ui.button(81, 162, 102, 'Sala do chefe', () => this.run(this.actions.salaDoChefe, 'Sala do chefe indisponível aqui.')),
       this.ui.button(187, 162, 102, 'Destravar todas', () => this.run(this.actions.destravarTodas, 'Destravar ainda não está ligado.')),
       this.ui.button(293, 162, 102, 'Matar chefe', () => this.run(this.actions.matarChefe, 'Sem chefe aqui.')),
-      this.ui.button(81, 216, 102, 'Subir nível', () => this.run(this.actions.subirNivel, 'Subir nível indisponível.')),
+      // Subir nível mantém o painel aberto para clicar várias vezes seguidas.
+      this.ui.button(81, 216, 102, 'Subir nível', () => {
+        this.actions.say(this.actions.subirNivel ? this.actions.subirNivel() : 'Subir nível indisponível.');
+        this.showPanel();
+      }),
       this.ui.button(187, 216, 102, 'Ver tela morte', () => this.run(this.actions.verTelaDeMorte, 'Indisponível.')),
       this.ui.button(293, 216, 102, 'Marca da Queda', () => this.run(this.actions.alternarMarca, 'Indisponível.')),
       this.ui.button(81, 189, 124, 'Voltar ao menu', () => this.actions.returnToMenu()),
