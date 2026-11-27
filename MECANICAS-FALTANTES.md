@@ -276,6 +276,8 @@ Os prompts de arte dos dragões estão em `docs/prompts/nano-banana-assets.md`.
 
 ## Marco 4: Interface e qualidade de vida
 
+> **Escopo:** esta atualização cobre a interface inteira do jogo (menus, HUD, janelas e mochila), além da barra de vida dos chefes (etapa 4.1).
+
 ### [ ] 4.1 Barra de chefe em camadas
 > **Muda com o Marco A:** a barra genérica (nome, título, marcas de fase) nasce na A.3 em `src/ui/BossBar.ts`.
 > Aqui fica só a arte em camadas e o "dano atrasado".
