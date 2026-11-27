@@ -22,7 +22,7 @@ export function idleFrame(direction: Direction, skin = 'cavaleiro'): number {
 export function registerAnimations(scene: Phaser.Scene): void {
   if (scene.anims.exists('cavaleiro-walk-down')) return;
 
-  for (const skin of ['cavaleiro', 'cavaleiro-sem-arma', ...Object.keys(enemies).filter(id => id !== 'dragao' && id !== 'velak')]) {
+  for (const skin of ['cavaleiro', 'cavaleiro-sem-arma', ...Object.keys(enemies).filter(id => id !== 'boneco-treino' && id !== 'dragao' && id !== 'velak')]) {
     for (const direction of directions) {
       const start = idleFrame(direction, skin);
       const lista = walkFrames(direction, skin);

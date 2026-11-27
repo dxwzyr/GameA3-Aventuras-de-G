@@ -17,6 +17,7 @@ export class BootScene extends Phaser.Scene {
     this.load.setPath(`${import.meta.env.BASE_URL}assets/`);
     carregarEfeitos(this);
     this.load.atlas('habilidades', 'ui/habilidades.png', 'ui/habilidades.json');
+    this.load.spritesheet('boneco-treino', 'characters/boneco-treino.png', { frameWidth: 64, frameHeight: 64 });
     this.load.image('vale', 'tiles/vale.png');
     this.load.image('luz-pixel', 'arte/luz.png');
     this.load.image('sombra-pixel', 'arte/sombra.png');

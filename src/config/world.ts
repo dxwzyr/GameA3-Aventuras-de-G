@@ -12,6 +12,7 @@ export const isMap = (value: unknown): value is MapId =>
   typeof value === 'string' && Object.hasOwn(maps, value);
 
 export const enemies = {
+  'boneco-treino': { name: 'Boneco de treino', health: 100, damage: 0, speed: 1, sight: 0, xp: 0, gold: 0 },
   rato: { name: 'Rato da cripta', health: 20, damage: 4, speed: 2.6, sight: 5, xp: 15, gold: 8 },
   goblin: { name: 'Goblin saqueador', health: 36, damage: 6, speed: 2.4, sight: 5, xp: 25, gold: 14 },
   esqueleto: { name: 'Sentinela esqueletal', health: 42, damage: 7, speed: 2, sight: 5, xp: 30, gold: 15 },
