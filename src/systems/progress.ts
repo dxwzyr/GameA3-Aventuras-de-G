@@ -8,6 +8,8 @@ import { atributoIds, atributos, type Atributos } from '../config/atributos';
 import { manaMax, novosAtributos, vidaMax, xpProximo } from './stats';
 import { layoutVilaAtual, migrarArenas, resgatarPendentes } from './arenaProgress';
 
+import { carregarArvore, novaArvore, type Arvore } from './SkillTree';
+
 export const saveKey = 'aventuras-de-g:1';
 export const bagSize = 20;
 export interface Tile { x: number; y: number }
@@ -17,6 +19,7 @@ export interface Progress {
   descobertos: MapId[];
   posicao: Tile | null;
   nivel: number;
+  arvore: Arvore;
   xp: number;
   vida: number;
   mana: number;
@@ -49,7 +52,7 @@ export interface Progress {
 
 export function newProgress(): Progress {
   const progress: Progress = {
-    mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, xp: 0, vida: 0, mana: 0, atributos: novosAtributos(), pontos: 0, ouro: 35, dragaoDerrotado: false, brasaPendente: false, fogoPendente: false,
+    mapa: 'cidade', descobertos: ['cidade'], posicao: null, nivel: 1, arvore: novaArvore(), xp: 0, vida: 0, mana: 0, atributos: novosAtributos(), pontos: 0, ouro: 35, dragaoDerrotado: false, brasaPendente: false, fogoPendente: false,
     velakDerrotado: false, sonhoPendente: false, arenasVencidas: [], layoutVila: layoutVilaAtual,
     mochila: Array.from({ length: bagSize }, () => null),
     quantidades: Array.from({ length: bagSize }, () => 0),
@@ -88,6 +91,7 @@ export function loadProgress(): Progress | null {
       progress.posicao = { x: saved.posicao.x, y: saved.posicao.y };
     }
     progress.nivel = numberBetween(saved.nivel, 1, 1, 10000);
+    progress.arvore = carregarArvore(saved.arvore, progress.nivel);
     progress.xp = numberBetween(saved.xp, 0, 0, xpProximo(progress.nivel) - 1);
     // Save sem atributos (anterior à 2.2): começa zerado e os pontos dos níveis já ganhos ficam livres.
     for (const id of atributoIds) progress.atributos[id] = numberBetween(saved.atributos?.[id], 0, 0, atributos.tetoPorAtributo);

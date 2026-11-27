@@ -18,6 +18,8 @@ import { getGameEventBus } from '../systems/GameEventBus';
 import { InventoryPanel } from '../ui/InventoryPanel';
 import { PotionBar } from '../ui/PotionBar';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
+import { SkillTreePanel } from '../ui/SkillTreePanel';
+import { novaArvore } from '../systems/SkillTree';
 import { StatusPanel } from '../ui/StatusPanel';
 import { DeathBanner } from '../ui/DeathBanner';
 import { DebuffIcons, alternarMarca } from '../ui/DebuffIcons';
@@ -33,9 +35,10 @@ export class UIScene extends Phaser.Scene {
   private inventoryPanel!: InventoryPanel;
   private devToolsPanel!: DevToolsPanel;
   private statusPanel!: StatusPanel;
+  private skillTreePanel!: SkillTreePanel;
   private dica?: Label;
   private modal?: Phaser.GameObjects.Container;
-  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'status' | null = null;
+  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'status' | 'skills' | null = null;
   private bars: ReturnType<typeof createStatusBar>[] = [];
   private stats: Label[] = [];
   private statGhosts: Phaser.GameObjects.Rectangle[] = [];
@@ -108,6 +111,21 @@ export class UIScene extends Phaser.Scene {
       label: (x, y, text, size, color) => this.label(x, y, text, size, color),
       button: (x, y, width, title, run, primary) => this.button(x, y, width, title, run, primary)
     }, () => world.progress);
+    this.skillTreePanel = new SkillTreePanel({
+      scene: this,
+      open: () => this.open('skills'),
+      close: () => this.closeModal(),
+      label: (x, y, text, size, color) => this.label(x, y, text, size, color),
+      button: (x, y, width, title, run, primary) => this.button(x, y, width, title, run, primary)
+    }, {
+      progress: () => world.progress,
+      canEdit: () => world.canEditSkills && !this.deathBanner?.aberto,
+      reset: () => {
+        world.progress.arvore = novaArvore();
+        world.classCombat.limparEfeitos();
+      },
+      save: () => world.save()
+    });
     this.dica = undefined;
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
@@ -139,9 +157,18 @@ export class UIScene extends Phaser.Scene {
       if (!this.mode && this.world.playing) this.toggleLog();
     });
     this.input.keyboard!.addKey('C').on('down', () => {
-      if (!this.world.playing || document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return;
+      if (!this.world.playing || this.editingText()) return;
       if (this.mode === 'status') this.closeModal();
       else if (!this.mode) this.statusPanel.show();
+    });
+    this.input.keyboard!.addKey('K').on('down', () => {
+      if (!this.editingText()) this.toggleSkills();
+    });
+    this.input.keyboard!.addKey('U').on('down', () => {
+      if (!this.editingText()) this.useClassAbility('ultimate');
+    });
+    this.input.keyboard!.addKey('H').on('down', () => {
+      if (!this.editingText()) this.useClassAbility('hibrida');
     });
     this.input.keyboard!.addKey('M').on('down', () => this.toggleWorldMap());
     this.input.keyboard!.addKey('ESC').on('down', () => {
@@ -162,6 +189,20 @@ export class UIScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => eventBus.off('trade:request', onTradeRequest, this));
     if (world.playing) this.hud();
     else this.menu();
+  }
+
+  private editingText(): boolean {
+    return document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+  }
+
+  private toggleSkills(): void {
+    if (!this.world.playing || this.deathBanner?.aberto) return;
+    if (this.mode === 'skills') this.closeModal();
+    else if (!this.mode) this.skillTreePanel.show();
+  }
+
+  private useClassAbility(grupo: 'ultimate' | 'hibrida'): void {
+    if (!this.blocksMovement) this.world.useClassAbility(grupo);
   }
 
   private label(x: number, y: number, text: string, size = 9, color = ivory): Label {
@@ -307,6 +348,9 @@ export class UIScene extends Phaser.Scene {
     this.button(14, 226, 58, 'L Registro', () => this.toggleLog());
     this.message = this.label(78, 225, '', 8).setMaxWidth(158, 32);
 
+    this.button(245, 215, 55, 'K Árvore', () => this.toggleSkills());
+    this.button(303, 215, 21, 'H', () => this.useClassAbility('hibrida'));
+    this.button(327, 215, 21, 'U', () => this.useClassAbility('ultimate'));
     ['1', '2', '3', '4'].forEach((key, index) => {
       this.button(351 + 29 * index, 215, 26, key, () => this.world.useAbility(index));
     });
