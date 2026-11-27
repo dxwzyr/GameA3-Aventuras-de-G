@@ -8,6 +8,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/config/arteLimites.ts` · 19 · arteLimites, arteExcecoes
 - `src/config/atributos.ts` · 36 · atributoIds, AtributoId, Atributos, atributos
 - `src/config/audioChefes.ts` · 43 · MusicaLoop, musicasLoop, musicaDoMapa, sonsChefes, SomChefe, velakFaixaDaFase
+- `src/config/chefeCorpo.ts` · 23 · CorpoDoChefe, corposDosChefes, corpoDoDragaoDeVelak
 - `src/config/chefes.ts` · 93 · BossId, BossBrain, BossPhase, BossConfig, chefes, chefePorEspecie
 - `src/config/consumiveis.ts` · 28 · consumiveis, sortearConsumivel
 - `src/config/death.ts` · 41 · PERDA_XP_MORTE, PERDA_OURO_MORTE, ESPERA_MORTE_MS, MARCA_DA_QUEDA, debuffs, DebuffId, debuffIds, ehDebuff, telaMorte
@@ -15,6 +16,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/config/items.ts` · 90 · slots, Slot, TipoItem, EfeitoConsumivel, Item, SwordAura, Shop, items, getItem, swordLoot, stock
 - `src/config/movimento.ts` · 14 · tileSize, movimento
 - `src/config/ranged.ts` · 20 · AmmoFamily, RangedWeapon, ammunition, AmmoId, ammoIds, ammoLimit, isAmmo
+- `src/config/skillEffects.ts` · 57 · EfeitoVisual, efeitoPrincipal
 - `src/config/skillTree.ts` · 230 · caminhos, Caminho, idsCaminhos, ehCaminho, TipoDano, Efeito, bonusPassivos, Bonus, Tecnica, Skill, skills, obterSkill
 - `src/config/versao.test.ts` · 8 · —
 - `src/config/versao.ts` · 5 · VERSAO_JOGO, ROTULO_VERSAO
@@ -25,17 +27,18 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/entities/Monster.ts` · 21 · Monster
 - `src/entities/warrior.ts` · 67 · directions, framesPerDirection, walkFrames, idleFrame, registerAnimations
 - `src/main.ts` · 46 · —
-- `src/scenes/BootScene.ts` · 66 · BootScene
+- `src/scenes/BootScene.ts` · 71 · BootScene
 - `src/scenes/GameScene.ts` · 588 · GameScene
-- `src/scenes/UIScene.ts` · 509 · UIScene
+- `src/scenes/UIScene.ts` · 533 · UIScene
 - `src/systems/ArenaGate.test.ts` · 33 · —
 - `src/systems/ArenaGate.ts` · 33 · PortalAlvo, GateResult, ArenaGateHost, ArenaGate
 - `src/systems/ArenaRun.test.ts` · 210 · —
 - `src/systems/ArenaRun.ts` · 138 · FaseArena, ArenaRunHost, ArenaRunOptions, ArenaRun, ResultadoRecompensa, aplicarRecompensa
 - `src/systems/BossEncounter.test.ts` · 127 · —
 - `src/systems/BossEncounter.ts` · 121 · BossAlvo, BossFx, BossHud, LeituraDoCerebro, BossEncounterHost, BossEncounterOpcoes, BossEncounter
+- `src/systems/ChefeCorpo.ts` · 50 · LeituraDoCorpo, registrarCorpo, lerCorpos, leituraDe, deixaCorpo, deixarCorpo
 - `src/systems/ClassCombat.test.ts` · 80 · —
-- `src/systems/ClassCombat.ts` · 187 · ClassCombatHost, efeitoDaTecnica, ClassCombat
+- `src/systems/ClassCombat.ts` · 188 · ClassCombatHost, efeitoDaTecnica, ClassCombat
 - `src/systems/CombatAudio.ts` · 53 · combatVolumes, CombatCue, combatKey, CombatAudio
 - `src/systems/Consumables.test.ts` · 206 · —
 - `src/systems/Consumables.ts` · 196 · ResultadoUso, PocaoUsada, ConsumablesHost, quantidadeNoEspaco, quantidadeTotal, cabeNaMochila, guardarNaMochila, gastarDoEspaco, Consumables
@@ -71,6 +74,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/SceneTravel.ts` · 57 · SceneRestartData, SceneTravelHost, SceneTravel
 - `src/systems/SceneVisuals.test.ts` · 147 · —
 - `src/systems/SceneVisuals.ts` · 213 · SceneVisualsHost, SceneVisuals
+- `src/systems/SkillEffects.ts` · 75 · carregarEfeitos, registrarEfeitos, ImpactoVisual, mostrarImpacto
 - `src/systems/SkillTree.test.ts` · 78 · —
 - `src/systems/SkillTree.ts` · 142 · marcos, slotsAtivas, slotsPassivas, Arvore, novaArvore, custoSkill, pontosDeSkill, progressoArvore, bloqueioSkill, aprenderSkill, equiparAtiva, alternarPassiva, equiparUltimate, tecnica, hibridaDaArvore, bonusDaArvore, carregarArvore
 - `src/systems/SwordAura.ts` · 212 · auraFrameCount, createSwordAuras, auraFrame, showItemIcon, tickItemIcons
@@ -78,10 +82,10 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/VarkhazMusic.ts` · 37 · varkhazMusicKey, VarkhazMusic
 - `src/systems/VelakFight.ts` · 270 · velakPhaseLife, VelakFight
 - `src/systems/VelakMusic.ts` · 91 · velakTracks, VelakMusic
-- `src/systems/VelakSpirit.ts` · 148 · registerVelakCorpseFrames, VelakSpirit
+- `src/systems/VelakSpirit.ts` · 160 · registerVelakCorpseFrames, VelakSpirit
 - `src/systems/WalkAnimator.ts` · 58 · WalkAnimator
 - `src/systems/WorldAtmosphere.ts` · 100 · WorldAtmosphere
-- `src/systems/WorldSceneSetup.ts` · 317 · WorldPieces, WorldSceneSetupHost, WorldSceneSetup
+- `src/systems/WorldSceneSetup.ts` · 319 · WorldPieces, WorldSceneSetupHost, WorldSceneSetup
 - `src/systems/arenaLayout.ts` · 51 · RetanguloTiles, ArenaLayout, ObjetoArena, lerArena, dentroDe, tilesDe
 - `src/systems/arenaProgress.test.ts` · 149 · —
 - `src/systems/arenaProgress.ts` · 80 · layoutVilaAtual, arenaDesbloqueada, proximaArena, registrarVitoria, migrarArenas, ItemPraca, itensDaPraca, resgatarPendentes
@@ -90,7 +94,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/debugVisual.ts` · 52 · enableVisualDebug
 - `src/systems/devHeroi.ts` · 47 · MaoHeroi, QuadroHeroi, ganchoDoHeroi
 - `src/systems/lineOfSight.ts` · 32 · clearShot
-- `src/systems/moldeArenas.test.ts` · 59 · —
+- `src/systems/moldeArenas.test.ts` · 94 · —
 - `src/systems/online.ts` · 66 · OnlinePlayer, OnlineSession
 - `src/systems/progress.test.ts` · 45 · —
 - `src/systems/progress.ts` · 170 · saveKey, bagSize, Tile, Progress, newProgress, loadProgress, storeProgress, clearProgress
@@ -98,25 +102,25 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/settings.ts` · 42 · readSoundMuted, saveSoundMuted, qualities, Quality, GraphicsSettings, readGraphics, saveGraphics
 - `src/systems/stats.test.ts` · 134 · —
 - `src/systems/stats.ts` · 112 · ComStats, ResumoStats, novosAtributos, xpProximo, vidaMax, manaMax, dano, defesa, regenMana, criticoPct, recargaEsquivaMs, rolarDano, resumo, pontosLivres, gastarPonto, aoSubirDeNivel, subirNivel, ganharXp, regenerarMana
-- `src/systems/wiring/arenaWiring.ts` · 318 · ArenaWiring, montarArena, voltarParaVila, heroiCaiu
-- `src/systems/wiring/combatWiring.ts` · 184 · createSceneCombat, createPlayerCombat, createClassCombat, createEnemyCombat
+- `src/systems/wiring/arenaWiring.ts` · 322 · ArenaWiring, montarArena, voltarParaVila, heroiCaiu
+- `src/systems/wiring/combatWiring.ts` · 178 · createSceneCombat, createPlayerCombat, createClassCombat, createEnemyCombat
 - `src/systems/wiring/consumablesWiring.ts` · 39 · createConsumables, heroiAtingido
 - `src/systems/wiring/plazaWiring.ts` · 12 · montarPraca, plazaItems
 - `src/ui/ArenaExitPortal.ts` · 17 · ArenaExitPortal
 - `src/ui/BossBar.ts` · 66 · statusGeralDe, BossBar
-- `src/ui/BossCinematics.ts` · 136 · BossCinematics
+- `src/ui/BossCinematics.ts` · 139 · BossCinematics
 - `src/ui/ControleMorte.test.ts` · 25 · —
 - `src/ui/ControleMorte.ts` · 20 · ControleMorte
 - `src/ui/DeathBanner.ts` · 103 · DadosDaMorte, DeathBanner
 - `src/ui/DebuffIcons.ts` · 61 · DebuffIcons, alternarMarca
-- `src/ui/DevToolsPanel.ts` · 183 · DevToolsState, DevToolsActions, DevToolsPanelRenderer, DevToolsPanel
+- `src/ui/DevToolsPanel.ts` · 187 · DevToolsState, DevToolsActions, DevToolsPanelRenderer, DevToolsPanel
 - `src/ui/EfeitoNivel.ts` · 27 · ligarEfeitoNivel
 - `src/ui/EfeitoPocao.ts` · 22 · corDaPocao, efeitoPocao
 - `src/ui/InventoryPanel.ts` · 291 · InventoryWorld, InventoryPanelRenderer, InventoryPanel
 - `src/ui/PixelFrame.ts` · 5 · pixelFrame
-- `src/ui/PortalPlaza.ts` · 115 · EstadoPortal, PortalPlazaItem, PlazaSource, defaultPlazaItems, PortalPlazaPoint, readPlazaPoints, plazaCaption, PortalPlaza
+- `src/ui/PortalPlaza.ts` · 122 · EstadoPortal, PortalPlazaItem, PlazaSource, defaultPlazaItems, PortalPlazaPoint, readPlazaPoints, plazaCaption, PortalPlaza
 - `src/ui/PotionBar.ts` · 84 · PotionBar
-- `src/ui/SkillTreePanel.ts` · 236 · SkillTreePanel
+- `src/ui/SkillTreePanel.ts` · 242 · SkillTreePanel
 - `src/ui/StatusPanel.ts` · 57 · StatusPanelRenderer, StatusPanel
 - `src/ui/WorldMapPanel.ts` · 47 · buildWorldMapPanel
 - `src/ui/statusBar.ts` · 10 · createStatusBar
@@ -137,19 +141,19 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 
 - `scripts/abrir-launcher.mjs` · 44 · —
 - `scripts/andar-visual.mjs` · 163 · medirAndar, conferirAndar
-- `scripts/area.mjs` · 27 · —
-- `scripts/areas.mjs` · 103 · PASTA_AREAS, principal, listarAreas, juntarAreas, prepararArea
+- `scripts/area.mjs` · 32 · —
+- `scripts/areas.mjs` · 123 · PASTA_AREAS, principal, listarAreas, juntarAreas, atualizarDoGithub, prepararArea
 - `scripts/arte/adaga-sonho.mjs` · 321 · —
 - `scripts/arte/alarme-quadros.mjs` · 56 · —
 - `scripts/arte/arenas.mjs` · 300 · —
 - `scripts/arte/armas.mjs` · 363 · —
 - `scripts/arte/atlas.mjs` · 42 · —
 - `scripts/arte/baseline-verificar.mjs` · 6 · —
-- `scripts/arte/baseline.mjs` · 44 · hashBaseline, verificar, aceitar
+- `scripts/arte/baseline.mjs` · 49 · hashBaseline, verificar, aceitar
 - `scripts/arte/caminhada-heroi.mjs` · 104 · —
 - `scripts/arte/capturas.mjs` · 107 · —
-- `scripts/arte/cenarios.mjs` · 141 · —
-- `scripts/arte/check.mjs` · 65 · —
+- `scripts/arte/cenarios.mjs` · 96 · —
+- `scripts/arte/check.mjs` · 66 · —
 - `scripts/arte/desempenho.mjs` · 121 · —
 - `scripts/arte/desenhar-armas.mjs` · 257 · —
 - `scripts/arte/diff.mjs` · 33 · —
@@ -158,7 +162,8 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `scripts/arte/folha.mjs` · 46 · —
 - `scripts/arte/mapas.mjs` · 29 · mapas, assets, lerMapa, colisao, imagemColisao
 - `scripts/arte/movimento.mjs` · 207 · —
-- `scripts/arte/paleta.mjs` · 105 · rampas, cores, gravarIndexado, quantizar, gerarPaleta
+- `scripts/arte/paleta.mjs` · 111 · rampas, cores, gravarIndexado, quantizar, gerarPaleta
+- `scripts/arte/pixelfx.mjs` · 145 · —
 - `scripts/arte/pocoes.mjs` · 69 · —
 - `scripts/arte/quadros.mjs` · 44 · direcoes, quadrosPorDirecao, texturasAndando, lerTextura, medidas
 - `scripts/arte/troll-chefe.mjs` · 241 · —
@@ -168,9 +173,9 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `scripts/audio-loop.mjs` · 123 · —
 - `scripts/carimbos.mjs` · 63 · sh, gitDir, gitComum, ehArea, treeHead, treeDaPasta, carimbar, temCarimbo, jaPassou, chaveRoteiro
 - `scripts/checar.mjs` · 93 · —
-- `scripts/entregar.mjs` · 95 · —
+- `scripts/entregar.mjs` · 96 · —
 - `scripts/gerar-sons-combate.mjs` · 91 · —
-- `scripts/instalar-rapido.mjs` · 244 · —
+- `scripts/instalar-rapido.mjs` · 248 · —
 - `scripts/jogo-teste.mjs` · 133 · AREA, PORT, URL, clicar, ate, irPara, salaDoChefe, vigiar, lerTamanho, abrirJogo
 - `scripts/juntar.mjs` · 17 · —
 - `scripts/launcher-estado.mjs` · 51 · FASES, MSG, lerVersao, montarEstado, estadoDoResultado
@@ -179,7 +184,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `scripts/mapa.mjs` · 46 · —
 - `scripts/preparar-jogo.mjs` · 49 · prepararDependencias, headAtual, prepararBuild
 - `scripts/prova-escala.mjs` · 48 · —
-- `scripts/revisar.mjs` · 77 · —
+- `scripts/revisar.mjs` · 84 · —
 - `scripts/roteiros/2.4c-front.mjs` · 68 · default
 - `scripts/roteiros/2.4c-qa.mjs` · 13 · default
 - `scripts/roteiros/exemplo.mjs` · 13 · default
