@@ -55,7 +55,7 @@ const tipoDe = (id) => id < 0 ? 'x' : id < 2 || (id >= 18 && id <= 33) ? 'pedra'
 
 // ---------- colisão: casas fechadas, entradas abertas ----------
 const idx = (x, y) => y * LW + x;
-const ABRIR = [[21, 22], [22, 22], [23, 22], [35, 22], [36, 22], [37, 22], [38, 22], [39, 22], [40, 22], [35, 23], [36, 23], [37, 23], [38, 23], [39, 23], [40, 23]]; // entradas do ferreiro e da casa do guarda
+const ABRIR = [[21, 22], [22, 22], [23, 22], [35, 22], [36, 22], [37, 22], [38, 22], [39, 22], [40, 22], [35, 23], [36, 23], [37, 23], [38, 23], [39, 23], [40, 23], [21, 23], [22, 23], [23, 23]]; // entradas do ferreiro e da casa do guarda
 for (const [x, y] of ABRIR) obj[idx(x, y)] = 0;
 let fechados = 0;
 for (let i = 0; i < obj.length; i++) if (vila[i] && !obj[i]) { obj[i] = BLOQ; fechados++; }
@@ -65,7 +65,7 @@ const cidadeTipo = (x, y) => (ABRIR.some(([a, b]) => a === x && b === y) ? 'pedr
 // ---------- NPCs na frente do próprio prédio ----------
 const npcs = camada('npcs').objects;
 const moverNpc = (nome, tx, ty) => { const o = npcs.find((n) => n.name === nome); o.x = tx * T + 16; o.y = ty * T + 16; };
-moverNpc('ferreiro', 23, 22);   // junto à porta da forja de Bram
+moverNpc('ferreiro', 22, 22);   // junto à porta da forja de Bram
 moverNpc('guarda', 38, 22);     // diante da casa do guarda
 
 // ---------- campo de pedra suavizado (sem quinas retas) ----------
@@ -125,7 +125,7 @@ const tilePt = (o) => [Math.floor(o.x / T), Math.floor(o.y / T)];
 const topoEscada = (() => { let melhor = null; for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) if (cidadeTipo(x, y) === 'escada' && livre(x, y) && (!melhor || y < melhor[1])) melhor = [x, y]; return melhor; })();
 const baseEscada = (() => { let melhor = null; for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) if (cidadeTipo(x, y) === 'escada' && livre(x, y) && (!melhor || y > melhor[1])) melhor = [x, y]; return melhor; })();
 const rotas = [];
-const cadeia = [tilePt(spawn), [23, 22], [33, 21], [38, 22], baseEscada, topoEscada];
+const cadeia = [tilePt(spawn), [23, 23], [33, 21], [38, 22], baseEscada, topoEscada];
 for (let i = 0; i + 1 < cadeia.length; i++) rotas.push(caminhoEntre(cadeia[i], cadeia[i + 1]));
 const pracaMeio = tilePt(portais[1] ?? portais[0]);
 const rotasPraca = portais.map((p) => { const [px, py] = tilePt(p); return [[topoEscada[0], topoEscada[1]], [topoEscada[0], py + 1], [px, py + 1], [px, py]].map(([x, y]) => [x * T + 16, y * T + 16]); });

@@ -12,3 +12,4 @@ Cada regeração de `docs/arte/antes-depois/antes` e `armas-antes` precisa de um
 | 2026-11-27 | aae4e1f | 00cb2156a2a27715 | Registra o baseline que ja veio no commit 72d675d (Vila de Adriel nos penhascos), que tinha ficado sem linha |
 | 2026-11-27 | c9b807a | 815687abda0d1c32 | A.6 Vila de Adriel: colisão das casas fechada, entradas do ferreiro e do guarda abertas, bordas fechadas, NPCs na frente dos prédios (estrutura-cidade.json) |
 | 2026-11-27 | b864d8d | 00d980f1644c3762 | A.6 Vila de Adriel: rua do guarda com 2 casas de largura (o guarda parado não fecha o caminho até a escada) |
+| 2026-11-27 | 24d7d9b | 556724916353f3e7 | A.6 Vila de Adriel: ferreiro em (22,22) com bolsão aberto atrás dele (todas as células livres alcançáveis) |

@@ -25,7 +25,7 @@ export default async (j) => {
 
   await j.passo('Forja de Bram: ferreiro junto à porta, luz e chispas', async () => {
     const n = await vila(j, 'npcs');
-    j.checar(n.ferreiro.x === 23 && n.ferreiro.y === 22, `ferreiro fora da forja: ${JSON.stringify(n.ferreiro)}`);
+    j.checar(n.ferreiro.x === 22 && n.ferreiro.y === 22, `ferreiro fora da forja: ${JSON.stringify(n.ferreiro)}`);
     await vila(j, 'teleportar', 25, 22);
     await j.esperar(900);
     await j.foto('03-forja-de-bram');
@@ -56,7 +56,7 @@ export default async (j) => {
   });
 
   await j.passo('Caso difícil (a): casa barra o herói (porta da forja, casa do guarda e o corredor que atravessava a casa)', async () => {
-    for (const [x, y, dir, lado] of [[22, 22, 'up', 'forja'], [37, 22, 'up', 'casa do guarda'], [35, 20, 'right', 'lado da casa do guarda']]) {
+    for (const [x, y, dir, lado] of [[21, 22, 'up', 'forja'], [37, 22, 'up', 'casa do guarda'], [35, 20, 'right', 'lado da casa do guarda']]) {
       await vila(j, 'teleportar', x, y);
       await j.esperar(200);
       const antes = await vila(j, 'posicao');
