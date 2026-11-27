@@ -11,7 +11,9 @@ try {
   const head = git('rev-parse', 'HEAD').toString().trim();
   mkdirSync(join(tmp, 'scripts'));
   for (const arquivo of ['Instalar-Rapido.cmd', 'scripts/instalar-pacote.mjs']) {
-    writeFileSync(join(tmp, arquivo), git('show', head + ':' + arquivo));
+    const conteudo = git('show', head + ':' + arquivo);
+    writeFileSync(join(tmp, arquivo), arquivo.endsWith('.cmd')
+      ? conteudo.toString().replace(/\r?\n/g, '\r\n') : conteudo);
   }
   git('bundle', 'create', join(tmp, 'jogo.bundle'), 'HEAD');
   if (git('rev-parse', 'HEAD').toString().trim() !== head) throw Error('A revisão mudou durante o empacotamento.');

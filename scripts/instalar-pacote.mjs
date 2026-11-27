@@ -38,7 +38,9 @@ try {
     // Um ZIP antigo também pode abrir uma instalação que já avançou pelo GitHub.
     git('merge', '--ff-only', versao);
   }
-  const resultado = spawnSync(process.execPath, [join(repo, 'scripts', 'instalar-rapido.mjs'), '--pacote'], { cwd: repo, stdio: 'inherit' });
+  const args = [join(repo, 'scripts', 'instalar-rapido.mjs'), '--pacote'];
+  if (process.argv.includes('--sem-abrir')) args.push('--sem-abrir');
+  const resultado = spawnSync(process.execPath, args, { cwd: repo, stdio: 'inherit' });
   if (resultado.error) throw resultado.error;
   process.exitCode = resultado.status ?? 1;
 } catch (erro) {
