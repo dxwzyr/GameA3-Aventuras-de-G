@@ -18,6 +18,7 @@ export interface DevToolsState {
 export interface DevToolsActions {
   getState(): DevToolsState;
   devTravel(destination: MapId): void;
+  repetirEntrada(): void;
   restoreHero(): void;
   toggleFlight(): boolean;
   returnToMenu(): void;
@@ -64,6 +65,10 @@ export class DevToolsPanel {
       this.ui.label(81, 54, 'MODO DEV', 14, gold),
       this.ui.label(81, 76, 'Sessão separada do seu progresso normal.', 9, ivory),
       this.ui.label(81, 95, 'TELEPORTE', 9, gold),
+      this.ui.button(172, 51, 101, 'Testar entrada', () => {
+        this.ui.closeModal();
+        this.actions.repetirEntrada();
+      }),
       this.ui.button(279, 51, 93, 'Itens de teste', () => this.showCatalog('armas'), true),
       this.ui.button(380, 51, 23, 'X', () => this.ui.closeModal())
     ]);

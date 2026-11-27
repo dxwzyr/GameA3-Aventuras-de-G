@@ -12,6 +12,7 @@ import { type MapId } from '../config/world';
 import { ammoIds, ammoLimit, ammunition, isAmmo, type AmmoId } from '../config/ranged';
 import { readGraphics, saveSoundMuted } from '../systems/settings';
 import { CombatAudio } from '../systems/CombatAudio';
+import { chefePorEspecie } from '../config/chefes';
 import { movimento, tileSize } from '../config/movimento';
 import { WalkAnimator } from '../systems/WalkAnimator';
 import { HeroMovement } from '../systems/HeroMovement';
@@ -350,7 +351,18 @@ export class GameScene extends Phaser.Scene {
     this.time.addEvent({ delay: atributos.regen.intervaloMs, loop: true, callback: this.recover, callbackScope: this });
     const save = () => this.save();
     const visibility = () => { if (document.hidden) this.save(); };
-    const onPostUpdate = (time: number, delta: number) => this.sceneVisuals.updateMovementVisuals(time, delta);
+    const onPostUpdate = (time: number, delta: number) => {
+      this.sceneVisuals.updateMovementVisuals(time, delta);
+      if (this.target) {
+        const { sprite, species } = this.target;
+        const chefe = chefePorEspecie(species);
+        const largura = tileSize * (chefe?.area.largura ?? 1);
+        const pe = sprite.getBottomCenter();
+        this.world.marker.setDisplaySize(largura + 4, largura + 4)
+          .setPosition(pe.x, pe.y - tileSize / 2 - (chefe?.offsetY ?? 1))
+          .setDepth(sprite.depth - 0.5);
+      }
+    };
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, onPostUpdate);
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
@@ -579,9 +591,6 @@ export class GameScene extends Phaser.Scene {
     if (this.state.transitioning) return;
     this.sceneVisuals.updateBossVisuals();
 
-    if (this.target) {
-      this.world.marker.setAlpha(0.78 + Math.sin(time * 0.012) * 0.20).setPosition(this.target.sprite.x + this.target.sprite.displayWidth / 2, this.target.sprite.y + this.target.sprite.displayHeight - 16);
-    }
     this.enemyCombat.update([...this.world.monsters.values()].filter(monster =>
       this.arena.podeAgir(monster) && !this.state.performing.has(monster.id)), position, now);
   }

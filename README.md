@@ -57,7 +57,7 @@ O minimapa mostra o jogador em branco, lojas em verde, inimigos em vermelho e sa
 
 ## Exploração e pausa
 
-Siga as trilhas com setas douradas até a borda para mudar de região. O norte leva da vila à cripta e depois ao Pico das Cinzas. Após derrotar Varkhaz, a trilha ao norte do pico leva ao Covil do Sonho. As trilhas ao sul permitem voltar. O mapa geral, aberto com **M** ou pelo minimapa, revela cada região assim que você chega e guarda as descobertas no save.
+Siga as trilhas com setas douradas até a borda para mudar de região. O norte leva da vila à cripta e depois ao Pico das Cinzas. Após derrotar Varkhaz, a trilha ao norte do pico leva ao Templo dos Sonhos. As trilhas ao sul permitem voltar. O mapa geral, aberto com **M** ou pelo minimapa, revela cada região assim que você chega e guarda as descobertas no save.
 
 Com o jogo aberto, **Esc** pausa o combate. No menu de pausa, você pode alternar o som e a tela cheia, continuar ou escolher **Menu inicial**. Seu progresso normal é salvo antes de voltar, e o **Modo dev** continua disponível no menu inicial.
 
@@ -81,7 +81,7 @@ Cada disparo consome uma unidade, inclusive se o alvo se mover antes do impacto.
 
 ## Velak, o chefe final
 
-Derrote Varkhaz e atravesse o portal **Covil do Sonho**, no Pico das Cinzas. Velak tem quatro fases. Primeiro, desvie do sopro e das asas do dragão. O espírito passa a se teleportar e atacar com a adaga. Nas duas últimas fases, o ataque deixa um eco que marca novos tiles. Continue se movendo até o segundo impacto.
+Derrote Varkhaz e atravesse o portal **Templo dos Sonhos**, no Pico das Cinzas. Velak tem quatro fases. Primeiro, desvie do sopro e das asas do dragão. O espírito passa a se teleportar e atacar com a adaga. Nas duas últimas fases, o ataque deixa um eco que marca novos tiles. Continue se movendo até o segundo impacto.
 
 A **Adaga do Sonho** cai no chão após a vitória. Aproxime-se e clique para recolher. Se a mochila estiver cheia ou você voltar depois, a relíquia fica disponível no covil. Ao equipá-la, você ganha +72 de ataque, +12 de defesa e uma animação de golpe própria.
 
@@ -97,7 +97,7 @@ Escolha **Modo dev** no menu inicial para jogar com invulnerabilidade. A sessão
 - **Voltar ao menu** encerra a sessão de teste. Use **Continuar** para retomar o progresso normal.
 
 Cada região tem uma trilha instrumental própria: harpa na Vila do Carvalho, sinos na Cripta do Vigia,
-percussão e metais no Pico das Cinzas e timbres de vidro no Covil do Sonho. Durante a luta com Velak,
+percussão e metais no Pico das Cinzas e timbres de vidro no Templo dos Sonhos. Durante a luta com Velak,
 a música acompanha as fases do chefe. Use o botão **Som** para silenciar o jogo.
 
 ## Modo online

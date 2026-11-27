@@ -47,7 +47,7 @@ export interface WorldPieces {
   gridEngine: GridEngine;
   monsters: Map<string, Monster>;
   portals: Destination[];
-  marker: Phaser.GameObjects.Graphics;
+  marker: Phaser.GameObjects.Image;
   /** Camada Tiled `arena`; ausente = mapa sem arena (comportamento antigo). */
   arenaLayout?: ArenaLayout;
   merchants: Map<Shop, Tile>;
@@ -254,13 +254,7 @@ export class WorldSceneSetup {
       resgatarPendentes(host.progress).forEach((id, i) => host.drop(items[id], { x: base.x - 1 - i, y: base.y + 1 }));
     }
 
-    const marker = scene.add.graphics().setDepth(1510).setVisible(false);
-    for (const x of [-15, 15]) for (const y of [-15, 15]) {
-      marker.fillStyle(0x321928).fillRect(x - 2, y - 2, 5, 5);
-      marker.fillStyle(0xffad57)
-        .fillRect(Math.min(x, x - Math.sign(x) * 6), y - 1, 7, 2)
-        .fillRect(x - 1, Math.min(y, y - Math.sign(y) * 6), 2, 7);
-    }
+    const marker = scene.add.image(0, 0, 'alvo-marcado').setVisible(false);
     const camera = scene.cameras.main;
     camera.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     camera.startFollow(player, true, 1, 1, -32, -32);

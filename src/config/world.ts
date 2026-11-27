@@ -2,7 +2,7 @@ export const maps = {
   cidade: 'Vila de Adriel',
   ruinas: 'Cripta do Vigia',
   cume: 'Pico das Cinzas',
-  sonho: 'Covil do Sonho'
+  sonho: 'Templo dos Sonhos'
 } as const;
 
 export type MapId = keyof typeof maps;

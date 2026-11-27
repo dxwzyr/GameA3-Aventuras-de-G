@@ -36,6 +36,7 @@ export class UIScene extends Phaser.Scene {
   private devToolsPanel!: DevToolsPanel;
   private statusPanel!: StatusPanel;
   private skillTreePanel!: SkillTreePanel;
+  private entrada?: Phaser.GameObjects.Image;
   private dica?: Label;
   private modal?: Phaser.GameObjects.Container;
   private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'status' | 'skills' | null = null;
@@ -91,6 +92,7 @@ export class UIScene extends Phaser.Scene {
         flying: world.flying,
         progress: world.progress
       }),
+      repetirEntrada: () => this.mostrarEntrada(),
       devTravel: destination => world.devTravel(destination),
       restoreHero: () => world.restoreHero(),
       toggleFlight: () => world.toggleFlight(),
@@ -192,8 +194,33 @@ export class UIScene extends Phaser.Scene {
     const onTradeRequest = ({ shop }: { shop: Shop }) => this.inventoryPanel.openTrade(shop);
     eventBus.on('trade:request', onTradeRequest, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => eventBus.off('trade:request', onTradeRequest, this));
-    if (world.playing) this.hud();
-    else this.menu();
+    this.entrada = undefined;
+    if (world.playing) {
+      this.hud();
+      this.mostrarEntrada();
+    } else this.menu();
+  }
+
+  private mostrarEntrada(): void {
+    if (this.entrada) {
+      this.tweens.killTweensOf(this.entrada);
+      this.entrada.destroy();
+    }
+    const { width, height } = this.scale;
+    const entrada = this.add.image(width / 2, height / 2, `entrada-${this.world.progress.mapa}`)
+      .setScale(Math.min(width / 960, height / 540)).setDepth(10).setAlpha(0);
+    this.entrada = entrada;
+    this.tweens.chain({
+      targets: entrada,
+      tweens: [
+        { alpha: 1, delay: 200, duration: 800 },
+        { alpha: 0, delay: 1800, duration: 900 }
+      ],
+      onComplete: () => {
+        entrada.destroy();
+        this.entrada = undefined;
+      }
+    });
   }
 
   private editingText(): boolean {
