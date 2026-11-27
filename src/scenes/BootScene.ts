@@ -8,12 +8,14 @@ import texturas from '../config/texturas.json';
 import { items } from '../config/items';
 import { chefes } from '../config/chefes';
 import { createSwordAuras } from '../systems/SwordAura';
+import { carregarEfeitos, registrarEfeitos } from '../systems/SkillEffects';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload(): void {
     this.load.setPath(`${import.meta.env.BASE_URL}assets/`);
+    carregarEfeitos(this);
     this.load.image('vale', 'tiles/vale.png');
     this.load.image('luz-pixel', 'arte/luz.png');
     this.load.image('sombra-pixel', 'arte/sombra.png');
@@ -60,6 +62,7 @@ export class BootScene extends Phaser.Scene {
     for (const cfg of Object.values(chefes)) {
       if (!this.textures.exists(cfg.textura)) throw new Error(`Textura do chefe ausente: ${cfg.textura}`);
     }
+    registrarEfeitos(this);
     createSwordAuras(this, Object.values(items));
     this.scene.start('Game');
   }
