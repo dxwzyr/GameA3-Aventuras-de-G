@@ -123,12 +123,17 @@ export class SkillTreePanel {
     visiveis.forEach((skill, i) => {
       const comprada = arvore.aprendidas.includes(skill.id);
       const texto = comprada ? `+ ${skill.nome}` : skill.nome;
-      const linha = this.ui.button(23, 100 + i * 21, 204, texto, () => {
+      const selecionar = () => {
         this.selecao = skill.id;
         this.aviso = '';
         this.draw();
-      }, selecionada === skill).setScale(1, .91);
-      layer.add(linha);
+      };
+      const linha = this.ui.button(44, 100 + i * 21, 183, texto, selecionar, selecionada === skill).setScale(1, .91);
+      layer.add([
+        linha,
+        this.ui.scene.add.image(33, 110 + i * 21, 'habilidades', skill.id).setDisplaySize(19, 19)
+          .setInteractive({ useHandCursor: true }).on('pointerdown', selecionar)
+      ]);
     });
     if (lista.length > porPagina) {
       layer.add([
@@ -162,8 +167,9 @@ export class SkillTreePanel {
       skill.grupo === 'hibrida' ? `Origem · ${caminhos[skill.origem].nome}` :
       skill.grupo === 'base' ? 'Ativa base' : caminhos[skill.caminho].evolucao;
     layer.add([
-      this.ui.label(244, 106, skill.nome, 10, gold).setMaxWidth(203),
-      this.ui.label(244, 128, subtitulo, 8, muted),
+      this.ui.scene.add.image(260, 120, 'habilidades', skill.id).setDisplaySize(32, 32),
+      this.ui.label(281, 105, skill.nome, 10, gold).setMaxWidth(173),
+      this.ui.label(281, 129, subtitulo, 8, muted),
       this.ui.label(244, 144, descricao(skill, hibrida), 8).setMaxWidth(203)
     ]);
     if (this.aviso) {

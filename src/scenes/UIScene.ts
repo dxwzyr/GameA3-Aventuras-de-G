@@ -19,7 +19,7 @@ import { InventoryPanel } from '../ui/InventoryPanel';
 import { PotionBar } from '../ui/PotionBar';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
 import { SkillTreePanel } from '../ui/SkillTreePanel';
-import { novaArvore } from '../systems/SkillTree';
+import { hibridaDaArvore, novaArvore } from '../systems/SkillTree';
 import { StatusPanel } from '../ui/StatusPanel';
 import { DeathBanner } from '../ui/DeathBanner';
 import { DebuffIcons, alternarMarca } from '../ui/DebuffIcons';
@@ -56,6 +56,7 @@ export class UIScene extends Phaser.Scene {
   private deathBanner?: DeathBanner;
   private debuffIcons?: DebuffIcons;
   private flightStatus?: Label;
+  private atalhosSkills: { icone: Phaser.GameObjects.Image; tecla: Label }[] = [];
   private hudSound?: Label;
   private cooldownLabel?: Label;
   private cooldownFill?: Phaser.GameObjects.Rectangle;
@@ -124,8 +125,12 @@ export class UIScene extends Phaser.Scene {
         world.progress.arvore = novaArvore();
         world.classCombat.limparEfeitos();
       },
-      save: () => world.save()
+      save: () => {
+        world.save();
+        this.atualizarIconesSkills();
+      }
     });
+    this.atalhosSkills = [];
     this.dica = undefined;
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
@@ -305,6 +310,24 @@ export class UIScene extends Phaser.Scene {
     ]);
   }
 
+  private botaoSkill(x: number, largura: number, tecla: string, usar: () => void): void {
+    const botao = this.button(x, 215, largura, tecla, usar);
+    const icone = this.add.image(largura / 2, 8, 'habilidades').setDisplaySize(14, 14);
+    botao.add(icone);
+    this.atalhosSkills.push({ icone, tecla: botao.getAt(1) as Label });
+  }
+
+  private atualizarIconesSkills(): void {
+    const arvore = this.world.progress.arvore;
+    const ids = [hibridaDaArvore(arvore)?.id, arvore.ultimate, ...arvore.ativas];
+    this.atalhosSkills.forEach(({ icone, tecla }, i) => {
+      const id = ids[i];
+      icone.setVisible(Boolean(id));
+      if (id) icone.setFrame(id).setDisplaySize(14, 14);
+      tecla.setY(id ? 18 : 10).setFontSize(id ? 8 : 10);
+    });
+  }
+
   private hud(): void {
     pixelFrame(this, 8, 8, 121, 49).setAlpha(0.94);
     this.stats.push(this.label(15, 9, '', 8, gold));
@@ -349,11 +372,12 @@ export class UIScene extends Phaser.Scene {
     this.message = this.label(78, 225, '', 8).setMaxWidth(158, 32);
 
     this.button(245, 215, 55, 'K Árvore', () => this.toggleSkills());
-    this.button(303, 215, 21, 'H', () => this.useClassAbility('hibrida'));
-    this.button(327, 215, 21, 'U', () => this.useClassAbility('ultimate'));
+    this.botaoSkill(303, 21, 'H', () => this.useClassAbility('hibrida'));
+    this.botaoSkill(327, 21, 'U', () => this.useClassAbility('ultimate'));
     ['1', '2', '3', '4'].forEach((key, index) => {
-      this.button(351 + 29 * index, 215, 26, key, () => this.world.useAbility(index));
+      this.botaoSkill(351 + 29 * index, 26, key, () => this.world.useAbility(index));
     });
+    this.atualizarIconesSkills();
     this.button(351, 240, 79, 'I Mochila', () => this.toggleBag());
     const audioButton = this.button(433, 240, 31, this.world.muted ? 'Mudo' : 'Som', () => {
       this.world.toggleAudio();
