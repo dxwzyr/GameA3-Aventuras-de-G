@@ -1,3 +1,4 @@
+import { desenharPraca } from './PracaAmbiente';
 import Phaser from 'phaser';
 
 interface Ponto { x: number; y: number }
@@ -23,6 +24,7 @@ export class VilaAmbiente {
     scene.add.image(0, 0, 'vila-chao').setOrigin(0).setDepth(-90);
     scene.add.image(0, 0, 'vila-frente').setOrigin(0).setDepth(-70);
     scene.add.image(0, 0, 'vila-copas').setOrigin(0).setDepth(1300);
+    desenharPraca(scene);
     if (dados) this.animar(dados);
   }
 
