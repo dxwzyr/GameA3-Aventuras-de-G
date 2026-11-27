@@ -25,6 +25,7 @@ export interface EnemyCombatHost {
   playCombat(cue: CombatCue): void;
   hasMonster(monster: Monster): boolean;
   transitioning(): boolean;
+  heroHidden?(monster: Monster): boolean;
   warning(tile: Tile): { destroy(): void };
   schedule(delay: number, callback: () => void): { remove(): void };
   randomDirection(): Direction;
@@ -56,7 +57,7 @@ export class EnemyCombat {
   update(monsters: Iterable<Monster>, playerTile: Tile, now: number): void {
     if (!this.active || this.host.transitioning()) return;
     for (const monster of monsters) {
-      this.think(monster, playerTile, now);
+      if (!this.host.heroHidden?.(monster)) this.think(monster, playerTile, now);
       if (this.host.transitioning()) break;
     }
   }
@@ -120,7 +121,7 @@ export class EnemyCombat {
       if (!this.active || generation !== this.generation || this.host.transitioning() || !this.host.hasMonster(monster)) return;
       this.host.pose(monster, `slash-${direction}`, 360);
       this.host.playCombat('ataque-inimigo');
-      if (distance(this.host.playerTile(), playerTile) === 0) { this.host.hurtPlayer(Math.round(monster.stats.damage * mult.dano)); this.host.heroHit?.(monster); }
+      if (!this.host.heroHidden?.(monster) && distance(this.host.playerTile(), playerTile) === 0) { this.host.hurtPlayer(Math.round(monster.stats.damage * mult.dano)); this.host.heroHit?.(monster); }
     });
     pending = { timer, warning };
     this.pending.add(pending);

@@ -87,12 +87,13 @@ export interface SceneCombatHost {
 export class SceneCombat {
   constructor(private readonly host: SceneCombatHost) {}
 
-  damageMonster(monster: Monster, amount: number, cue: CombatCue = 'impacto-fisico'): void {
+  damageMonster(monster: Monster, amount: number, cue: CombatCue = 'impacto-fisico'): number {
     const { host } = this;
-    if (host.isBoss(monster) && host.arena?.chefeInvulneravel) return;
+    if (host.isBoss(monster) && host.arena?.chefeInvulneravel) return 0;
     const finalFight = monster === host.velak ? host.velakFight : undefined;
     amount = finalFight?.limitDamage(amount) ?? amount;
-    if (amount <= 0) return;
+    if (amount <= 0) return 0;
+    const infligido = Math.min(amount, monster.vida);
     monster.vida -= amount;
     host.sceneAudio.playCombat(cue);
     host.float(monster.sprite, `-${amount}`, 0xffdc94);
@@ -112,7 +113,7 @@ export class SceneCombat {
     host.say(`Você causou ${amount} de dano.`);
     host.pose(monster.id, 'hurt', 210);
     finalFight?.onDamage(host.playTime);
-    if (monster.vida > 0) return;
+    if (monster.vida > 0) return infligido;
     host.sceneAudio.playCombat(monster === host.dragon ? 'morte-varkhaz' : host.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
 
     const tile = host.gridEngine.getPosition(monster.id);
@@ -151,6 +152,7 @@ export class SceneCombat {
       host.arena?.monstroMorreu();
     }
     host.save();
+    return infligido;
   }
 
   /** XP, ouro e loot aleatório de um monstro comum. */
