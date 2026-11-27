@@ -9,3 +9,4 @@ Cada regeração de `docs/arte/antes-depois/antes` e `armas-antes` precisa de um
 | 2026-11-26 | 05bfed1 | fda5e9daf96ba1be | Novo ciclo de caminhada do herói (6 quadros por direção, pernas alternando) |
 | 2026-11-26 | 303246d | fda5e9daf96ba1be | Barra de atalhos de poções F1–F5 no HUD, botões de habilidade 1–4 e ícones novos das poções (etapa 2.1) |
 | 2026-11-27 | 6b46216 | d51c8d407d0c2c1b | Atualiza a geometria e a máscara de Adriel para os penhascos e os três portais aprovados |
+| 2026-11-27 | aae4e1f | 00cb2156a2a27715 | Registra o baseline que ja veio no commit 72d675d (Vila de Adriel nos penhascos), que tinha ficado sem linha |
