@@ -15,24 +15,27 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/config/items.ts` · 90 · slots, Slot, TipoItem, EfeitoConsumivel, Item, SwordAura, Shop, items, getItem, swordLoot, stock
 - `src/config/movimento.ts` · 14 · tileSize, movimento
 - `src/config/ranged.ts` · 20 · AmmoFamily, RangedWeapon, ammunition, AmmoId, ammoIds, ammoLimit, isAmmo
+- `src/config/skillTree.ts` · 230 · caminhos, Caminho, idsCaminhos, ehCaminho, TipoDano, Efeito, bonusPassivos, Bonus, Tecnica, Skill, skills, obterSkill
 - `src/config/versao.test.ts` · 8 · —
 - `src/config/versao.ts` · 5 · VERSAO_JOGO, ROTULO_VERSAO
 - `src/config/visual.ts` · 21 · Visual, visual
 - `src/config/weaponArt.ts` · 33 · WeaponArtId, weaponArt, localHeroSkin, directionRow, visualWeapon, attackBodyFrame, weaponPose, shieldPose
 - `src/config/world.ts` · 27 · maps, MapId, mapIds, isMap, enemies, EnemyId, isEnemy
-- `src/entities/HeroEquipment.ts` · 98 · HeroEquipment
+- `src/entities/HeroEquipment.ts` · 102 · HeroEquipment
 - `src/entities/Monster.ts` · 21 · Monster
 - `src/entities/warrior.ts` · 67 · directions, framesPerDirection, walkFrames, idleFrame, registerAnimations
 - `src/main.ts` · 46 · —
 - `src/scenes/BootScene.ts` · 66 · BootScene
-- `src/scenes/GameScene.ts` · 554 · GameScene
-- `src/scenes/UIScene.ts` · 465 · UIScene
+- `src/scenes/GameScene.ts` · 588 · GameScene
+- `src/scenes/UIScene.ts` · 509 · UIScene
 - `src/systems/ArenaGate.test.ts` · 33 · —
 - `src/systems/ArenaGate.ts` · 33 · PortalAlvo, GateResult, ArenaGateHost, ArenaGate
 - `src/systems/ArenaRun.test.ts` · 210 · —
 - `src/systems/ArenaRun.ts` · 138 · FaseArena, ArenaRunHost, ArenaRunOptions, ArenaRun, ResultadoRecompensa, aplicarRecompensa
 - `src/systems/BossEncounter.test.ts` · 127 · —
 - `src/systems/BossEncounter.ts` · 121 · BossAlvo, BossFx, BossHud, LeituraDoCerebro, BossEncounterHost, BossEncounterOpcoes, BossEncounter
+- `src/systems/ClassCombat.test.ts` · 80 · —
+- `src/systems/ClassCombat.ts` · 187 · ClassCombatHost, efeitoDaTecnica, ClassCombat
 - `src/systems/CombatAudio.ts` · 53 · combatVolumes, CombatCue, combatKey, CombatAudio
 - `src/systems/Consumables.test.ts` · 206 · —
 - `src/systems/Consumables.ts` · 196 · ResultadoUso, PocaoUsada, ConsumablesHost, quantidadeNoEspaco, quantidadeTotal, cabeNaMochila, guardarNaMochila, gastarDoEspaco, Consumables
@@ -40,7 +43,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/DeathPenalty.ts` · 71 · ResultadoMorte, aplicarPenalidadeMorte, registrarMorte, MorteEmEsperaHost, MorteEmEspera
 - `src/systems/DragonFight.ts` · 147 · DragonFight
 - `src/systems/EnemyCombat.test.ts` · 150 · —
-- `src/systems/EnemyCombat.ts` · 128 · EnemyPath, EnemyCombatHost, EnemyCombat
+- `src/systems/EnemyCombat.ts` · 129 · EnemyPath, EnemyCombatHost, EnemyCombat
 - `src/systems/GameEventBus.test.ts` · 39 · —
 - `src/systems/GameEventBus.ts` · 37 · GameEventBus, getGameEventBus
 - `src/systems/GuestMotion.ts` · 54 · GuestMotion
@@ -49,13 +52,13 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/InventoryActions.ts` · 99 · InventoryHost, InventoryActions
 - `src/systems/LoopPlayer.ts` · 100 · LoopPlayer
 - `src/systems/PlayerCombat.test.ts` · 238 · —
-- `src/systems/PlayerCombat.ts` · 370 · AttackInput, HeroAttack, PlayerCombatHost, PlayerCombat
+- `src/systems/PlayerCombat.ts` · 397 · AttackInput, HeroAttack, PlayerCombatHost, PlayerCombat
 - `src/systems/RunState.test.ts` · 61 · —
 - `src/systems/RunState.ts` · 58 · RunOptions, RunState
 - `src/systems/SceneAudio.test.ts` · 128 · —
 - `src/systems/SceneAudio.ts` · 71 · SceneAudioHost, SceneAudio
 - `src/systems/SceneCombat.test.ts` · 72 · —
-- `src/systems/SceneCombat.ts` · 182 · SceneCombatHost, SceneCombat
+- `src/systems/SceneCombat.ts` · 184 · SceneCombatHost, SceneCombat
 - `src/systems/SceneDev.test.ts` · 104 · —
 - `src/systems/SceneDev.ts` · 189 · SceneDevHost, SceneDev
 - `src/systems/SceneDrops.test.ts` · 81 · —
@@ -68,6 +71,8 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/SceneTravel.ts` · 57 · SceneRestartData, SceneTravelHost, SceneTravel
 - `src/systems/SceneVisuals.test.ts` · 147 · —
 - `src/systems/SceneVisuals.ts` · 213 · SceneVisualsHost, SceneVisuals
+- `src/systems/SkillTree.test.ts` · 78 · —
+- `src/systems/SkillTree.ts` · 142 · marcos, slotsAtivas, slotsPassivas, Arvore, novaArvore, custoSkill, pontosDeSkill, progressoArvore, bloqueioSkill, aprenderSkill, equiparAtiva, alternarPassiva, equiparUltimate, tecnica, hibridaDaArvore, bonusDaArvore, carregarArvore
 - `src/systems/SwordAura.ts` · 212 · auraFrameCount, createSwordAuras, auraFrame, showItemIcon, tickItemIcons
 - `src/systems/TileAnimation.ts` · 50 · TileAnimation
 - `src/systems/VarkhazMusic.ts` · 37 · varkhazMusicKey, VarkhazMusic
@@ -88,13 +93,13 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/moldeArenas.test.ts` · 59 · —
 - `src/systems/online.ts` · 66 · OnlinePlayer, OnlineSession
 - `src/systems/progress.test.ts` · 45 · —
-- `src/systems/progress.ts` · 166 · saveKey, bagSize, Tile, Progress, newProgress, loadProgress, storeProgress, clearProgress
+- `src/systems/progress.ts` · 170 · saveKey, bagSize, Tile, Progress, newProgress, loadProgress, storeProgress, clearProgress
 - `src/systems/saveMigracao.test.ts` · 67 · —
 - `src/systems/settings.ts` · 42 · readSoundMuted, saveSoundMuted, qualities, Quality, GraphicsSettings, readGraphics, saveGraphics
 - `src/systems/stats.test.ts` · 134 · —
 - `src/systems/stats.ts` · 112 · ComStats, ResumoStats, novosAtributos, xpProximo, vidaMax, manaMax, dano, defesa, regenMana, criticoPct, recargaEsquivaMs, rolarDano, resumo, pontosLivres, gastarPonto, aoSubirDeNivel, subirNivel, ganharXp, regenerarMana
 - `src/systems/wiring/arenaWiring.ts` · 318 · ArenaWiring, montarArena, voltarParaVila, heroiCaiu
-- `src/systems/wiring/combatWiring.ts` · 140 · createSceneCombat, createPlayerCombat, createEnemyCombat
+- `src/systems/wiring/combatWiring.ts` · 184 · createSceneCombat, createPlayerCombat, createClassCombat, createEnemyCombat
 - `src/systems/wiring/consumablesWiring.ts` · 39 · createConsumables, heroiAtingido
 - `src/systems/wiring/plazaWiring.ts` · 12 · montarPraca, plazaItems
 - `src/ui/ArenaExitPortal.ts` · 17 · ArenaExitPortal
@@ -111,6 +116,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/ui/PixelFrame.ts` · 5 · pixelFrame
 - `src/ui/PortalPlaza.ts` · 115 · EstadoPortal, PortalPlazaItem, PlazaSource, defaultPlazaItems, PortalPlazaPoint, readPlazaPoints, plazaCaption, PortalPlaza
 - `src/ui/PotionBar.ts` · 84 · PotionBar
+- `src/ui/SkillTreePanel.ts` · 236 · SkillTreePanel
 - `src/ui/StatusPanel.ts` · 57 · StatusPanelRenderer, StatusPanel
 - `src/ui/WorldMapPanel.ts` · 47 · buildWorldMapPanel
 - `src/ui/statusBar.ts` · 10 · createStatusBar
