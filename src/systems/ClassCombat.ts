@@ -12,6 +12,8 @@ import type { ImpactoVisual } from './SkillEffects';
 const batalha = 'mago/hibrida/guerreiro';
 const descansoMs = 5000;
 const escudoMs = 7000;
+/** Modo dev: toda técnica (inclusive a ultimate) recarrega em 1 s, para testar sem esperar. */
+const recargaDevMs = 1000;
 
 interface EstadoCombate {
   cooldowns: Map<string, number>;
@@ -27,6 +29,8 @@ const estados = new WeakMap<Progress, EstadoCombate>();
 export interface ClassCombatHost {
   progress: Progress;
   now(): number;
+  /** Modo dev ligado: recarga das técnicas cai para 1 s. */
+  devMode?(): boolean;
   canStart(): boolean;
   canImpact(): boolean;
   position(): Tile;
@@ -117,7 +121,8 @@ export class ClassCombat {
     const custo = Math.max(1, Math.ceil(efeito.mana * (1 - this.bonus('mana'))));
     if (host.progress.mana < custo) return host.say('Mana insuficiente.');
     host.progress.mana -= custo;
-    this.estado.cooldowns.set(chave, agora + 1000 * efeito.recarga * (1 - this.bonus('recarga')));
+    const recargaMs = host.devMode?.() ? recargaDevMs : 1000 * efeito.recarga * (1 - this.bonus('recarga'));
+    this.estado.cooldowns.set(chave, agora + recargaMs);
     if (poder > 0) this.registrarCombate();
     host.start(mira, (tile, usado) => this.impacto(skill, efeito, posicao, tile, alvo, usado), alvo, ammo ?? undefined);
     host.say(skill.nome);

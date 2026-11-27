@@ -67,6 +67,33 @@ it('manto causa dano em área, concede furtividade e preserva a recarga entre ce
   expect(host.say).toHaveBeenLastCalledWith(expect.stringContaining('Recarga'));
 });
 
+it('modo dev: toda técnica recarrega em 1 s; fora dele a recarga é a normal', () => {
+  const { host, passar } = cenario();
+  host.progress.mana = 999;
+  const manto = tecnica('ladino/hibrida/mago')!;
+  expect(manto.efeito.recarga).toBeGreaterThan(1);
+  let dev = true;
+  host.devMode = () => dev;
+  const combate = new ClassCombat(host);
+  combate.usar(manto);
+  passar(999);
+  const mana = host.progress.mana;
+  combate.usar(manto);
+  expect(host.progress.mana).toBe(mana);
+  passar(1);
+  combate.usar(manto);
+  expect(host.progress.mana).toBeLessThan(mana);
+  dev = false;
+  passar(1000);
+  const semDev = host.progress.mana;
+  combate.usar(manto);
+  expect(host.progress.mana).toBeLessThan(semDev);
+  const depois = host.progress.mana;
+  passar(1000);
+  combate.usar(manto);
+  expect(host.progress.mana).toBe(depois);
+});
+
 it('proteção absorve até a carga e expira, e alvos atrás de parede não gastam mana', () => {
   const { host, passar } = cenario();
   const combate = new ClassCombat(host);

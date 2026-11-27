@@ -124,6 +124,7 @@ export function createClassCombat(scene: GameScene, player: PlayerCombat): Class
   return new ClassCombat({
     progress: scene.progress,
     now: () => performance.now(),
+    devMode: () => scene.state.devMode,
     canStart: () => player.canStartTechnique(),
     canImpact: () => scene.playing && !scene.state.transitioning && !scene.flying &&
       scene.state.playTime >= scene.heroMovement.invulnerableUntil,
