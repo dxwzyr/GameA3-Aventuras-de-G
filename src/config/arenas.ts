@@ -34,7 +34,7 @@ export const totalPortais = 12;
 
 export interface PortalDaPraca { ordem: number; arena?: ArenaId; rotulo: string }
 
-/** Os 12 lugares da praça: arena ativa ou "em breve". */
+/** Arenas da praça e espaços reservados no mapa geral. */
 export const portaisDaPraca: readonly PortalDaPraca[] = Array.from({ length: totalPortais }, (_, i) => {
   const ordem = i + 1;
   const arena = arenas.find(item => item.ordem === ordem);

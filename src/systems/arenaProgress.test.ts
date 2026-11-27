@@ -48,7 +48,7 @@ describe('migração de saves antigos', () => {
   it('save novo: nenhuma arena vencida', () => {
     const p = carregar({ mapa: 'cidade' });
     expect(p.arenasVencidas).toEqual([]);
-    expect(p.layoutVila).toBe(2);
+    expect(p.layoutVila).toBe(3);
   });
 
   it('matou Varkhaz: Cripta e Pico vencidas, Covil aberto', () => {
@@ -74,9 +74,9 @@ describe('migração de saves antigos', () => {
     expect(p.dragaoDerrotado).toBe(false);
   });
 
-  it('layoutVila diferente de 2 zera a posição na vila; igual a 2 mantém', () => {
-    expect(carregar({ mapa: 'cidade', posicao: { x: 5, y: 5 } }).posicao).toBeNull();
-    expect(carregar({ mapa: 'cidade', layoutVila: 2, posicao: { x: 5, y: 5 } }).posicao).toEqual({ x: 5, y: 5 });
+  it('layoutVila antigo zera a posição na vila; o atual mantém', () => {
+    expect(carregar({ mapa: 'cidade', layoutVila: 2, posicao: { x: 22, y: 14 } }).posicao).toBeNull();
+    expect(carregar({ mapa: 'cidade', layoutVila: 3, posicao: { x: 14, y: 29 } }).posicao).toEqual({ x: 14, y: 29 });
   });
 
   it('migrarArenas ignora ids inválidos', () => {

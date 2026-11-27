@@ -27,7 +27,7 @@ describe('A.5: migração com saves reais antigos', () => {
     expect(bruto.arenasVencidas).toBeUndefined();
     const p = carregar('save-v1-minimo.json');
     expect(p.arenasVencidas).toEqual([]);
-    expect(p.layoutVila).toBe(2);
+    expect(p.layoutVila).toBe(3);
     expect(p.mapa).toBe('cidade');
   });
 
@@ -49,7 +49,7 @@ describe('A.5: migração com saves reais antigos', () => {
     expect(p.mochila).toContain('brasa');
   });
 
-  it('(e) layoutVila diferente de 2 zera a posição na cidade', () => {
+  it('(e) layoutVila antigo zera a posição na cidade', () => {
     const p = carregar('save-v1-velak-derrotado.json');
     expect(p.mapa).toBe('cidade');
     expect(p.posicao).toBeNull();

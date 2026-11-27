@@ -3,7 +3,7 @@ import type { MapId } from '../config/world';
 import type { Progress } from './progress';
 
 /** Versão da praça: se o save tiver outra, a posição na vila é descartada (a praça mudou de lugar). */
-export const layoutVilaAtual = 2;
+export const layoutVilaAtual = 3;
 
 type ComArenas = Pick<Progress, 'arenasVencidas' | 'dragaoDerrotado' | 'velakDerrotado'>;
 
@@ -49,7 +49,7 @@ export function migrarArenas(
 
 export interface ItemPraca { ordem: number; estado: 'vencida' | 'aberta' | 'trancada' | 'embreve'; rotulo: string }
 
-/** Estado dos 12 portais da praça (alimenta o PortalPlaza e o mapa M). */
+/** Estado das arenas e dos espaços reservados no mapa M. */
 export function itensDaPraca(progress: Pick<Progress, 'arenasVencidas'>): ItemPraca[] {
   return portaisDaPraca.map(({ ordem, arena, rotulo }) => ({
     ordem, rotulo,

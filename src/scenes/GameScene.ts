@@ -386,7 +386,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   start(progress: Progress, dev = false): void {
-    this.changeScene(progress, [dev ? 'Sessão de teste isolada. F8 abre o painel.' : 'Encontre a loja e a forja na vila. Siga ao norte para a cripta.'], dev);
+    this.changeScene(progress, [dev ? 'Sessão de teste isolada. F8 abre o painel.' : 'Encontre a loja e a forja no largo. Suba as escadas à direita para os portais.'], dev);
   }
 
   startDev(): void {

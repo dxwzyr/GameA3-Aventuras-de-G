@@ -215,7 +215,7 @@ export class WorldSceneSetup {
       sprite.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         if (host.playing() && pointer.leftButtonDown()) {
           if (shop) host.interact(shop);
-          else if (distance(gridEngine.getPosition(hero), tile) === 1) host.say('Guarda: a estrada ao norte leva à cripta.');
+          else if (distance(gridEngine.getPosition(hero), tile) === 1) host.say('Guarda: o portal verde leva à Cripta. Suba as escadas à direita do largo.');
         }
       });
     }

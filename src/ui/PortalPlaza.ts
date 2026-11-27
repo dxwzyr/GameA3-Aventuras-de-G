@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { portaisDaPraca, totalPortais } from '../config/arenas';
+import { portaisDaPraca, totalPortais, type ArenaId } from '../config/arenas';
+import { tileSize } from '../config/movimento';
 
 /** vencida = chefe já derrotado (continua aberta para repetir); aberta = pode entrar; trancada = falta vencer a anterior. */
 export type EstadoPortal = 'vencida' | 'aberta' | 'trancada' | 'embreve';
@@ -26,8 +27,12 @@ export function defaultPlazaItems(): PortalPlazaItem[] {
 
 export interface PortalPlazaPoint { ordem: number; x: number; y: number }
 
-const tileSize = 32;
-const depth = 12;
+// Os arcos fazem parte da paisagem. A luz e as chispas animam só o interior de cada arco.
+const estilos = {
+  cripta: { nome: 'Grakkar', cor: 0x57e99c, centroX: -12, centroY: -105 },
+  pico: { nome: 'Varkhaz', cor: 0xff6838, centroX: -8, centroY: -104 },
+  covil: { nome: 'Velak', cor: 0xc488ff, centroX: 7, centroY: -104 }
+} satisfies Record<ArenaId, { nome: string; cor: number; centroX: number; centroY: number }>;
 
 /** Lê os objetos `praca-N` (propriedade `ordem`) da camada `portais` do mapa. */
 export function readPlazaPoints(map: Phaser.Tilemaps.Tilemap): PortalPlazaPoint[] {
@@ -54,7 +59,7 @@ export function plazaCaption(item: PortalPlazaItem, all: readonly PortalPlazaIte
   return item.rotulo;
 }
 
-/** Desenha os 12 portais da praça da Vila de Adriel conforme o estado recebido. */
+/** Anima os portais que têm arco na paisagem e indica o estado de cada arena. */
 export class PortalPlaza {
   private readonly points: PortalPlazaPoint[];
   private objects: Phaser.GameObjects.GameObject[] = [];
@@ -68,8 +73,8 @@ export class PortalPlaza {
     this.destroy();
     for (const point of this.points) {
       const item = items.find(other => other.ordem === point.ordem);
-      if (!item) continue;
-      this.draw(point, item, items);
+      const arena = portaisDaPraca.find(portal => portal.ordem === point.ordem)?.arena;
+      if (item && arena) this.draw(point, item, estilos[arena]);
     }
   }
 
@@ -86,30 +91,32 @@ export class PortalPlaza {
     return object;
   }
 
-  private draw(point: PortalPlazaPoint, item: PortalPlazaItem, all: readonly PortalPlazaItem[]): void {
+  private draw({ x, y }: PortalPlazaPoint, item: PortalPlazaItem, estilo: typeof estilos[ArenaId]): void {
     const { scene } = this;
-    const { x, y } = point;
-    const open = item.estado === 'aberta' || item.estado === 'vencida';
-    const base = item.estado === 'vencida' ? 0x91d5c1 : 0xe29d42;
-    const rim = item.estado === 'vencida' ? 0xdff5ee : 0xf0cd89;
-    if (open) {
-      const ring = this.track(scene.add.ellipse(x, y, 27, 13, base, 0.32).setStrokeStyle(1, rim).setDepth(depth));
-      scene.tweens.add({ targets: ring, scaleX: 1.16, scaleY: 1.16, alpha: 0.55, duration: 900, ease: 'Sine.InOut', yoyo: true, repeat: -1 });
-    } else {
-      const dim = item.estado === 'embreve' ? 0.18 : 0.3;
-      this.track(scene.add.ellipse(x, y, 27, 13, 0x4a4552, dim).setStrokeStyle(1, 0x6b6670).setDepth(depth));
+    const { cor, nome, centroX, centroY } = estilo;
+    const trancado = item.estado === 'trancada';
+
+    const luz = this.track(scene.add.image(x + centroX, y + centroY, 'luz-pixel')
+      .setDisplaySize(50, 115).setTint(cor).setBlendMode(Phaser.BlendModes.ADD).setDepth(-5)
+      .setAlpha(trancado ? .12 : .24));
+    scene.tweens.add({
+      targets: luz, alpha: trancado ? .22 : .44,
+      duration: 870 + item.ordem * 160, ease: 'Sine.InOut', yoyo: true, repeat: -1
+    });
+    for (let i = 0; i < 5; i++) {
+      const chispa = this.track(scene.add.rectangle(x + centroX + (i - 2) * 8, y + centroY + 34 - i * 12,
+        i % 2 ? 2 : 3, i % 2 ? 3 : 4, cor, .65).setBlendMode(Phaser.BlendModes.ADD).setDepth(-4));
+      scene.tweens.add({
+        targets: chispa, y: chispa.y - 22, alpha: .03, delay: 110 * i,
+        duration: 670 + i * 81, repeatDelay: 120 * i, repeat: -1
+      });
     }
-    if (item.estado === 'trancada') {
-      const lock = this.track(scene.add.graphics().setDepth(depth + 1));
-      lock.fillStyle(0x321928).fillRect(x - 5, y - 4, 10, 8);
-      lock.fillStyle(0xd9ad66).fillRect(x - 4, y - 3, 8, 6);
-      lock.lineStyle(2, 0xd9ad66).strokeRect(x - 3, y - 9, 6, 5);
-    }
-    const color = open ? 0xf3e5c3 : item.estado === 'trancada' ? 0xa0ad97 : 0x6b6670;
-    // Portais a 64 px um do outro: legendas alternam em duas linhas e se limitam a 22 letras para não se sobrepor.
-    const texto = plazaCaption(item, all);
-    const legenda = texto.length > 22 ? `${texto.slice(0, 21)}.` : texto;
-    this.track(scene.add.bitmapText(x, y + (item.ordem % 2 ? 12 : 22), 'pixel-8', legenda, 8)
-      .setOrigin(0.5, 0).setTint(color).setDepth(depth + 1).setAlpha(item.estado === 'embreve' ? 0.7 : 1));
+
+    const legenda = trancado ? `${nome} · Selado` : nome;
+    const texto = scene.add.bitmapText(x, y + 15, 'pixel-8', legenda, 8).setOrigin(.5).setTint(cor).setDepth(1501);
+    const placa = scene.add.rectangle(x, y + 15, texto.width + 10, 13, 0x121621, .88)
+      .setStrokeStyle(1, cor, .62).setDepth(1500);
+    this.track(placa);
+    this.track(texto);
   }
 }

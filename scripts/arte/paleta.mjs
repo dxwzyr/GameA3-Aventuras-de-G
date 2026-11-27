@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { distance, utils } from 'image-q';
 import UPNG from 'upng-js';
@@ -22,9 +22,9 @@ export const cores = Object.values(rampas).flat();
 const hex = valor => [0, 2, 4].map(inicio => parseInt(valor.slice(inicio, inicio + 2), 16));
 const cor = valor => utils.Point.createByRGBA(...hex(valor), 255);
 const arquivos = ['pacotes/', 'velak/'];
-const nomesFundos = { cidade: 'pacotes/cidade.jpg', ruinas: 'pacotes/ruinas.jpg', cume: 'pacotes/cume.jpg', sonho: 'velak/arena.jpg' };
+const nomesFundos = { ruinas: 'pacotes/ruinas.jpg', cume: 'pacotes/cume.jpg', sonho: 'velak/arena.jpg' };
 const remapeamento = {
-  cidade: [1.12, 1.16, 1.03], ruinas: [1.04, 1.16, 1.17],
+  ruinas: [1.04, 1.16, 1.17],
   cume: [1.13, 1.04, 1.02], sonho: [1.05, 1.07, 1.17]
 };
 const sprites = /^(cavaleiro(?:-sem-arma)?|rato|lobo|goblin|esqueleto|orc|troll|ferreiro|guarda|dragao)\.png$/;
@@ -95,8 +95,14 @@ export async function gerarPaleta() {
     }
   }
   for (const mapa of mapas) {
-    const origem = new URL(nomesFundos[mapa], assets);
     const fundo = new URL(`arte/${mapa}.png`, assets);
+    if (mapa === 'cidade') {
+      // O panorama de Adriel tem paleta própria para o céu, a névoa e a luz dos três portais.
+      await sharp(fileURLToPath(fundo)).resize(129, 72, { fit: 'fill' }).png({ palette: true })
+        .toFile(fileURLToPath(new URL('arte/cidade-mini.png', assets)));
+      continue;
+    }
+    const origem = new URL(nomesFundos[mapa], assets);
     await converter(origem, fundo, remapeamento[mapa]);
     await converter(fundo, new URL(`arte/${mapa}-mini.png`, assets), undefined, false, [129, 72]);
   }
