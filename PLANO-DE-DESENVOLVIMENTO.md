@@ -98,6 +98,9 @@ A ordem importa: cada marco se apoia no anterior. O detalhe de cada item está e
 pode correr em paralelo quando não tocar nos mesmos arquivos.
 
 ### Marco A: Arenas (prioridade; vem antes do Marco 2)
+
+- 27/11/2026 · Ambiente de desenvolvimento na nuvem configurado e validado com build, 203 testes, teste de jogabilidade e dois clientes na mesma sala online.
+- 27/11/2026 · Teste de estilo da Praça dos Portais implementado. A comparação visual está em `docs/arte/antes-depois/praca-portais/`. O herói percorreu a escada e as aproximações dos três portais no teste em navegador. O checar completo passou com 203/203 testes, build, baseline e smoke. A expansão para a vila depende da avaliação do jogador.
 - A.0 Visão, plano e molde (feito). A.1 Vila de Adriel e praça dos 12 portais, sem troca pelas bordas.
   A.2 Molde de arena (dados em `src/config/arenas.ts`). A.3 Molde de chefe (barra, entrada/saída, 1–4 fases,
   escala enorme). A.4 As 3 arenas e o Troll-chefe. A.5 Save, atalhos F8 e testes.

@@ -21,3 +21,9 @@ A [paleta mestra](../../public/assets/paleta.hex) tem 58 cores. As rampas de pel
 ## Vila de Adriel (A.6)
 
 O chão, os adereços e os galhos da vila são gerados por `scripts/arte/vila-adriel.mjs` (reproduzível, sem asset de terceiros novo): `vila-chao.png` (pedra em 4 variações — gasta, normal, musgosa e rachada —, caminho marcado de lajes claras, borda de penhasco e mata), `vila-frente.png` (barris, caixotes, cercas, postes, cristais e basalto dos portais) e `vila-copas.png` (galhos que passam por cima do herói). Luzes, fumaça, chispas, bandeiras e placas ficam em `cidade-ambiente.json` e são animadas por `src/ui/VilaAmbiente.ts`. Cada portal se reconhece de longe: Cripta = pedra com musgo, runas e fios verdes; Pico = basalto com brasas; Covil = cristal e névoa violeta. Estados: aberta = anel pulsando; trancada = véu, cadeado e correntes; vencida = selo dourado.
+
+## Praça dos Portais
+
+A luz rasante vem da esquerda. As juntas escuras separam lajes de tamanhos diferentes, com um bisel claro no topo. A escada desemboca em três pisos que usam os motivos dos arcos: brasas no basalto, crescente na ardósia e musgo na pedra funerária. Na borda norte, duas fileiras de pinheiros perdem contraste com a distância.
+
+Para reproduzir as camadas e a miniatura, execute `node scripts/arte/praca-portais.mjs` na raiz. Para estender o estilo, desenhe os caminhos da próxima área a partir das entradas reais, escolha os materiais pelos edifícios e confira o resultado com a câmera do jogo.

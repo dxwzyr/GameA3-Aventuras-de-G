@@ -171,3 +171,29 @@ for(const p of [...camada('portais').objects.filter(o=>o.name.startsWith('praca-
   if(!visitados.has(p))throw Error('Entrada bloqueada');
 luzes.push({x:145,y:253,cor:0xffad57},{x:416,y:274,cor:0xd8c7ff},{x:541,y:310,cor:0x91d5c1},{x:195,y:300,cor:0xeb6940});
 await salvar();
+// Miniatura da mesma composição; preserve os pixels da vila fora do recorte.
+const miniPath=arte+'cidade-mini.png';
+const mini=await sharp(miniPath).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+const recorte={left:caixa.x,top:caixa.y,width:w,height:h};
+const vila=await sharp(arte+'vila-chao.png').extract(recorte).ensureAlpha().raw().toBuffer();
+const sobre=(dest,src,i)=>{if(src[i+3])src.copy(dest,i,i,i+4);};
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4;
+  sobre(vila,chao,i);sobre(vila,frente,i);
+  const gid=camada('vila').data[Math.floor(y/32)*mapa.width+Math.floor((caixa.x+x)/32)];
+  if(gid){
+    const id=gid-74;
+    const k=((Math.floor(id/16)*32+y%32)*512+id%16*32+x%32)*4;
+    if(atlas[k+3]>127)atlas.copy(vila,i,k,k+4);
+  }
+}
+for(const nome of ['frente','copas']){
+  const detalhe=await sharp(arte+'vila-'+nome+'.png').extract(recorte).ensureAlpha().raw().toBuffer();
+  for(let i=0;i<vila.length;i+=4)sobre(vila,detalhe,i);
+}
+for(let i=0;i<vila.length;i+=4)sobre(vila,copas,i);
+const esquerda=Math.round(caixa.x*mini.info.width/(mapa.width*32));
+const largura=mini.info.width-esquerda, altura=Math.round(h*mini.info.height/(mapa.height*32));
+const pixels=await sharp(vila,{raw:{width:w,height:h,channels:4}}).resize(largura,altura,{fit:'fill'}).raw().toBuffer();
+for(let y=0;y<altura;y++)pixels.copy(mini.data,(y*mini.info.width+esquerda)*4,y*largura*4,(y+1)*largura*4);
+await sharp(mini.data,{raw:mini.info}).png().toFile(miniPath);
