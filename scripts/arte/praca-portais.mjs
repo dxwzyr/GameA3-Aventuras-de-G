@@ -81,4 +81,41 @@ async function salvar(){
   writeFileSync('public/assets/maps/praca-ambiente.json',JSON.stringify({caixa,luzes})+'\n');
 }
 const luzes=[];
+// Ombreiras, troncos e mastro projetam sombras quebradas para sudeste.
+function sombra(x,y,r){
+  forma(chao,x,y,[[-r,-3],[r,-3],[r+12,3],[r+8,6],[2,8],[-r+6,4]],21);
+  forma(chao,x,y,[[-r,-2],[r,0],[r+4,3],[4,4],[-r,1]],16);
+}
+for(const [x,y] of [[208,288],[368,288],[592,320]])sombra(x,y,44);
+for(const [x,y] of [[64,222],[448,222],[672,255],[32,319],[736,351],[305,277]])sombra(x,y,11);
+function cristal(x,y,h){
+  sombra(x,y,5);
+  forma(frente,x,y,[[-5,-5],[-2,-h],[2,-h-4],[5,-8],[2,0]],48);
+  forma(frente,x,y,[[-4,-6],[-2,-h],[1,-h-2],[0,-5]],50);
+  linha(frente,x-2,y-h+1,2,-3,51);
+}
+for(const [x,y,h] of [[311,285,14],[319,286,7],[416,292,16],[423,293,8]])cristal(x,y,h);
+for(let i=0;i<19;i++){
+  const x=153+sorte(108),y=293+sorte(18);
+  let xx=x,yy=y;
+  for(let j=0;j<4;j++){
+    const dx=2+Math.floor(sorte(6)),dy=Math.floor(sorte(5))-2;
+    linha(chao,xx,yy,dx,dy,35);linha(chao,xx,yy+1,dx-1,dy,j===1?38:36);
+    xx+=dx; yy+=dy;
+  }
+}
+for(let i=0;i<55;i++){
+  const a=i*Math.PI/44;
+  ponto(chao,368+11*Math.cos(a),306+6*Math.sin(a),49);
+  ponto(chao,371+8*Math.cos(a),305+6*Math.sin(a),49);
+}
+for(const [x,y] of [[541,317],[552,321],[642,318],[635,314]]){
+  linha(frente,x,y,0,-5,44);
+  forma(frente,x,y,[[-5,-4],[-3,-8],[1,-9],[4,-6],[5,-4]],27);
+  linha(frente,x-3,y-7,3,-1,34);
+}
+for(let i=0;i<24;i++){
+  const x=537+sorte(109),y=325+sorte(17);
+  linha(chao,x,y,5,-2,27);linha(chao,x+4,y-2,4,1,26);
+}
 await salvar();
