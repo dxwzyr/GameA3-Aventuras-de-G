@@ -75,19 +75,27 @@ async function converter(origem, destino, multiplicador, limpar = false, tamanho
   await gravarIndexado(destino, data, info.width, info.height);
 }
 
-export async function gerarPaleta() {
+export async function gravarAmostras() {
+  const tonsClareiras = ['090714', '110c1e', '191326', '25192d', '342439', '44344b', '182329', '20352f', '304738', '536248', '271031', '431343', '651f72', '872ea5', 'b64cd4', 'e08df1', '132d29', '20533f', '388854', '50c46e', '7cf297', '37151a', '61231e', '8b2e21', 'bd4429', 'ee6031', 'ff8b37', 'ffd052'];
+  const catalogo = {...rampas, clareiras: tonsClareiras};
+  const todas = Object.values(catalogo).flat();
+  const altura = Math.ceil(todas.length / 8) * 16;
   const gpl = 'GIMP Palette\nName: Aventuras de G\nColumns: 8\n#\n';
-  await writeFile(new URL('paleta.hex', assets), cores.map(c => `#${c}`).join('\n') + '\n');
-  await writeFile(new URL('paleta.gpl', assets), gpl + Object.entries(rampas).flatMap(([nome, tons]) =>
+  await writeFile(new URL('paleta.hex', assets), todas.map(c => `#${c}`).join('\n') + '\n');
+  await writeFile(new URL('paleta.gpl', assets), gpl + Object.entries(catalogo).flatMap(([nome, tons]) =>
     tons.map((tom, i) => `${hex(tom).join(' ')}\t${nome} ${i + 1}`)).join('\n') + '\n');
-  const amostra = Buffer.alloc(128 * 112 * 4);
-  for (let y = 0; y < 112; y++) {
+  const amostra = Buffer.alloc(128 * altura * 4);
+  for (let y = 0; y < altura; y++) {
     for (let x = 0; x < 128; x++) {
-      const tom = cores[Math.floor(y / 16) * 8 + Math.floor(x / 16)];
+      const tom = todas[Math.floor(y / 16) * 8 + Math.floor(x / 16)];
       if (tom) amostra.set([...hex(tom), 255], (y * 128 + x) * 4);
     }
   }
-  await gravarIndexado(new URL('paleta.png', assets), amostra, 128, 112);
+  await gravarIndexado(new URL('paleta.png', assets), amostra, 128, altura);
+}
+
+export async function gerarPaleta() {
+  await gravarAmostras();
   for (const pasta of arquivos) {
     await mkdir(new URL(`arte/${pasta}`, assets), { recursive: true });
     for (const nome of (await readdir(new URL(pasta, assets))).filter(nome => nome.endsWith('.png'))) {

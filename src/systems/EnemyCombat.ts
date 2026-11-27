@@ -57,6 +57,7 @@ export class EnemyCombat {
   update(monsters: Iterable<Monster>, playerTile: Tile, now: number): void {
     if (!this.active || this.host.transitioning()) return;
     for (const monster of monsters) {
+      if (monster.species === 'boneco-treino') continue;
       if (!this.host.heroHidden?.(monster)) this.think(monster, playerTile, now);
       if (this.host.transitioning()) break;
     }

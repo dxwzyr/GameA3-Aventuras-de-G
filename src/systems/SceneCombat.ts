@@ -93,8 +93,9 @@ export class SceneCombat {
     const finalFight = monster === host.velak ? host.velakFight : undefined;
     amount = finalFight?.limitDamage(amount) ?? amount;
     if (amount <= 0) return 0;
-    const infligido = Math.min(amount, monster.vida);
-    monster.vida -= amount;
+    const treino = monster.species === 'boneco-treino';
+    const infligido = treino ? amount : Math.min(amount, monster.vida);
+    if (!treino) monster.vida -= amount;
     host.sceneAudio.playCombat(cue);
     host.float(monster.sprite, `-${amount}`, 0xffdc94);
     host.hitSparks(monster.sprite, 0xffd88e);

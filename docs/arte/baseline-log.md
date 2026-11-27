@@ -13,3 +13,9 @@ Cada regeração de `docs/arte/antes-depois/antes` e `armas-antes` precisa de um
 | 2026-11-27 | c9b807a | 815687abda0d1c32 | A.6 Vila de Adriel: colisão das casas fechada, entradas do ferreiro e do guarda abertas, bordas fechadas, NPCs na frente dos prédios (estrutura-cidade.json) |
 | 2026-11-27 | b864d8d | 00d980f1644c3762 | A.6 Vila de Adriel: rua do guarda com 2 casas de largura (o guarda parado não fecha o caminho até a escada) |
 | 2026-11-27 | 24d7d9b | 556724916353f3e7 | A.6 Vila de Adriel: ferreiro em (22,22) com bolsão aberto atrás dele (todas as células livres alcançáveis) |
+
+Referência visual local da Praça dos Portais (27/11/2026): quatro vistas pareadas e estado vencido em `docs/arte/antes-depois/praca-portais/`.
+
+## Clareiras individuais · 27/11/2026
+
+Em `antes-depois/praca-portais/`, cada montagem `comparar-*.png` traz o JPG limpo à esquerda e uma captura WebGL à direita. O pixelmatch com tolerância zero e inclusão de bordas suavizadas contou 11.205 de 38.532 pixels diferentes em Grakkar, 13.384 de 77.315 em Varkhaz e 18.250 de 100.284 em Velak. As capturas incluem molduras do tileset, sinais de abertura e efeitos ativos. Os quadros de animação podem mudar a contagem em uma nova execução.

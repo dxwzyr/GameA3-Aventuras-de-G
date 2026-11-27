@@ -37,6 +37,18 @@ function fixture(target?: Monster) {
 }
 
 describe('SceneCombat', () => {
+  it('o boneco registra golpes letais sucessivos e continua selecionado', () => {
+    const boneco = monster('treino', 'boneco-treino', 100);
+    const { combat, host, calls, state, monsters } = fixture(boneco);
+    monsters.set(boneco.id, boneco);
+    for (const dano of [150, 200]) expect(combat.damageMonster(boneco, dano)).toBe(dano);
+    expect(boneco.vida).toBe(100);
+    expect(state.target).toBe(boneco);
+    expect(monsters.get(boneco.id)).toBe(boneco);
+    expect(host.progress.xp).toBe(0);
+    expect(calls.drop).not.toHaveBeenCalled();
+  });
+
   it('golpe forte treme a câmera pelo host e não quebra', () => {
     const { combat, calls, monsters } = fixture();
     const rat = monster('r1', 'rato', 100);

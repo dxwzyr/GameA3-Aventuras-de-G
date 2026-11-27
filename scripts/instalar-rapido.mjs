@@ -17,6 +17,7 @@ const execPath = process.execPath;
 // --sem-abrir: atualiza a cópia instalada e não abre o jogo (usado pelo `npm run entregar` no fim da etapa).
 const semAbrir = process.argv.includes('--sem-abrir');
 // --local (Instalar-Rapido.cmd /local): instala o commit desta pasta mesmo que ainda não esteja no GitHub.
+const usarPacote = process.argv.includes('--pacote');
 const instalarLocal = process.argv.includes('--local');
 
 function run(command, args, accepted = [0], env = process.env) {
@@ -51,9 +52,7 @@ function prepareDependencies() {
   const lockHash = () => createHash('sha256').update(readFileSync(join(root, 'package-lock.json')))
     .update(process.version).digest('hex');
   const hash = lockHash();
-  const npm = existsSync(dir)
-    ? 'npm install --prefer-offline --no-audit --no-fund --silent'
-    : 'npm ci --prefer-offline --no-audit --no-fund';
+  const npm = 'npm ci --prefer-offline --no-audit --no-fund';
   if (readStamp(stamp) !== hash || !existsSync(join(dir, 'vite', 'bin', 'vite.js')) ||
       !existsSync(join(dir, 'electron-builder', 'cli.js'))) {
     const npmLogs = join(logDir, 'npm');
@@ -149,7 +148,9 @@ async function launch(executable) {
 
 async function update(installDir) {
   console.log('[1/4] GitHub');
-  let atualizacao = atualizarRepo(root);
+  let atualizacao = usarPacote
+    ? { estado: 'atual', mensagem: 'Instalando a versão verificada do pacote.' }
+    : atualizarRepo(root);
   // --local: commit desta pasta ainda fora do GitHub (ou main divergente) = instala o código daqui como está.
   if (instalarLocal && atualizacao.estado === 'adiado' && atualizacao.hash) {
     atualizacao = { estado: 'atual', mensagem: `Instalando a versão local ${atualizacao.hash} (ainda não está no GitHub).` };

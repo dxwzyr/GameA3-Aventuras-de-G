@@ -98,10 +98,17 @@ A ordem importa: cada marco se apoia no anterior. O detalhe de cada item está e
 pode correr em paralelo quando não tocar nos mesmos arquivos.
 
 ### Marco A: Arenas (prioridade; vem antes do Marco 2)
+
+- 27/11/2026 · Ambiente de desenvolvimento na nuvem configurado e validado com build, 203 testes, teste de jogabilidade e dois clientes na mesma sala online.
+- 27/11/2026 · Teste de estilo da Praça dos Portais implementado. A comparação visual está em `docs/arte/antes-depois/praca-portais/`. O herói percorreu a escada e as aproximações dos três portais no teste em navegador. O checar completo passou com 203/203 testes, build, baseline e smoke. A expansão para a vila depende da avaliação do jogador.
 - A.0 Visão, plano e molde (feito). A.1 Vila de Adriel e praça dos 12 portais, sem troca pelas bordas.
   A.2 Molde de arena (dados em `src/config/arenas.ts`). A.3 Molde de chefe (barra, entrada/saída, 1–4 fases,
   escala enorme). A.4 As 3 arenas e o Troll-chefe. A.5 Save, atalhos F8 e testes.
 - Plano técnico: `docs/planos/marco-a-arenas.md`. Arenas 4 a 12: `docs/planos/molde-arena-chefe.md`.
+
+- 27/11/2026 · Praça dos Portais, opção A aprovada. Três clareiras separadas usam os JPGs originais e vórtices animados. O teste no navegador percorreu a escada e os três acessos e confirmou seis bloqueios. Comparações por chefe e capturas dos estados em `docs/arte/antes-depois/praca-portais/`.
+
+- Boneco de treino imortal próximo à entrada de Adriel (17, 28), disponível para marcar e testar habilidades.
 
 ### Marco 1: Polimento do que já existe (prompts prontos)
 - 1.1 Movimento fluido de todos os personagens (`WalkAnimator`, câmera, interpolação online).
@@ -134,6 +141,8 @@ pode correr em paralelo quando não tocar nos mesmos arquivos.
 - Vários slots de save e exportar ou importar o save.
 
 ### Marco 6: Lançamento
+
+- 27/11/2026 · Instalador unificado para Windows. O ZIP inclui a revisão do jogo e prepara a cópia usada pelo launcher para receber atualizações publicadas na main.
 - Balanceamento completo, testes automatizados do loop principal e build do instalador.
 - Tela de créditos completa e página do jogo.
 
