@@ -24,3 +24,6 @@ O Claude agora também pode desenvolver o jogo, junto com o Codex.
 - Faz commit descritivo em português e push para o GitHub ao fim de cada tarefa, preservando
   alterações alheias à tarefa.
 - Não reescreve o histórico do Git (sem `push --force`, sem `rebase` em `main`).
+- Não envia ao GitHub enquanto o time de bots está no meio de uma etapa: antes do push, roda
+  `npm run area -- --lista`; se alguma área tiver commits a juntar ou mudança sem commit, deixa o
+  commit local e avisa o usuário (envio por fora gera conflito no `npm run entregar`).

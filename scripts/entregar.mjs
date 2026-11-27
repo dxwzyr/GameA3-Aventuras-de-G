@@ -4,8 +4,8 @@
 //   1. junta as áreas (mesmo que o `revisar` já tenha juntado) e recusa mudança sem commit / código novo fora do Git;
 //   2. --etapa X.Y: confere que a etapa existe no MECANICAS-FALTANTES.md (para marcar no fim);
 //   3. gera o mapa do código de novo (commit só se mudou) — ninguém precisa rodar `npm run mapa` à mão;
-//   4. roda o `checar` completo só se o carimbo não cobre o código (mudança só em .md depois do carimbo não conta);
-//   5. se o GitHub andou, junta (merge, sem reescrever nada) e testa de novo se o código mudou;
+//   4. se o GitHub andou, junta ANTES de testar (merge, sem reescrever nada): conflito aparece na hora, sem gastar o teste;
+//   5. roda o `checar` completo uma vez só, se o carimbo não cobre o código (mudança só em .md depois do carimbo não conta);
 //   6. --etapa: marca "### [x] X.Y ... (hash)" sozinho, com o hash do último commit de código, num commit só de .md;
 //   7. envia e confere que o remoto recebeu. Saída curta: ENTREGUE ou FALHOU.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -45,6 +45,16 @@ if (!sh('git fetch -q origin main').ok) falhar('sem acesso ao GitHub (git fetch)
 const pendentes = () => sh('git log --oneline --no-merges origin/main..HEAD').out;
 if (!pendentes() && !etapa) { console.log('nada a entregar: o GitHub já tem tudo (HEAD = origin/main)'); process.exit(0); }
 
+// GitHub primeiro: se alguém enviou algo durante a etapa, o conflito aparece antes do teste de ~70 s (e o teste roda 1 vez só)
+if (Number(sh('git rev-list --count HEAD..origin/main').out) > 0) {
+  console.log('o GitHub tem commits novos: juntando com os locais antes de testar...');
+  if (!sh('git pull -q --no-rebase --no-edit origin main').ok) {
+    const arquivos = sh('git diff --name-only --diff-filter=U').out.replace(/\s+/g, ' ');
+    sh('git merge --abort');
+    falhar(`conflito ao juntar com o GitHub em ${arquivos || '(veja git status)'}; nada foi enviado. Peça ao G-Gerente para resolver.`);
+  }
+}
+
 // mapa do código sempre em dia, sem ninguém lembrar
 if (sh('node scripts/mapa.mjs').ok && sh('git status --porcelain -- docs/MAPA-DO-CODIGO.md').out) {
   sh('git add docs/MAPA-DO-CODIGO.md');
@@ -52,15 +62,6 @@ if (sh('node scripts/mapa.mjs').ok && sh('git status --porcelain -- docs/MAPA-DO
 }
 
 if (!jaTestado()) checar();
-
-if (Number(sh('git rev-list --count HEAD..origin/main').out) > 0) {
-  console.log('o GitHub tem commits novos: juntando com os locais...');
-  if (!sh('git pull -q --no-rebase --no-edit origin main').ok) {
-    sh('git merge --abort');
-    falhar('conflito ao juntar com o GitHub; nada foi enviado. Peça ao G-Gerente para resolver.');
-  }
-  if (!jaTestado()) checar();
-}
 
 if (etapa) {
   // hash do ponto onde a etapa termina (inclui o trabalho de todas as áreas)

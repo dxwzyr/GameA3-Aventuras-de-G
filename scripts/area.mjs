@@ -3,10 +3,15 @@
 //   npm run area -- back                → cria ou prepara a área do G-Back e mostra a pasta onde trabalhar
 //   npm run area -- front --puxar back  → traz para a área do Front o que o Back já tem em commit (ex.: o "contrato")
 //   npm run area -- --lista             → situação de todas as áreas (commits ainda não juntados, mudança sem commit)
+//   npm run area -- --github            → (G-Gerente, no começo da etapa) traz ao main local o que chegou ao GitHub por fora
 // Detalhes em scripts/areas.mjs. Quem junta tudo é o G-QA, com `npm run revisar` (e o `npm run entregar` no fim).
-import { listarAreas, prepararArea, PASTA_AREAS } from './areas.mjs';
+import { atualizarDoGithub, listarAreas, prepararArea, PASTA_AREAS } from './areas.mjs';
 
 const args = process.argv.slice(2);
+if (args.includes('--github')) {
+  try { console.log(atualizarDoGithub()); } catch (e) { console.error(`FALHOU: ${e.message}`); process.exit(1); }
+  process.exit(0);
+}
 if (args.includes('--lista') || !args.length) {
   const areas = listarAreas();
   if (!areas.length) console.log(`nenhuma área ainda (pasta: ${PASTA_AREAS}). Crie com: npm run area -- <nome>`);

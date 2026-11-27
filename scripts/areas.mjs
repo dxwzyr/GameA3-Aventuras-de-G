@@ -53,6 +53,26 @@ export function juntarAreas() {
   return { ok: true, juntadas };
 }
 
+/**
+ * Começo de etapa (G-Gerente): traz para o main local o que chegou ao GitHub por fora do time (outra ferramenta, outra sessão),
+ * para os devs já começarem em cima disso e o entregar não dar conflito no fim. Merge, sem reescrever nada. Devolve texto.
+ */
+export function atualizarDoGithub() {
+  if (!git('fetch -q origin main').ok) throw new Error('sem acesso ao GitHub (git fetch); siga a etapa assim mesmo');
+  const novos = Number(git('rev-list --count main..origin/main').out || 0);
+  if (!novos) return 'GITHUB: o main local já tem tudo do GitHub';
+  if (git('rev-parse --abbrev-ref HEAD').out !== 'main') throw new Error('a pasta principal não está no ramo main; não mexi');
+  const sujos = git('status --porcelain --untracked-files=no').out;
+  if (sujos) throw new Error(`pasta principal com mudança sem commit (não juntei o GitHub): ${sujos.replace(/\s+/g, ' ')}`);
+  const lista = git('log --oneline --no-merges main..origin/main').out;
+  if (!git('merge --no-edit -q origin/main').ok) {
+    const arquivos = git('diff --name-only --diff-filter=U').out.replace(/\s+/g, ' ');
+    git('merge --abort');
+    throw new Error(`conflito ao juntar o GitHub no main local (nada mudou): ${arquivos}`);
+  }
+  return `GITHUB: juntei ${novos} commit(s) que chegaram por fora do time:\n${lista}`;
+}
+
 /** cria a área (ou deixa pronta para a próxima tarefa). Devolve texto para mostrar. Lança erro com mensagem em português. */
 export function prepararArea(nome, { puxar } = {}) {
   if (!/^[a-z0-9-]{2,20}$/.test(nome)) throw new Error(`nome de área inválido: "${nome}" (use letras minúsculas, ex.: back, front)`);

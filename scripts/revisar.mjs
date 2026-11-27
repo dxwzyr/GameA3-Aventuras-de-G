@@ -37,6 +37,13 @@ if (!naArea) {
     if (a.sujos) problemas.push(`área ${a.nome} tem mudança SEM COMMIT (não entrou na revisão): ${a.sujos.replace(/\s+/g, ' ')}`);
     if (a.soltos) problemas.push(`área ${a.nome} tem arquivo novo fora do Git (esquecido no commit?): ${a.soltos.replace(/\s+/g, ' ')}`);
   }
+  // GitHub andou durante a etapa? Simula a junção (sem mexer em nada) para o conflito aparecer agora, não no entregar.
+  if (sh('git fetch -q origin main').ok && Number(sh('git rev-list --count HEAD..origin/main').out) > 0) {
+    const simula = sh('git merge-tree --write-tree --name-only --no-messages HEAD origin/main');
+    if (simula.ok) console.log('o GitHub tem commits novos, sem conflito: o entregar junta sozinho');
+    else problemas.push(`CONFLITO com o GitHub (alguém enviou durante a etapa) em: ${simula.out.split(/\r?\n/).slice(1).join(' ')}` +
+      ' — o dono da área roda "git fetch origin && git merge origin/main" na área, resolve, faz commit, e o QA roda npm run revisar de novo');
+  }
 }
 
 console.log(`== commits (${base}..HEAD)`);
