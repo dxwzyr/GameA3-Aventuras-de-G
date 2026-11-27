@@ -1,4 +1,4 @@
-import { caminhos, type Bonus, type Efeito, type Tecnica } from '../config/skillTree';
+import type { Bonus, Efeito, Tecnica } from '../config/skillTree';
 import { ammunition, type AmmoId } from '../config/ranged';
 import type { Monster } from '../entities/Monster';
 import type { CombatCue } from './CombatAudio';
@@ -7,11 +7,11 @@ import { clearShot } from './lineOfSight';
 import type { Progress, Tile } from './progress';
 import { bonusDaArvore, hibridaDaArvore } from './SkillTree';
 import { vidaMax } from './stats';
+import type { ImpactoVisual } from './SkillEffects';
 
 const batalha = 'mago/hibrida/guerreiro';
 const descansoMs = 5000;
 const escudoMs = 7000;
-const fogo = 0xff864f;
 
 interface EstadoCombate {
   cooldowns: Map<string, number>;
@@ -42,7 +42,7 @@ export interface ClassCombatHost {
   start(aim: Tile, impact: (tile: Tile, ammo?: AmmoId) => void, target?: Monster, ammo?: AmmoId): void;
   ammo(): AmmoId | null;
   slow(monster: Monster, ms: number): void;
-  visual(tile: Tile, radius: number, color: number): void;
+  visual(evento: ImpactoVisual): void;
   say(text: string): void;
   save(): void;
 }
@@ -135,8 +135,9 @@ export class ClassCombat {
     }
     const acertouMira = alvo && host.hasMonster(alvo) && this.distancia(centro, alvo) === 0 &&
       this.distancia(origem, alvo) <= alcance && this.livre(origem, centro);
-    const cor = efeito.forja || (tipo === 'corpo' && this.espadaEmChamas) || skill.id === 'ladino/hibrida/mago' ? fogo : caminhos[skill.caminho].cor;
-    host.visual(centro, raio, cor);
+    const espadaEmChamas = this.espadaEmChamas;
+    host.visual({ skill, efeito, origem, centro, espadaEmChamas });
+    const temFogo = efeito.forja || (tipo === 'corpo' && espadaEmChamas) || skill.id === 'ladino/hibrida/mago';
     let drenado = 0;
     if (poder > 0) {
       const atingidos = raio > 0 && this.livre(origem, centro)
@@ -144,7 +145,7 @@ export class ClassCombat {
           this.distancia(centro, enemy) <= raio && this.livre(centro, this.alvoMaisProximo(centro, enemy)))
         : acertouMira ? [alvo] : [];
       const dano = Math.round(host.damage() * poder * (1 + this.bonus(tipo) + (tipo === 'corpo' ? this.bonusForja() : 0)));
-      const cue = ammo ? 'impacto-flecha' : cor === fogo ? 'impacto-fogo' : tipo === 'magia' ? 'impacto-gelo' : 'impacto-fisico';
+      const cue = ammo ? 'impacto-flecha' : temFogo ? 'impacto-fogo' : tipo === 'magia' ? 'impacto-gelo' : 'impacto-fisico';
       for (const enemy of atingidos) {
         const real = host.damageMonster(enemy, Math.max(1, dano) + (ammo ? ammunition[ammo].bonus : 0), cue);
         drenado += real * (efeito.dreno ?? 0);

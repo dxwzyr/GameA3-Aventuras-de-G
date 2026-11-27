@@ -16,6 +16,7 @@ import { PlayerCombat } from '../PlayerCombat';
 import { SceneCombat } from '../SceneCombat';
 import { heroiAtingido } from './consumablesWiring';
 import { ClassCombat } from '../ClassCombat';
+import { mostrarImpacto } from '../SkillEffects';
 import { rolarDano } from '../stats';
 
 // Os hosts abaixo leem o estado da cena na hora do uso (getters/funções), nunca cópias de valores.
@@ -139,14 +140,7 @@ export function createClassCombat(scene: GameScene, player: PlayerCombat): Class
     start: (aim, impact, monster, ammo) => player.startTechnique(aim, impact, monster, ammo),
     ammo: () => scene.rangedWeapon?.family !== 'dardo' ? scene.selectedAmmo : null,
     slow: (monster, ms) => player.slowMonster(monster, ms),
-    visual: (tile, radius, color) => {
-      const x = (tile.x + .5) * tileSize;
-      const y = (tile.y + .5) * tileSize;
-      const alcance = radius > 0 ? radius * tileSize + 9 : 19;
-      const onda = scene.add.circle(x, y, alcance, color, .16).setStrokeStyle(2, color, .9)
-        .setDepth(1520).setScale(.35, .23);
-      scene.tweens.add({ targets: onda, scaleX: 1, scaleY: .65, alpha: 0, duration: 360, onComplete: () => onda.destroy() });
-    },
+    visual: evento => mostrarImpacto(scene, evento),
     say: text => scene.say(text),
     save: () => scene.save()
   });
