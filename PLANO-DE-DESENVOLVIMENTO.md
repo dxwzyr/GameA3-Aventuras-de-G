@@ -46,7 +46,6 @@
   - ~~o troll como mini-chefe~~ (virou o chefe da arena 1 no Marco A);
   - um catálogo maior de espadas, escudos, lanças e arcos, com raridades;
   - uma barra de chefe ornamentada, em camadas;
-  - multiplayer de verdade, com Colyseus. Hoje o servidor só sincroniza a presença e a posição.
 - **Proibido:** usar assets, nomes ou mapas do Tibia (são da CipSoft). Pode haver mecânicas parecidas,
   mas nada de gráficos ou mapas deles.
 
@@ -67,7 +66,7 @@
 | Áudio | Trilha por região, música do Velak por fase e efeitos WAV de combate (gerados com jsfxr e ZzFX). |
 | Visual | Atualização gráfica das fases Arte 0–7 concluída: paleta, atlas, luz, partículas, HUD 9-slice, opções de qualidade, F10 com Tweakpane, FPS e regressão visual. |
 | Dev | Modo dev: invulnerável, F8 (teleporte, chefes, catálogo de itens) e F9 (voo). |
-| Online | `npm run online` (Colyseus) sincroniza só a presença e a posição. Combate, inventário e progresso são locais. |
+| Online | Existe hoje no código só como protótipo: `npm run online` (Colyseus) sincroniza só a presença e a posição. Combate, inventário e progresso são locais. **Decisão do usuário:** o online NÃO fará parte do jogo final (só single player). Se voltar, a etapa é refeita do zero. |
 | Ferramentas | `arte:check/paleta/atlas/capturas/diff/mapas/efeitos/fps`, mais `Instalar-Rapido.cmd` (atualização rápida) e o instalador NSIS. |
 
 ## 3. Como trabalhar (regras do fluxo)
@@ -134,10 +133,6 @@ pode correr em paralelo quando não tocar nos mesmos arquivos.
   passagem e sala do chefe).
 - Vários slots de save e exportar ou importar o save.
 
-### Marco 5: Online de verdade (só depois que o single player estiver redondo)
-- Servidor autoritativo com Colyseus para monstros, dano e drops.
-- Grupo (party), chat e troca de itens. Persistência no servidor.
-
 ### Marco 6: Lançamento
 - Balanceamento completo, testes automatizados do loop principal e build do instalador.
 - Tela de créditos completa e página do jogo.
@@ -156,7 +151,6 @@ Consulte antes de implementar:
 | Exemplos de RPG/MMO para estudar (sem copiar arte) | https://github.com/RSamaium/RPG-JS · https://github.com/damian-pastorini/reldens (Phaser + Colyseus: combate, inventário e servidor) · https://github.com/Kaetram/Kaetram-Open (MPL-2.0: código copiado continua aberto) |
 | Sprites e animação | https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator · https://github.com/bluecarrot16/lpctools · https://github.com/aseprite/aseprite · https://github.com/LibreSprite/LibreSprite · https://github.com/Orama-Interactive/Pixelorama · https://github.com/piskelapp/piskel · https://github.com/phaserjs/examples |
 | Áudio | https://github.com/chr15m/jsfxr · https://github.com/KilledByAPixel/ZzFX · https://github.com/keithclark/ZzFXM · https://github.com/Tonejs/Tone.js · https://github.com/Tonejs/Midi · https://github.com/scribbletune/scribbletune · https://github.com/FluidSynth/fluidsynth · https://github.com/rochars/wavefile · https://github.com/eugeneware/ffmpeg-static |
-| Online | https://github.com/colyseus/colyseus |
 
 Cuidados levantados nos chats:
 - O **audiocraft/MusicGen** não pode ser usado em projeto comercial. O stable-audio-tools e o

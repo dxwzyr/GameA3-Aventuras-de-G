@@ -1,5 +1,7 @@
 # Passo a passo: o que falta no jogo
 
+> **Decisão do usuário:** o online NÃO fará parte do jogo final (só single player). Se voltar, a etapa é refeita do zero.
+
 > **Para o Codex:** execute **uma etapa por tarefa**, na ordem. Antes de começar, leia `AGENTS.md` e
 > `PLANO-DE-DESENVOLVIMENTO.md` (seção 3, "Definição de pronto"). Ao terminar, troque `[ ]` por `[x]`
 > na etapa e anote o hash do commit. Se uma etapa depender de arte que você não consegue fazer com
@@ -293,25 +295,6 @@ Os prompts de arte dos dragões estão em `docs/prompts/nano-banana-assets.md`.
 ### [ ] 4.5 Saves
 - Três espaços de save no menu inicial, com nível, região e tempo de jogo.
 - Exportar e importar o save em arquivo (Electron), mais um backup automático do último save válido.
-
----
-
-## Marco 5: Online (só depois dos Marcos 2 e 3)
-
-### [ ] 5.1 Servidor autoritativo
-- Monstros, dano, drops e reaparecimento passam a ser decididos no servidor Colyseus. O cliente só
-  envia a intenção (mover, atacar).
-- Consulte o Reldens (Phaser + Colyseus) como referência.
-
-### [ ] 5.2 Aparência dos outros jogadores
-- Arma e equipamento reais dos jogadores remotos (hoje é sempre o cavaleiro com espada). Pendência já
-  registrada no prompt das armas.
-
-### [ ] 5.3 Social
-- Chat, grupo com XP compartilhado e troca de itens com confirmação dos dois lados.
-
-### [ ] 5.4 Contas e persistência
-- Login simples e progresso salvo no servidor para o modo online. O single player continua local.
 
 ---
 
