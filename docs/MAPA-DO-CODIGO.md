@@ -27,7 +27,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/entities/Monster.ts` · 21 · Monster
 - `src/entities/warrior.ts` · 67 · directions, framesPerDirection, walkFrames, idleFrame, registerAnimations
 - `src/main.ts` · 46 · —
-- `src/scenes/BootScene.ts` · 71 · BootScene
+- `src/scenes/BootScene.ts` · 73 · BootScene
 - `src/scenes/GameScene.ts` · 588 · GameScene
 - `src/scenes/UIScene.ts` · 533 · UIScene
 - `src/systems/ArenaGate.test.ts` · 33 · —
@@ -105,7 +105,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/wiring/arenaWiring.ts` · 322 · ArenaWiring, montarArena, voltarParaVila, heroiCaiu
 - `src/systems/wiring/combatWiring.ts` · 178 · createSceneCombat, createPlayerCombat, createClassCombat, createEnemyCombat
 - `src/systems/wiring/consumablesWiring.ts` · 39 · createConsumables, heroiAtingido
-- `src/systems/wiring/plazaWiring.ts` · 12 · montarPraca, plazaItems
+- `src/systems/wiring/plazaWiring.ts` · 44 · montarPraca, plazaItems
 - `src/ui/ArenaExitPortal.ts` · 17 · ArenaExitPortal
 - `src/ui/BossBar.ts` · 66 · statusGeralDe, BossBar
 - `src/ui/BossCinematics.ts` · 139 · BossCinematics
@@ -118,10 +118,11 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/ui/EfeitoPocao.ts` · 22 · corDaPocao, efeitoPocao
 - `src/ui/InventoryPanel.ts` · 291 · InventoryWorld, InventoryPanelRenderer, InventoryPanel
 - `src/ui/PixelFrame.ts` · 5 · pixelFrame
-- `src/ui/PortalPlaza.ts` · 122 · EstadoPortal, PortalPlazaItem, PlazaSource, defaultPlazaItems, PortalPlazaPoint, readPlazaPoints, plazaCaption, PortalPlaza
+- `src/ui/PortalPlaza.ts` · 179 · EstadoPortal, PortalPlazaItem, PlazaSource, defaultPlazaItems, PortalPlazaPoint, readPlazaPoints, plazaCaption, PortalPlaza
 - `src/ui/PotionBar.ts` · 84 · PotionBar
 - `src/ui/SkillTreePanel.ts` · 242 · SkillTreePanel
 - `src/ui/StatusPanel.ts` · 57 · StatusPanelRenderer, StatusPanel
+- `src/ui/VilaAmbiente.ts` · 96 · VilaAmbiente
 - `src/ui/WorldMapPanel.ts` · 47 · buildWorldMapPanel
 - `src/ui/statusBar.ts` · 10 · createStatusBar
 - `src/vite-env.d.ts` · 1 · —
@@ -168,6 +169,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `scripts/arte/quadros.mjs` · 44 · direcoes, quadrosPorDirecao, texturasAndando, lerTextura, medidas
 - `scripts/arte/troll-chefe.mjs` · 241 · —
 - `scripts/arte/verificar-mapas.mjs` · 42 · verificarMapas
+- `scripts/arte/vila-adriel.mjs` · 412 · —
 - `scripts/atualizar-repo.mjs` · 47 · MSG_SUJO, MSG_ATUAL, MSG_OFFLINE, atualizarRepo
 - `scripts/audio-gerar-loop.mjs` · 34 · —
 - `scripts/audio-loop.mjs` · 123 · —
@@ -187,6 +189,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `scripts/revisar.mjs` · 84 · —
 - `scripts/roteiros/2.4c-front.mjs` · 68 · default
 - `scripts/roteiros/2.4c-qa.mjs` · 13 · default
+- `scripts/roteiros/A.6-front.mjs` · 111 · default
 - `scripts/roteiros/exemplo.mjs` · 13 · default
 - `scripts/smoke-andar-heroi.mjs` · 72 · testarAndarHeroi
 - `scripts/smoke-jogo.mjs` · 112 · —
