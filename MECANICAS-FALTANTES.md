@@ -167,7 +167,7 @@ têm monstros comuns.
 - **Aceite:** os números ficam em `src/config/`. Fechar o jogo durante a tela de morte não duplica
   nem apaga a penalidade.
 
-### [ ] 2.4c Áudio de chefes e Vila
+### [x] 2.4c Áudio de chefes e Vila (0639045)
 > Pedido: música da Vila e das lutas sem emenda, sons dos chefes e Velak com a música da fase 4.
 
 - Vila de Adriel: Cântico das Ruínas em loop sem silêncio na volta. Arena do Varkhaz: rugido na entrada, música da luta em loop só na arena (para ao sair), som "Varkhaz Die" ao morrer.
