@@ -40,7 +40,10 @@ export class VilaAmbiente {
       });
     }
     for (const [i, chama] of d.chamas.entries()) {
-      const brilho = scene.add.image(chama.x, chama.y, 'luz-pixel').setDisplaySize(46, 46).setTint(0xffb347)
+      const { caixa } = scene.cache.json.get('praca-ambiente');
+      const naPraca = chama.x >= caixa.x && chama.x < caixa.x + caixa.largura && chama.y >= caixa.y && chama.y < caixa.y + caixa.altura;
+      const diametro = naPraca ? 12 : 46;
+      const brilho = scene.add.image(chama.x, chama.y, 'luz-pixel').setDisplaySize(diametro, diametro).setTint(0xffb347)
         .setBlendMode(Phaser.BlendModes.ADD).setDepth(-55).setAlpha(0.3);
       scene.tweens.add({ targets: brilho, alpha: 0.5, scale: brilho.scale * 1.12, duration: 300 + (i * 53) % 300, yoyo: true, repeat: -1 });
       const ponta = scene.add.rectangle(chama.x, chama.y + 2, 2, 3, 0xffd27a).setDepth(-54);

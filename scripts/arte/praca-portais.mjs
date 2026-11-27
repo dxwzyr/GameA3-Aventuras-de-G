@@ -169,4 +169,5 @@ for(let i=0;i<fila.length;i++)for(const passo of [-1,1,-mapa.width,mapa.width]){
 }
 for(const p of [...camada('portais').objects.filter(o=>o.name.startsWith('praca-')).map(indice),12*mapa.width+50])
   if(!visitados.has(p))throw Error('Entrada bloqueada');
+luzes.push({x:145,y:253,cor:0xffad57},{x:416,y:274,cor:0xd8c7ff},{x:541,y:310,cor:0x91d5c1},{x:195,y:300,cor:0xeb6940});
 await salvar();
