@@ -27,7 +27,7 @@ export class HeroEquipment {
   }
 
   update(player: Phaser.GameObjects.Sprite, equipment: Progress['equipamento'], direction: Direction,
-    attack?: { weapon?: WeaponArtId; direction: Direction; phase: number }): void {
+    attack?: { weapon?: WeaponArtId; direction: Direction; phase: number }, espadaEmChamas = false): void {
     const x = Math.floor(player.x) - player.displayOriginX;
     const y = Math.floor(player.y) - player.displayOriginY;
     const facing = attack?.direction ?? direction;
@@ -52,6 +52,10 @@ export class HeroEquipment {
       const weaponDepth = depth + (pose.atras ? -0.04 : 0.03);
       this.weapon.setTexture(`mao-${id}`, poseFrame)
         .setPosition(x, y).setDepth(weaponDepth).setAlpha(player.alpha);
+      if (espadaEmChamas) {
+        const chama = Math.sin(this.scene.time.now / 75);
+        this.weapon.setTint(chama > 0 ? 0xffa35b : 0xff7745);
+      } else this.weapon.clearTint();
       if (aura) {
         // A aura fica logo atrás da lâmina e acompanha a pose e o tempo da cena.
         this.aura.setTexture(`aura-${id}`, poseFrame * auraFrameCount + auraFrame(aura, this.scene.time.now))

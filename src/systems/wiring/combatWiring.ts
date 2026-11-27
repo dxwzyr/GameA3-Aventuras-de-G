@@ -9,10 +9,13 @@ import type { VelakFight } from '../VelakFight';
 import type { VarkhazMusic } from '../VarkhazMusic';
 import { chefePorEspecie } from '../../config/chefes';
 import { areaUnitaria } from '../bossFootprint';
+import type { CombatCue } from '../CombatAudio';
+import type { Monster } from '../../entities/Monster';
 import { EnemyCombat } from '../EnemyCombat';
 import { PlayerCombat } from '../PlayerCombat';
 import { SceneCombat } from '../SceneCombat';
 import { heroiAtingido } from './consumablesWiring';
+import { ClassCombat } from '../ClassCombat';
 import { rolarDano } from '../stats';
 
 // Os hosts abaixo leem o estado da cena na hora do uso (getters/funções), nunca cópias de valores.
@@ -104,9 +107,49 @@ export function createPlayerCombat(scene: GameScene): PlayerCombat {
       playCombat: (cue) => scene.sceneAudio.playCombat(cue),
       say: message => scene.say(message),
       save: () => scene.save(),
-      damageMonster: (monster, amount, cue) => scene.sceneCombat.damageMonster(monster, amount, cue),
+      damageMonster: (monster, amount, cue) => aplicarDano(scene, monster, amount, cue),
+      basicDamage: amount => scene.classCombat.danoBasico(amount),
       hitSparks: (sprite, color) => scene.sceneVisuals.hitSparks(sprite, color)
     });
+}
+
+function aplicarDano(scene: GameScene, monster: Monster, amount: number, cue?: CombatCue): number {
+  const dano = scene.sceneCombat.damageMonster(monster, amount, cue);
+  if (dano > 0) scene.classCombat.registrarCombate();
+  return dano;
+}
+
+export function createClassCombat(scene: GameScene, player: PlayerCombat): ClassCombat {
+  return new ClassCombat({
+    progress: scene.progress,
+    now: () => performance.now(),
+    canStart: () => player.canStartTechnique(),
+    canImpact: () => scene.playing && !scene.state.transitioning && !scene.flying &&
+      scene.state.playTime >= scene.heroMovement.invulnerableUntil,
+    position: () => scene.position,
+    target: () => scene.target,
+    monsters: () => scene.world.monsters.values(),
+    hasMonster: monster => scene.world.monsters.has(monster.id),
+    tileOf: monster => scene.gridEngine.getPosition(monster.id),
+    areaOf: monster => chefePorEspecie(monster.species)?.area ?? areaUnitaria,
+    boss: monster => scene.isBoss(monster),
+    blocked: tile => !scene.sceneVisuals.isWalkable(tile),
+    damage: () => scene.damage,
+    damageMonster: (monster, damage, cue) => aplicarDano(scene, monster, damage, cue),
+    start: (aim, impact, monster, ammo) => player.startTechnique(aim, impact, monster, ammo),
+    ammo: () => scene.rangedWeapon?.family !== 'dardo' ? scene.selectedAmmo : null,
+    slow: (monster, ms) => player.slowMonster(monster, ms),
+    visual: (tile, radius, color) => {
+      const x = (tile.x + .5) * tileSize;
+      const y = (tile.y + .5) * tileSize;
+      const alcance = radius > 0 ? radius * tileSize + 9 : 19;
+      const onda = scene.add.circle(x, y, alcance, color, .16).setStrokeStyle(2, color, .9)
+        .setDepth(1520).setScale(.35, .23);
+      scene.tweens.add({ targets: onda, scaleX: 1, scaleY: .65, alpha: 0, duration: 360, onComplete: () => onda.destroy() });
+    },
+    say: text => scene.say(text),
+    save: () => scene.save()
+  });
 }
 
 export function createEnemyCombat(scene: GameScene): EnemyCombat {
@@ -124,6 +167,7 @@ export function createEnemyCombat(scene: GameScene): EnemyCombat {
       turnTowards: (monster, direction) => scene.gridEngine.turnTowards(monster.id, direction),
       pose: (monster, name, duration) => scene.sceneVisuals.pose(monster.id, name, duration),
       hurtPlayer: amount => scene.hurtPlayer(amount),
+      heroHidden: monster => scene.classCombat.oculto && !scene.isBoss(monster),
       heroHit: monster => heroiAtingido(scene.consumables, monster.species),
       playCombat: cue => scene.sceneAudio.playCombat(cue),
       hasMonster: monster => scene.world.monsters.has(monster.id),

@@ -47,6 +47,7 @@ export interface PlayerCombatHost {
   rangedWeapon(): RangedWeapon | undefined;
   selectedAmmo(): AmmoId | null;
   damage(): number;
+  basicDamage?(amount: number): number;
   now(): number;
   playing(): boolean;
   transitioning(): boolean;
@@ -132,6 +133,24 @@ export class PlayerCombat {
     attack.phase = elapsed >= times[3] ? 3 : elapsed >= times[2] ? 2 : elapsed >= times[1] ? 1 : 0;
   }
 
+  canStartTechnique(): boolean {
+    const now = this.host.now();
+    return this.host.playing() && !this.host.transitioning() && !this.host.flying() && !this.host.uiBlocksCombat() &&
+      now >= this.host.invulnerableUntil() && now >= this.nextAttack && !this.host.heroMoving();
+  }
+
+  startTechnique(aim: Tile, impact: (tile: Tile, ammo?: AmmoId) => void, monster?: Monster, ammo?: AmmoId): void {
+    const from = this.host.playerTile();
+    const facing = distance(from, aim) ? faceTile(from, aim) : this.host.facing();
+    this.startAttackCooldown();
+    this.clearQueuedAttack();
+    this.beginAttack(facing, art => {
+      if (!ammo) return impact(aim);
+      const origin = this.host.hand(this.host.player, art, facing, 8);
+      this.releaseShot(from, aim, origin, 0, ammo, monster, () => impact(aim, ammo));
+    });
+  }
+
   useAbility(index: number): void {
     if (!this.host.playing() || this.host.transitioning() || this.host.uiBlocksCombat()) return;
     const skill = [
@@ -200,7 +219,7 @@ export class PlayerCombat {
   }
 
   private releaseShot(start: Tile, targetTile: Tile, origin: { x: number; y: number }, amount: number,
-    id: AmmoId, monster?: Monster): void {
+    id: AmmoId, monster?: Monster, onLand?: () => void): void {
     const ammo = ammunition[id];
     if (!(this.host.progress.municao[id] ?? 0)) return;
     this.host.playCombat(ammo.family === 'flecha' ? 'arco' : ammo.family === 'virote' ? 'besta' : 'arremesso');
@@ -231,7 +250,9 @@ export class PlayerCombat {
       },
       onComplete: () => {
         projectile.destroy();
-        if (this.host.transitioning() || !monster || !this.host.hasMonster(monster)) return;
+        if (this.host.transitioning()) return;
+        if (onLand) return onLand();
+        if (!monster || !this.host.hasMonster(monster)) return;
         if (this.gapTo(monster, targetTile) !== 0) {
           this.host.say('O alvo desviou do projétil.');
           return;
@@ -250,11 +271,12 @@ export class PlayerCombat {
     });
   }
 
-  private slowMonster(monster: Monster): void {
-    const until = this.host.now() + 1800;
+  slowMonster(monster: Monster, duration = 1800): void {
+    const until = this.host.now() + duration;
+    if (monster.slowedUntil > until) return;
     monster.slowedUntil = until;
     this.host.setMonsterSpeed(monster, monster.stats.speed * 0.60);
-    this.host.scene.time.delayedCall(1800, () => {
+    this.host.scene.time.delayedCall(duration, () => {
       if (!this.host.transitioning() && this.host.hasMonster(monster) && monster.slowedUntil === until) {
         this.host.setMonsterSpeed(monster, monster.stats.speed);
       }
@@ -292,7 +314,7 @@ export class PlayerCombat {
     const targetTile = monster ? this.aimTile(monster) : undefined;
     if (!weapon) {
       this.startAttackCooldown();
-      this.strike(targetTile ? faceTile(from, targetTile) : facing, this.host.damage(), 1, monster);
+      this.strike(targetTile ? faceTile(from, targetTile) : facing, this.basicDamage(), 1, monster);
       return;
     }
 
@@ -307,7 +329,12 @@ export class PlayerCombat {
       return;
     }
     this.startAttackCooldown();
-    this.shoot(destination, this.host.damage(), ammo, monster);
+    this.shoot(destination, this.basicDamage(), ammo, monster);
+  }
+
+  private basicDamage(): number {
+    const amount = this.host.damage();
+    return this.host.basicDamage?.(amount) ?? amount;
   }
 
   private freeShotTile(aim: Tile | undefined, facing: Direction, range: number): Tile | undefined {
