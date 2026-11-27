@@ -118,4 +118,55 @@ for(let i=0;i<24;i++){
   const x=537+sorte(109),y=325+sorte(17);
   linha(chao,x,y,5,-2,27);linha(chao,x+4,y-2,4,1,26);
 }
+// Reúso dos seis quadrantes do pinheiro de Adriel em planos atmosféricos.
+function pinheiro(x,pé,escala,fundo){
+  for(let dy=0;dy<96*escala;dy++)for(let dx=0;dx<64*escala;dx++){
+    const u=Math.floor(dx/escala),v=Math.floor(dy/escala);
+    const id=144-74+(v>>5)*2+(u>>5);
+    const i=((Math.floor(id/16)*32+(v%32))*512+(id%16)*32+(u%32))*4;
+    if(atlas[i+3]<128)continue;
+    const valor=(atlas[i]+atlas[i+1]*2+atlas[i+2])/4;
+    const rampa=fundo?[52,5,6,53,54]:[16,5,6,54,7];
+    ponto(chao,x+dx,pé-96*escala+dy,rampa[Math.min(4,Math.floor(valor/40))]);
+  }
+}
+for(let y=0;y<128;y++)for(let x=0;x<w;x++)ponto(chao,x,y,y<65?52:53);
+for(let x=-20;x<w;x+=16+sorte(14))pinheiro(x,75+sorte(22),.55+sorte(.28),true);
+for(let x=-24;x<w;x+=23+sorte(19))pinheiro(x,124+sorte(12),.8+sorte(.42),false);
+// Muralha baixa com coroamento interrompido, líquen e juntas desencontradas.
+for(let j=0;j<3;j++)for(let x=-12*j;x<w;){
+  const largura=13+Math.floor(sorte(18)),y=132-j*5;
+  if(j!==2||sorte(1)>.18){
+    forma(copas,x,y,[[1,-4],[largura-2,-5],[largura,0],[largura-2,2],[0,1]],j%2?6:22);
+    linha(copas,x+2,y-4,largura-5,0,sorte(1)<.25?27:7);
+  }
+  x+=largura;
+}
+function lapide(x,y){
+  sombra(x,y,7);
+  forma(frente,x,y,[[-7,0],[-5,-17],[0,-22],[7,-19],[9,-16],[6,1]],21);
+  forma(frente,x,y,[[-6,-1],[-4,-16],[1,-20],[6,-18],[4,-1]],7);
+  linha(frente,x,y-15,0,8,6);linha(frente,x-3,y-12,6,0,6);
+  linha(frente,x-6,y-1,10,-1,27);
+}
+lapide(540,282); lapide(643,299);
+sombra(145,277,7);
+forma(frente,145,277,[[-6,0],[-3,-4],[-2,-12],[-8,-16],[-9,-20],[9,-20],[7,-15],[2,-12],[3,-4],[7,0]],21);
+linha(frente,137,257,15,0,7);
+forma(frente,145,257,[[-6,0],[-4,-8],[-1,-6],[2,-15],[3,-6],[6,-8],[5,0]],38);
+forma(frente,145,257,[[-3,0],[0,-7],[2,-3],[3,0]],39);
+for(const [x,y] of [[145,277],[540,282],[643,299],[320,132]]){
+  if(!camada('objetos').data[(Math.floor(y/32))*mapa.width+Math.floor((caixa.x+x)/32)])throw Error('Adereço sem colisão');
+}
+const origem=camada('spawns').objects[0];
+const indice=o=>Math.floor(o.y/32)*mapa.width+Math.floor(o.x/32);
+const fila=[indice(origem)],visitados=new Set(fila);
+for(let i=0;i<fila.length;i++)for(const passo of [-1,1,-mapa.width,mapa.width]){
+  const p=fila[i]+passo;
+  if(p>=0&&p<mapa.width*mapa.height&&!visitados.has(p)&&!camada('objetos').data[p]){
+    visitados.add(p);fila.push(p);
+  }
+}
+for(const p of [...camada('portais').objects.filter(o=>o.name.startsWith('praca-')).map(indice),12*mapa.width+50])
+  if(!visitados.has(p))throw Error('Entrada bloqueada');
 await salvar();
