@@ -139,6 +139,8 @@ pode correr em paralelo quando não tocar nos mesmos arquivos.
 - Vários slots de save e exportar ou importar o save.
 
 ### Marco 6: Lançamento
+
+- 27/11/2026 · Instalador unificado para Windows. O ZIP inclui a revisão do jogo e prepara a cópia usada pelo launcher para receber atualizações publicadas na main.
 - Balanceamento completo, testes automatizados do loop principal e build do instalador.
 - Tela de créditos completa e página do jogo.
 
