@@ -63,6 +63,8 @@ export function plazaCaption(item: PortalPlazaItem, all: readonly PortalPlazaIte
 export class PortalPlaza {
   private readonly points: PortalPlazaPoint[];
   private objects: Phaser.GameObjects.GameObject[] = [];
+  /** O que cada portal mostra agora (para o roteiro de teste conferir sem ler pixels). */
+  private readonly marcas = new Map<number, { estado: EstadoPortal; sinais: string[] }>();
 
   constructor(private readonly scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap) {
     this.points = readPlazaPoints(map);
@@ -76,6 +78,11 @@ export class PortalPlaza {
       const arena = portaisDaPraca.find(portal => portal.ordem === point.ordem)?.arena;
       if (item && arena) this.draw(point, item, estilos[arena]);
     }
+  }
+
+  /** Estado e sinais visuais de cada portal: aberta = anel; trancada = véu, cadeado e correntes; vencida = selo dourado. */
+  resumo(): { ordem: number; estado: EstadoPortal; sinais: string[] }[] {
+    return [...this.marcas].map(([ordem, marca]) => ({ ordem, ...marca })).sort((a, b) => a.ordem - b.ordem);
   }
 
   destroy(): void {
@@ -112,11 +119,61 @@ export class PortalPlaza {
       });
     }
 
+    const sinais = this.sinais({ x, y }, item, estilo);
+    this.marcas.set(item.ordem, { estado: item.estado, sinais });
+
     const legenda = trancado ? `${nome} · Selado` : nome;
     const texto = scene.add.bitmapText(x, y + 15, 'pixel-8', legenda, 8).setOrigin(.5).setTint(cor).setDepth(1501);
     const placa = scene.add.rectangle(x, y + 15, texto.width + 10, 13, 0x121621, .88)
       .setStrokeStyle(1, cor, .62).setDepth(1500);
     this.track(placa);
     this.track(texto);
+  }
+
+  /** Marcas do estado e animações próprias de cada arco (verde com runas, brasas, névoa violeta). */
+  private sinais({ x, y }: { x: number; y: number }, item: PortalPlazaItem, estilo: typeof estilos[ArenaId]): string[] {
+    const { scene } = this;
+    const { cor } = estilo;
+    const nome = estilo.nome;
+    const sinais: string[] = [];
+    const add = <T extends Phaser.GameObjects.GameObject>(o: T) => this.track(o);
+    const sobe = (alvo: Phaser.GameObjects.GameObject, dy: number, dur: number, atraso = 0) =>
+      scene.tweens.add({ targets: alvo, y: '-=' + dy, alpha: 0.02, duration: dur, delay: atraso, repeat: -1 });
+
+    if (item.estado === 'trancada') {
+      add(scene.add.rectangle(x, y - 70, 78, 96, 0x0b0f1a, 0.42).setDepth(-3));
+      const g = add(scene.add.graphics().setDepth(-2));
+      g.lineStyle(2, 0x6c7384, 0.95); g.lineBetween(x - 36, y - 108, x + 36, y - 30); g.lineBetween(x + 36, y - 108, x - 36, y - 30);
+      g.fillStyle(0x9aa0ad, 1).fillRect(x - 7, y - 76, 14, 11); g.fillStyle(0x2d3340, 1).fillRect(x - 1, y - 72, 2, 4);
+      g.lineStyle(2, 0x9aa0ad, 1).strokeCircle(x, y - 78, 5);
+      sinais.push('veu', 'cadeado', 'correntes');
+      return sinais;
+    }
+    const anel = add(scene.add.ellipse(x, y - 4, 54, 18).setStrokeStyle(2, item.estado === 'vencida' ? 0xe2b04a : cor, 0.9).setDepth(-6));
+    scene.tweens.add({ targets: anel, alpha: item.estado === 'vencida' ? 0.5 : 1, scaleX: 1.12, scaleY: 1.2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    sinais.push('anel');
+    if (item.estado === 'vencida') {
+      const g = add(scene.add.graphics().setDepth(-2));
+      g.fillStyle(0x2b2230, 1).fillCircle(x, y - 128, 9); g.lineStyle(2, 0xe2b04a, 1).strokeCircle(x, y - 128, 9);
+      g.lineStyle(2, 0xffe08a, 1).lineBetween(x - 4, y - 128, x - 1, y - 124).lineBetween(x - 1, y - 124, x + 5, y - 133);
+      sinais.push('selo');
+    }
+    if (nome === 'Grakkar') { // Cripta: fios de luz verde e runas que piscam nas colunas
+      for (let i = 0; i < 4; i++) sobe(add(scene.add.circle(x - 16 + i * 11, y - 28, 2, cor, 0.8).setBlendMode(Phaser.BlendModes.ADD).setDepth(-4)), 48, 2300 + i * 260, i * 520);
+      for (const dx of [-32, 32]) { const runa = add(scene.add.graphics().setDepth(-3)); runa.fillStyle(cor, 1).fillRect(x + dx - 1, y - 78, 2, 9).fillRect(x + dx - 3, y - 78, 6, 2).fillRect(x + dx + 1, y - 75, 3, 2); scene.tweens.add({ targets: runa, alpha: 0.2, duration: 700 + Math.abs(dx) * 9, yoyo: true, repeat: -1 }); }
+      sinais.push('runas', 'fios-verdes');
+    } else if (nome === 'Varkhaz') { // Pico: brasas subindo e calor no chão
+      for (let i = 0; i < 6; i++) sobe(add(scene.add.rectangle(x - 20 + i * 8, y - 16, 2, 2, i % 2 ? 0xffad57 : 0xff6838, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(-4)), 60, 1500 + i * 210, i * 330);
+      scene.tweens.add({ targets: add(scene.add.ellipse(x, y - 8, 70, 16, 0xff6838, 0.16).setBlendMode(Phaser.BlendModes.ADD).setDepth(-6)), alpha: 0.32, duration: 800, yoyo: true, repeat: -1 });
+      sinais.push('brasas', 'calor');
+    } else { // Covil: névoa violeta ao pé do arco e brilho de cristal
+      for (let i = 0; i < 3; i++) {
+        const nevoa = add(scene.add.image(x - 30 + i * 30, y - 10 + (i % 2) * 6, 'luz-pixel').setDisplaySize(64, 22).setTint(cor).setAlpha(0.2).setDepth(-3));
+        scene.tweens.add({ targets: nevoa, x: nevoa.x + (i % 2 ? -22 : 22), alpha: 0.05, duration: 2600 + i * 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+      for (const [dx, dy] of [[-30, -36], [28, -50], [-26, -80]]) { const brilho = add(scene.add.rectangle(x + dx, y + dy, 2, 2, 0xe6d2ff, 1).setDepth(-3)); scene.tweens.add({ targets: brilho, alpha: 0, duration: 600 + Math.abs(dx) * 20, yoyo: true, repeat: -1 }); }
+      sinais.push('nevoa', 'cristais');
+    }
+    return sinais;
   }
 }

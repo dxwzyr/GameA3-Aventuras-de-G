@@ -85,6 +85,11 @@
   (fases, footprint) e da migração (save sem nada, com Varkhaz, com Velak, salvo dentro de arena, com item
   pendente); `npm test`, `build`, `smoke`, `arte:check` passando; revisão final do Arquiteto `PRONTO`.
 
+### [ ] A.6 Refino da Vila de Adriel (arte e colisão)
+- **Resumo:** praça de pedra com variações, musgo e caminho marcado; 3 portais reconhecíveis de longe com sinal de aberto, trancado e vencido; casas com adereços e placas, NPCs na frente do próprio prédio; janelas e lanternas acesas, fumaça na forja, bandeiras; bordas fechadas, casas com colisão; minimapa e guia visual (Vila de Adriel).
+- **Arquivos:** `scripts/arte/vila-adriel.mjs`, `public/assets/arte/vila-*.png`, `public/assets/maps/cidade*.json`, `src/ui/PortalPlaza.ts`, `src/ui/VilaAmbiente.ts`, `docs/arte/biblia-visual.md`, roteiro `scripts/roteiros/A.6-front.mjs`.
+- **Aceite:** roteiro A.6 (praça, portais, forja, mercado; casa e borda barram o herói; save antigo mostra portal vencido e abre; volta da arena nasce livre) + `npm run revisar`.
+
 ---
 
 ## Marco 1: Polimento do que já existe

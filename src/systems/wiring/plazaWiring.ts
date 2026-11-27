@@ -1,12 +1,40 @@
 import type Phaser from 'phaser';
 import { PortalPlaza } from '../../ui/PortalPlaza';
-import { itensDaPraca } from '../arenaProgress';
+import { VilaAmbiente } from '../../ui/VilaAmbiente';
+import { itensDaPraca, migrarArenas } from '../arenaProgress';
 import type { Progress } from '../progress';
 
-/** Desenha a praça de portais na Vila de Adriel conforme as arenas vencidas. */
+interface Grade {
+  getPosition(id: string): { x: number; y: number };
+  setPosition(id: string, tile: { x: number; y: number }): void;
+  move(id: string, direction: never): void;
+  isBlocked(tile: { x: number; y: number }): boolean;
+}
+
+/** Desenha a praça de portais e a vida da Vila de Adriel conforme as arenas vencidas. */
 export function montarPraca(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap, progress: Progress): void {
   if (progress.mapa !== 'cidade') return;
-  new PortalPlaza(scene, map).set(itensDaPraca(progress));
+  const praca = new PortalPlaza(scene, map);
+  praca.set(itensDaPraca(progress));
+  new VilaAmbiente(scene, map);
+  const jogo = scene as unknown as { devMode?: boolean; gridEngine: Grade };
+  if (!jogo.devMode) return;
+  // Gancho só do modo dev (roteiro A.6): andar, ver colisão, NPCs, portais e simular save antigo.
+  Object.assign(window, { __devVila: {
+    posicao: () => ({ ...jogo.gridEngine.getPosition('player') }),
+    teleportar: (x: number, y: number) => jogo.gridEngine.setPosition('player', { x, y }),
+    tentar: (direcao: string) => jogo.gridEngine.move('player', direcao as never),
+    colisao: (x: number, y: number) => !!map.getTileAt(x, y, false, 'objetos')?.properties.ge_collide,
+    bloqueado: (x: number, y: number) => jogo.gridEngine.isBlocked({ x, y }),
+    npcs: () => Object.fromEntries(['mercador', 'ferreiro', 'guarda'].map(id => [id, { ...jogo.gridEngine.getPosition(id) }])),
+    praca: () => praca.resumo(),
+    /** Aplica um save antigo (arenas vencidas só pelos campos legados) e redesenha a praça. */
+    aplicarSaveAntigo: (saved: Record<string, unknown>) => {
+      migrarArenas(saved, progress);
+      praca.set(itensDaPraca(progress));
+      return progress.arenasVencidas.slice();
+    }
+  } });
 }
 
 export { itensDaPraca as plazaItems } from '../arenaProgress';
