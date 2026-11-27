@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { BossConfig } from '../config/chefes';
+import type { SomChefe } from '../config/audioChefes';
 import type { BossAlvo, BossFx } from '../systems/BossEncounter';
 
 type Alvo = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
@@ -18,10 +19,12 @@ function comoAlvo(alvo: BossAlvo): Alvo | undefined {
  * As Promises resolvem ao fim da duração da config, ou na hora se a cena fechar no meio.
  */
 export class BossCinematics implements BossFx {
-  constructor(private readonly scene: Phaser.Scene) {}
+  /** `som` toca um som de chefe (respeita Som/Mudo no host). */
+  constructor(private readonly scene: Phaser.Scene, private readonly som?: (cue: SomChefe) => void) {}
 
   entrada(cfg: BossConfig, alvo: BossAlvo): Promise<void> {
     const { duracaoMs, tipo } = cfg.entrada;
+    if (cfg.entrada.som) this.som?.(cfg.entrada.som);
     return this.run(duracaoMs, (add, limpar) => {
       const { scene } = this;
       const veil = add(scene.add.rectangle(0, 0, 480, 270, 0x15132c, 0.52).setOrigin(0).setScrollFactor(0).setDepth(veilDepth));

@@ -3,6 +3,7 @@ import { combatVolumes } from '../systems/CombatAudio';
 import { velakTracks } from '../systems/VelakMusic';
 import { varkhazMusicKey } from '../systems/VarkhazMusic';
 import { mapIds } from '../config/world';
+import { musicasLoop, sonsChefes } from '../config/audioChefes';
 import texturas from '../config/texturas.json';
 import { items } from '../config/items';
 import { chefes } from '../config/chefes';
@@ -28,7 +29,8 @@ export class BootScene extends Phaser.Scene {
     this.load.bitmapFont('pixel', 'ui/pixel.png', 'ui/pixel.xml');
     for (const size of [8, 9]) this.load.bitmapFont(`pixel-${size}`, `ui/pixel-${size}.png`, `ui/pixel-${size}.xml`);
     for (const track of velakTracks) this.load.audio(`velak-musica-${track}`, `velak/${track}.ogg`);
-    this.load.audio(varkhazMusicKey, 'audio/batalha-varkhaz.ogg');
+    this.load.audio(varkhazMusicKey, musicasLoop.varkhaz.arquivo);
+    for (const [cue, som] of Object.entries(sonsChefes)) this.load.audio(`chefe-${cue}`, som.arquivo);
     this.load.text('credits', 'characters/CREDITS.txt');
     this.load.image('letreiro-morte', 'ui/letreiro-morte.png');
     this.load.audio('morte-som', 'audio/morte.mp3');

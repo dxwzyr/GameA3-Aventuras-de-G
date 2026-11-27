@@ -37,6 +37,14 @@ export class ArenaWiring {
     Object.assign(window, { __jogoPronto: true });
     // Só para o smoke: cada início de cena publica o mapa atual (o smoke espera por isso, não por sleep).
     if (scene.state.devMode) {
+      /** Áudio em curso (roteiro 2.4c): música da cena, loop do Varkhaz, faixa do Velak, cues de chefe tocados e escala do chefe. */
+      Object.assign(window, { __devAudio: () => ({
+        musica: (this.scene.music as unknown as { estado?: unknown } | undefined)?.estado,
+        varkhaz: this.scene.world.varkhazMusic?.estado,
+        velakFaixa: this.scene.world.velakMusic?.faixa,
+        cues: [...(this.scene as unknown as { combatAudio: { tocados: string[] } }).combatAudio.tocados],
+        escalaChefe: this.chefe ? { x: this.chefe.sprite.scaleX, y: this.chefe.sprite.scaleY } : undefined
+      }) });
       delete (window as unknown as { __devArena?: unknown }).__devArena; // gancho velho de outra cena não vale mais
       const heroi = ganchoDoHeroi(scene, scene.world.player, scene.gridEngine);
       Object.assign(window, { __devMapa: scene.progress.mapa, __devJogo: {
@@ -145,7 +153,7 @@ export class ArenaWiring {
       chefeMorreu: (_tile, alvo) => this.apagarChefe(alvo as Phaser.GameObjects.Sprite),
       transicao: () => this.encerrada || scene.state.transitioning
     }, {
-      fx: new BossCinematics(scene),
+      fx: new BossCinematics(scene, cue => scene.sceneAudio.playCombat(cue)),
       hud,
       leitura: () => {
         const luta = world.velakFight;

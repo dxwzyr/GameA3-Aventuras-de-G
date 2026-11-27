@@ -44,8 +44,8 @@ export function registerAnimations(scene: Phaser.Scene): void {
   for (const [key, skin, frames, rate, repeat] of [
     ['velak-corpo-idle', 'velak-corpo', [0, 4, 8, 4], 5, -1],
     ['velak-corpo-golpe', 'velak-corpo', [4, 5, 6, 7, 8], 9, 0],
-    // Termina com o espírito sobre o corpo intacto: o cadáver continua no chão (VelakSpirit).
-    ['velak-transformacao', 'velak-despertar', [0, 1, 2, 3, 4], 5, 0],
+    // Só o quadro final: o espírito sobre o corpo intacto (os quadros do dragão deitado o faziam parecer encolher); o cadáver continua no chão (VelakSpirit).
+    ['velak-transformacao', 'velak-despertar', [4], 5, 0],
     ['velak-espirito-idle', 'velak-espirito', [0, 4, 5, 4], 5, -1],
     ['velak-espirito-golpe', 'velak-espirito', [0, 1, 2, 3, 4], 10, 0],
     ['velak-espirito-teleporte', 'velak-espirito', [6, 7, 8, 9, 10, 0], 12, 0],
