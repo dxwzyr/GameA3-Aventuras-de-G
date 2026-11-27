@@ -56,8 +56,9 @@ for (const nome of readdirSync(new URL('atlas/', assets)).filter(nome => nome.en
   lerPng(new URL(`atlas/${nome}`, assets));
 }
 lerPng(new URL('tiles/cenarios.png', assets));
+lerPng(new URL('tiles/adriel.png', assets), true);
 for (const regiao of mapas) {
-  lerPng(new URL(`arte/${regiao}.png`, assets), regiao === 'cidade');
+  if (regiao !== 'cidade') lerPng(new URL(`arte/${regiao}.png`, assets));
   lerPng(new URL(`arte/${regiao}-mini.png`, assets), regiao === 'cidade');
 }
 verificarMapas();

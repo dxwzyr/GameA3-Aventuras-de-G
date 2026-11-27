@@ -16,3 +16,6 @@ Animações da árvore de habilidades: PixelFX de Patch e efeitos de Hugo Duprez
 Vila de Adriel nos penhascos e arcos dos portais: arte gerada para Aventuras de G a partir da referência do usuário e do esboço aprovado.
 
 Ícones da árvore de habilidades: artes fornecidas pelo usuário em download.zip.
+
+Vila de Adriel: terreno e calçamento adaptados do SpriteCook Tileset Base Generator (MIT), com edificações e portais desenhados para o jogo.
+https://github.com/SpriteCook/spritecook-tileset-gen · licença em tiles/LICENCA-SpriteCook.txt

@@ -29,10 +29,10 @@ export interface PortalPlazaPoint { ordem: number; x: number; y: number }
 
 // Os arcos fazem parte da paisagem. A luz e as chispas animam só o interior de cada arco.
 const estilos = {
-  cripta: { nome: 'Grakkar', cor: 0x57e99c, centroX: -12, centroY: -105 },
-  pico: { nome: 'Varkhaz', cor: 0xff6838, centroX: -8, centroY: -104 },
-  covil: { nome: 'Velak', cor: 0xc488ff, centroX: 7, centroY: -104 }
-} satisfies Record<ArenaId, { nome: string; cor: number; centroX: number; centroY: number }>;
+  cripta: { nome: 'Grakkar', cor: 0x57e99c },
+  pico: { nome: 'Varkhaz', cor: 0xff6838 },
+  covil: { nome: 'Velak', cor: 0xc488ff }
+} satisfies Record<ArenaId, { nome: string; cor: number }>;
 
 /** Lê os objetos `praca-N` (propriedade `ordem`) da camada `portais` do mapa. */
 export function readPlazaPoints(map: Phaser.Tilemaps.Tilemap): PortalPlazaPoint[] {
@@ -93,10 +93,10 @@ export class PortalPlaza {
 
   private draw({ x, y }: PortalPlazaPoint, item: PortalPlazaItem, estilo: typeof estilos[ArenaId]): void {
     const { scene } = this;
-    const { cor, nome, centroX, centroY } = estilo;
+    const { cor, nome } = estilo;
     const trancado = item.estado === 'trancada';
 
-    const luz = this.track(scene.add.image(x + centroX, y + centroY, 'luz-pixel')
+    const luz = this.track(scene.add.image(x, y - 76, 'luz-pixel')
       .setDisplaySize(50, 115).setTint(cor).setBlendMode(Phaser.BlendModes.ADD).setDepth(-5)
       .setAlpha(trancado ? .12 : .24));
     scene.tweens.add({
@@ -104,7 +104,7 @@ export class PortalPlaza {
       duration: 870 + item.ordem * 160, ease: 'Sine.InOut', yoyo: true, repeat: -1
     });
     for (let i = 0; i < 5; i++) {
-      const chispa = this.track(scene.add.rectangle(x + centroX + (i - 2) * 8, y + centroY + 34 - i * 12,
+      const chispa = this.track(scene.add.rectangle(x + (i - 2) * 8, y - 76 + 34 - i * 12,
         i % 2 ? 2 : 3, i % 2 ? 3 : 4, cor, .65).setBlendMode(Phaser.BlendModes.ADD).setDepth(-4));
       scene.tweens.add({
         targets: chispa, y: chispa.y - 22, alpha: .03, delay: 110 * i,

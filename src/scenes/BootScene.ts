@@ -21,12 +21,13 @@ export class BootScene extends Phaser.Scene {
     this.load.image('luz-pixel', 'arte/luz.png');
     this.load.image('sombra-pixel', 'arte/sombra.png');
     this.load.image('vinheta-pixel', 'arte/vinheta.png');
+    this.load.image('adriel', 'tiles/adriel.png');
     this.load.image('cenarios', 'tiles/cenarios.png');
     this.load.multiatlas('arte-atlas', 'atlas/arte.json', `${import.meta.env.BASE_URL}assets/atlas/`);
     for (const map of mapIds) {
       this.load.tilemapTiledJSON(map, `maps/${map}.json`);
       this.load.audio(`tema-${map}`, `audio/tema-${map}.ogg`);
-      this.load.image(`fundo-${map}`, `arte/${map}.png`);
+      if (map !== 'cidade') this.load.image(`fundo-${map}`, `arte/${map}.png`);
       this.load.image(`mini-${map}`, `arte/${map}-mini.png`);
     }
     this.load.bitmapFont('pixel', 'ui/pixel.png', 'ui/pixel.xml');
