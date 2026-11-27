@@ -133,7 +133,11 @@ function installDesktop() {
 
 async function launch(executable) {
   if (semAbrir) return;
-  const child = spawn(executable, [], { detached: true, stdio: 'ignore' });
+  // Pelo explorer.exe o jogo abre "solto", como num clique no atalho: nenhum comando que chamou
+  // o instalador (bots, Start-Process -Wait, PowerShell) fica preso esperando o jogo fechar.
+  const viaExplorer = process.platform === 'win32';
+  const child = spawn(viaExplorer ? 'explorer.exe' : executable, viaExplorer ? [executable] : [],
+    { detached: true, stdio: 'ignore', windowsHide: true });
   await new Promise((resolve, reject) => {
     child.once('spawn', resolve);
     child.once('error', reject);

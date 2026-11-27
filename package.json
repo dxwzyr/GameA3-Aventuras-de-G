@@ -37,6 +37,7 @@
     "checar": "node scripts/checar.mjs",
     "revisar": "node scripts/revisar.mjs",
     "entregar": "node scripts/entregar.mjs",
+    "instalar": "node scripts/instalar-rapido.mjs",
     "area": "node scripts/area.mjs",
     "juntar": "node scripts/juntar.mjs",
     "andar:visual": "node scripts/andar-visual.mjs",
