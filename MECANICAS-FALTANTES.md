@@ -18,7 +18,7 @@
 
 ## Marco A: Arenas (vem antes do Marco 2)
 
-> Visão aprovada pelo usuário em 26/11/2026: a Vila de Adriel tem uma praça com 12 portais; cada portal leva a
+> Visão aprovada pelo usuário em 26/11/2026: o plano prevê 12 portais na Vila de Adriel. Cada portal leva a
 > uma arena instanciada (monstros → passagem → chefe). Plano técnico: `docs/planos/marco-a-arenas.md`.
 > Arenas 4 a 12: `docs/planos/molde-arena-chefe.md`. Gráfico provisório: o foco é código robusto e mecânica.
 > Regras de todas as etapas: `GameScene`/`UIScene` não crescem, números em `src/config/`, save antigo carrega.
@@ -26,19 +26,12 @@
 ### [x] A.0 Visão, plano e molde
 - **Resumo:** documentação e plano técnico (este bloco, o plano mestre, os dois planos em `docs/planos/`).
 
-### [x] A.1 (2a2ca6e, fa51bef) Vila de Adriel e a praça dos portais
-- **Resumo:** `cidade` passa a se chamar **Vila de Adriel** (o id `cidade` fica). Praça com 12 portais: 3 ativos
-  (Cripta, Pico das Cinzas, Covil do Sonho) e 9 trancados com indicação visual "em breve"; portal de arena ainda
-  não destravada mostra cadeado e o que falta vencer. Some a troca de mapa pelas bordas (`trilhaInicio`, setas,
-  texto "Siga as setas" do mapa M). Mapa geral (M) mostra a vila e o estado de cada arena. Entra o campo de save
-  `arenasVencidas` com a migração mínima (o portal precisa dele).
-- **Arquivos prováveis:** Back: `src/config/arenas.ts` (tipos e os 12 lugares), `src/config/world.ts`,
-  `src/systems/ArenaGate.ts`, `src/systems/arenaProgress.ts`, `src/systems/progress.ts`, `WorldSceneSetup.ts`,
-  `GameScene.ts` (troca os dois `if` do Covil por `ArenaGate`). Front: `public/assets/maps/cidade.json`,
-  `src/ui/PortalPlaza.ts`, `src/ui/WorldMapPanel.ts`, `UIScene.ts`, `SceneVisuals.ts`.
-- **Aceite:** a vila mostra os 12 portais nos 3 estados; entrar no portal 1 leva à Cripta; o 2 e o 3 só abrem
-  depois da arena anterior vencida (ou no modo dev); não existe caminho pelas bordas; M lista as arenas; save
-  antigo de quem venceu Varkhaz abre a vila com Cripta e Pico vencidos; `GameScene` e `UIScene` não crescem.
+### [x] A.1 Vila de Adriel e portais das arenas (2a2ca6e, fa51bef, 72d675d)
+
+- A vila nos penhascos ocupa 65 × 37 tiles e mantém o identificador `cidade`. A loja e a forja ficam no largo. As escadas à direita levam aos três arcos animados.
+- O primeiro arco leva à Cripta de Grakkar. Vencer a Cripta abre o Pico das Cinzas, de Varkhaz. Vencer o Pico abre o Covil do Sonho, de Velak. Uma arena vencida pode ser repetida.
+- O mapa geral (**M**) mostra o estado das três arenas e os nove espaços “Em breve”. As arenas 4 a 12 continuam previstas na etapa 3.5.
+- A migração para o layout 3 reposiciona na vila quem salvou no traçado antigo e preserva as vitórias registradas.
 
 ### [x] A.2 (e8b1c8e, 3538d09) Molde de arena
 - **Resumo:** arena orientada a dados (`src/config/arenas.ts` + camada `arena` no Tiled: `entrada`, `passagem`,
@@ -145,8 +138,7 @@ Use o prompt completo **"2. Gráfico das armas"** do mesmo arquivo. Faça depois
 > **Muda com o Marco A:** a arena já reinicia a cada entrada. Esta etapa fica só para áreas de caça fora das
 > arenas (se o usuário quiser) ou reaparecimento dentro da arena; revisar antes de começar.
 
-**Hoje:** cada monstro existe uma vez só e não volta enquanto você está no mapa. A Vila e o Pico não
-têm monstros comuns.
+**Hoje:** as três arenas têm monstros comuns. Eles voltam quando o jogador entra novamente na arena. O reaparecimento por tempo continua pendente.
 - Camada `monstros` do Tiled com objetos de **área de spawn** (retângulo + propriedades `tipo`,
   `quantidade`, `tempoRespawn`).
 - O monstro morto reaparece depois do tempo definido, fora da visão do jogador e longe dele.
@@ -238,11 +230,17 @@ têm monstros comuns.
 - Chance de falha a partir de +3, sem destruir o item. O nível de melhoria aparece no nome e no tooltip.
 - **Aceite:** o bônus entra na fórmula única de dano (etapa 2.2) e é salvo na instância do item (etapa 2.5).
 
-### [ ] 3.4 Habilidades que evoluem
-- As habilidades 1–4 são liberadas por nível (hoje todas existem desde o início) e ganham ícones na
-  barra.
-- Ao chegar a certos níveis, o jogador escolhe 1 entre 2 melhorias (por exemplo, a Investida atordoa
-  ou atravessa).
+### [x] 3.4a Árvore de habilidades, efeitos e ícones (c3e5c5c, b216b6f, 9702be8)
+
+- **Árvore (K).** O jogador escolhe entre Guerreiro, Mago, Bruxo, Paladino, Ladino e Arqueiro. Cada nível concede um ponto para aprender habilidades. Uma ultimate custa dois pontos e as demais habilidades custam um.
+- **Progressão.** Quatro ativas base do caminho principal liberam sua evolução. Com seis ativas do caminho, abrem-se as passivas. Com oito, o jogador pode escolher uma híbrida. Com dez, pode aprender ultimates.
+- **Equipamento.** Há quatro atalhos para ativas (**1–4**), três espaços de passivas e um atalho para a ultimate (**U**). A híbrida usa **H**, exceto Mago de Batalha, que modifica as magias automaticamente. A árvore pode ser redefinida fora de combate para devolver os pontos.
+- **Arte no jogo.** As técnicas usam animações PixelFX em combate. Na árvore, 111 desenhos identificam as 132 habilidades das seis classes. Híbridas da mesma afinidade compartilham o desenho. O ícone da habilidade aparece na lista, no painel de detalhes e no atalho equipado.
+- **Como conferir.** Abra **K**, selecione Corte de Guarda e equipe a técnica em **1**. Feche a árvore e confira o mesmo ícone no atalho. Use a técnica em combate para ver a animação do golpe.
+
+### [ ] 3.4b Melhorias alternativas por habilidade
+
+- Continua pendente a escolha entre duas melhorias para uma mesma técnica em determinados níveis. O exemplo previsto é escolher se a Investida atordoa o alvo ou o atravessa.
 
 ### [ ] 3.5 Nova arena e novo chefe (repita para cada portal, do 4º ao 12º)
 > **Muda com o Marco A:** cada chefe novo é uma arena da praça e segue `docs/planos/molde-arena-chefe.md`.
