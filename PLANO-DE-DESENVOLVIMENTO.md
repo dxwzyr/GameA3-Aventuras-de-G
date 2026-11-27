@@ -106,6 +106,8 @@ pode correr em paralelo quando não tocar nos mesmos arquivos.
   escala enorme). A.4 As 3 arenas e o Troll-chefe. A.5 Save, atalhos F8 e testes.
 - Plano técnico: `docs/planos/marco-a-arenas.md`. Arenas 4 a 12: `docs/planos/molde-arena-chefe.md`.
 
+- 27/11/2026 · Praça dos Portais, opção A aprovada. Três clareiras separadas usam os JPGs originais e vórtices animados. O teste no navegador percorreu a escada e os três acessos e confirmou seis bloqueios. Comparações por chefe e capturas dos estados em `docs/arte/antes-depois/praca-portais/`.
+
 ### Marco 1: Polimento do que já existe (prompts prontos)
 - 1.1 Movimento fluido de todos os personagens (`WalkAnimator`, câmera, interpolação online).
 - 1.2 Gráfico e animações de ataque das armas (arma em mão 1:1, camadas por direção, escudo único).

@@ -27,6 +27,7 @@ const fundo=Buffer.alloc(caixa.largura*caixa.altura*4);
 const frente=Buffer.alloc(fundo.length), copas=Buffer.alloc(fundo.length);
 const cenaCompleta=Buffer.alloc(fundo.length);
 const cenas=[];
+const recortes=[];
 const indice=(x,y)=>y*mapa.width+x;
 const noMapa=(x,y)=>x>=0&&y>=0&&x<mapa.width&&y<mapa.height;
 mkdirSync(provas,{recursive:true});
@@ -44,11 +45,34 @@ for(let y=320;y<384;y++)for(let x=170;x<982;x++){
   lajes.copy(fundo,i,p,p+4);
   camada('objetos').data[indice(32+(x>>5),y>>5)]=0;
 }
+// Frequência e fase das bordas fortes do JPG em cada eixo.
+function medirGrade(pixels,vertical){
+  const tamanho=vertical?896:1200,perfil=new Float64Array(tamanho);
+  for(let y=1;y<896;y+=vertical?1:4)for(let x=1;x<1200;x+=vertical?4:1){
+    const k=3*(y*1200+x),anterior=k-(vertical?3600:3);
+    perfil[vertical?y:x]+=Math.abs(pixels[k+1]-pixels[anterior+1]);
+  }
+  let melhor=-1, passo=1, deslocamento=0;
+  for(let periodo=3;periodo<=6;periodo+=.005){
+    const omega=2*Math.PI/periodo;
+    let re=0,im=0;
+    for(let k=1;k<tamanho;k++){re+=perfil[k]*Math.cos(omega*k);im+=perfil[k]*Math.sin(omega*k);}
+    if(re*re+im*im>melhor){melhor=re*re+im*im;passo=periodo;deslocamento=Math.atan2(im,re)/omega;}
+  }
+  return {passo,deslocamento};
+}
 function reduzirModa(pixels,w,h){
+  const gradeX=medirGrade(pixels,false), gradeY=medirGrade(pixels,true);
+  const bloco=(centro,g,limite)=>{
+    const inicio=g.deslocamento+Math.floor((centro-g.deslocamento)/g.passo)*g.passo;
+    return [Math.max(0,Math.round(inicio)),Math.min(limite,Math.round(inicio+g.passo))];
+  };
+  console.log('Grade do JPG',gradeX,gradeY);
   const saida=Buffer.alloc(w*h*4);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const votos=new Map();let melhor=0,valor=0;
-    for(let j=Math.floor(y*896/h);j<Math.floor((y+1)*896/h);j++)for(let k=Math.floor(x*1200/w);k<Math.floor((x+1)*1200/w);k++){
+    const [esq,dir]=bloco((x+.5)*1200/w,gradeX,1200),[topo,base]=bloco((y+.5)*896/h,gradeY,896);
+    for(let j=topo;j<base;j++)for(let k=esq;k<dir;k++){
       const i=3*(j*1200+k), cor=(pixels[i]>>3)*1024+(pixels[i+1]>>3)*32+(pixels[i+2]>>3);
       const n=(votos.get(cor)??0)+1;votos.set(cor,n);
       if(n>melhor){melhor=n;valor=i;}
@@ -69,6 +93,7 @@ for(const p of dados){
   cenas.push(scene);
   const jpg=await sharp(fontes+'alvo-'+p.nome+'.jpg').removeAlpha().raw().toBuffer();
   const limpo=reduzirModa(jpg,w,h);
+  recortes.push(limpo);
   await salvar(limpo,w,h,provas+'alvo-limpo-'+p.nome+'.png');
   const aura=Buffer.alloc(w*h*4);
   const frames=Buffer.alloc(96*12*128*4);
@@ -108,6 +133,25 @@ for(const p of dados){
   const portal=camada('portais').objects.find(o=>o.name==='praca-'+p.ordem);
   portal.x=p.tile*32+16;portal.y=p.linha*32+16;
   for(let ty=p.linha;ty<=11;ty++)for(let tx=p.tile-2;tx<=p.tile+2;tx++)camada('objetos').data[indice(tx,ty)]=0;
+}
+// Prolonga as bordas da mata entre as clareiras. Os recortes originais ficam intactos.
+for(let j=0;j<caixa.altura;j++)for(let i=0;i<caixa.largura;i++){
+  const k=4*(j*caixa.largura+i);
+  if(cenaCompleta[k+3]||fundo[k+3])continue;
+  const worldX=caixa.x+i;
+  let melhor=Infinity,indiceCena=0;
+  for(const [n,c] of cenas.entries()){
+    const dx=Math.max(c.x-worldX,0,worldX-c.x-c.w+1),dy=Math.max(c.y-j,0,j-c.y-c.h+1);
+    if(dx*dx+dy*dy<melhor){melhor=dx*dx+dy*dy;indiceCena=n;}
+  }
+  const c=cenas[indiceCena], u=worldX-c.x,v=j-c.y;
+  if(j>c.y+c.h+10 && Math.abs(i-580)<75)continue;
+  const refletir=(v,t)=>v<0?Math.min(t-1,-v):v>=t?Math.max(0,2*t-1-v):v;
+  const x=refletir(u,c.w),y=refletir(v,c.h);
+  // Nos prolongamentos verticais use mata/arbustos laterais, longe da moldura.
+  const sx=(v<0||v>=c.h)?Math.min(x,Math.floor(c.w*.2)):x;
+  const a=4*(y*c.w+sx);
+  recortes[indiceCena].copy(fundo,k,a,a+4);
 }
 const spawn=camada('spawns').objects[0];
 const fila=[[spawn.x>>5,spawn.y>>5]], visitados=new Set();
