@@ -7,7 +7,8 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/config/arenas.ts` · 45 · ArenaId, ArenaReward, ArenaConfig, arenas, totalPortais, PortalDaPraca, portaisDaPraca, arenaPorMapa, arenaPorId
 - `src/config/arteLimites.ts` · 19 · arteLimites, arteExcecoes
 - `src/config/atributos.ts` · 36 · atributoIds, AtributoId, Atributos, atributos
-- `src/config/chefes.ts` · 92 · BossId, BossBrain, BossPhase, BossConfig, chefes, chefePorEspecie
+- `src/config/audioChefes.ts` · 43 · MusicaLoop, musicasLoop, musicaDoMapa, sonsChefes, SomChefe, velakFaixaDaFase
+- `src/config/chefes.ts` · 93 · BossId, BossBrain, BossPhase, BossConfig, chefes, chefePorEspecie
 - `src/config/consumiveis.ts` · 28 · consumiveis, sortearConsumivel
 - `src/config/death.ts` · 41 · PERDA_XP_MORTE, PERDA_OURO_MORTE, ESPERA_MORTE_MS, MARCA_DA_QUEDA, debuffs, DebuffId, debuffIds, ehDebuff, telaMorte
 - `src/config/heroiQuadros.ts` · 15 · heroiQuadrosAndar, heroiTilesPorQuadro, heroiCicloMinimoTiles
@@ -23,7 +24,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/entities/Monster.ts` · 21 · Monster
 - `src/entities/warrior.ts` · 67 · directions, framesPerDirection, walkFrames, idleFrame, registerAnimations
 - `src/main.ts` · 46 · —
-- `src/scenes/BootScene.ts` · 64 · BootScene
+- `src/scenes/BootScene.ts` · 66 · BootScene
 - `src/scenes/GameScene.ts` · 554 · GameScene
 - `src/scenes/UIScene.ts` · 465 · UIScene
 - `src/systems/ArenaGate.test.ts` · 33 · —
@@ -32,7 +33,7 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/ArenaRun.ts` · 138 · FaseArena, ArenaRunHost, ArenaRunOptions, ArenaRun, ResultadoRecompensa, aplicarRecompensa
 - `src/systems/BossEncounter.test.ts` · 127 · —
 - `src/systems/BossEncounter.ts` · 121 · BossAlvo, BossFx, BossHud, LeituraDoCerebro, BossEncounterHost, BossEncounterOpcoes, BossEncounter
-- `src/systems/CombatAudio.ts` · 43 · combatVolumes, CombatCue, CombatAudio
+- `src/systems/CombatAudio.ts` · 53 · combatVolumes, CombatCue, combatKey, CombatAudio
 - `src/systems/Consumables.test.ts` · 206 · —
 - `src/systems/Consumables.ts` · 196 · ResultadoUso, PocaoUsada, ConsumablesHost, quantidadeNoEspaco, quantidadeTotal, cabeNaMochila, guardarNaMochila, gastarDoEspaco, Consumables
 - `src/systems/DeathPenalty.test.ts` · 122 · —
@@ -46,12 +47,13 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/HeroMovement.ts` · 207 · HeroMovementHost, HeroMovement
 - `src/systems/InventoryActions.test.ts` · 194 · —
 - `src/systems/InventoryActions.ts` · 99 · InventoryHost, InventoryActions
+- `src/systems/LoopPlayer.ts` · 100 · LoopPlayer
 - `src/systems/PlayerCombat.test.ts` · 238 · —
 - `src/systems/PlayerCombat.ts` · 370 · AttackInput, HeroAttack, PlayerCombatHost, PlayerCombat
 - `src/systems/RunState.test.ts` · 61 · —
 - `src/systems/RunState.ts` · 58 · RunOptions, RunState
 - `src/systems/SceneAudio.test.ts` · 128 · —
-- `src/systems/SceneAudio.ts` · 65 · SceneAudioHost, SceneAudio
+- `src/systems/SceneAudio.ts` · 71 · SceneAudioHost, SceneAudio
 - `src/systems/SceneCombat.test.ts` · 72 · —
 - `src/systems/SceneCombat.ts` · 182 · SceneCombatHost, SceneCombat
 - `src/systems/SceneDev.test.ts` · 104 · —
@@ -68,9 +70,9 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/SceneVisuals.ts` · 213 · SceneVisualsHost, SceneVisuals
 - `src/systems/SwordAura.ts` · 212 · auraFrameCount, createSwordAuras, auraFrame, showItemIcon, tickItemIcons
 - `src/systems/TileAnimation.ts` · 50 · TileAnimation
-- `src/systems/VarkhazMusic.ts` · 87 · varkhazMusicKey, VarkhazMusic
-- `src/systems/VelakFight.ts` · 251 · velakPhaseLife, VelakFight
-- `src/systems/VelakMusic.ts` · 87 · velakTracks, VelakMusic
+- `src/systems/VarkhazMusic.ts` · 37 · varkhazMusicKey, VarkhazMusic
+- `src/systems/VelakFight.ts` · 270 · velakPhaseLife, VelakFight
+- `src/systems/VelakMusic.ts` · 91 · velakTracks, VelakMusic
 - `src/systems/VelakSpirit.ts` · 148 · registerVelakCorpseFrames, VelakSpirit
 - `src/systems/WalkAnimator.ts` · 58 · WalkAnimator
 - `src/systems/WorldAtmosphere.ts` · 100 · WorldAtmosphere
@@ -91,13 +93,13 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `src/systems/settings.ts` · 42 · readSoundMuted, saveSoundMuted, qualities, Quality, GraphicsSettings, readGraphics, saveGraphics
 - `src/systems/stats.test.ts` · 134 · —
 - `src/systems/stats.ts` · 112 · ComStats, ResumoStats, novosAtributos, xpProximo, vidaMax, manaMax, dano, defesa, regenMana, criticoPct, recargaEsquivaMs, rolarDano, resumo, pontosLivres, gastarPonto, aoSubirDeNivel, subirNivel, ganharXp, regenerarMana
-- `src/systems/wiring/arenaWiring.ts` · 310 · ArenaWiring, montarArena, voltarParaVila, heroiCaiu
+- `src/systems/wiring/arenaWiring.ts` · 318 · ArenaWiring, montarArena, voltarParaVila, heroiCaiu
 - `src/systems/wiring/combatWiring.ts` · 140 · createSceneCombat, createPlayerCombat, createEnemyCombat
 - `src/systems/wiring/consumablesWiring.ts` · 39 · createConsumables, heroiAtingido
 - `src/systems/wiring/plazaWiring.ts` · 12 · montarPraca, plazaItems
 - `src/ui/ArenaExitPortal.ts` · 17 · ArenaExitPortal
 - `src/ui/BossBar.ts` · 66 · statusGeralDe, BossBar
-- `src/ui/BossCinematics.ts` · 133 · BossCinematics
+- `src/ui/BossCinematics.ts` · 136 · BossCinematics
 - `src/ui/ControleMorte.test.ts` · 25 · —
 - `src/ui/ControleMorte.ts` · 20 · ControleMorte
 - `src/ui/DeathBanner.ts` · 103 · DadosDaMorte, DeathBanner
@@ -156,7 +158,9 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `scripts/arte/troll-chefe.mjs` · 241 · —
 - `scripts/arte/verificar-mapas.mjs` · 42 · verificarMapas
 - `scripts/atualizar-repo.mjs` · 47 · MSG_SUJO, MSG_ATUAL, MSG_OFFLINE, atualizarRepo
-- `scripts/carimbos.mjs` · 60 · sh, gitDir, gitComum, ehArea, treeHead, treeDaPasta, carimbar, temCarimbo, jaPassou, chaveRoteiro
+- `scripts/audio-gerar-loop.mjs` · 34 · —
+- `scripts/audio-loop.mjs` · 123 · —
+- `scripts/carimbos.mjs` · 63 · sh, gitDir, gitComum, ehArea, treeHead, treeDaPasta, carimbar, temCarimbo, jaPassou, chaveRoteiro
 - `scripts/checar.mjs` · 93 · —
 - `scripts/entregar.mjs` · 95 · —
 - `scripts/gerar-sons-combate.mjs` · 91 · —
@@ -170,6 +174,8 @@ Gerado por `npm run mapa` (não edite à mão). Formato: `caminho` · linhas · 
 - `scripts/preparar-jogo.mjs` · 49 · prepararDependencias, headAtual, prepararBuild
 - `scripts/prova-escala.mjs` · 48 · —
 - `scripts/revisar.mjs` · 77 · —
+- `scripts/roteiros/2.4c-front.mjs` · 68 · default
+- `scripts/roteiros/2.4c-qa.mjs` · 13 · default
 - `scripts/roteiros/exemplo.mjs` · 13 · default
 - `scripts/smoke-andar-heroi.mjs` · 72 · testarAndarHeroi
 - `scripts/smoke-jogo.mjs` · 112 · —
