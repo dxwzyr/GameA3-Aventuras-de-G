@@ -5,7 +5,7 @@
 //     deixaria tudo lento), ramo `area/<nome>`;
 //   - node_modules da área é um atalho (junction) para o da pasta principal: nada de instalar de novo;
 //   - carimbos de teste são compartilhados (scripts/carimbos.mjs): o que a área testou não é testado de novo no mesmo código.
-import { existsSync, realpathSync, symlinkSync } from 'node:fs';
+import { existsSync, realpathSync, statSync, symlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { gitComum, sh } from './carimbos.mjs';
@@ -25,8 +25,26 @@ export function listarAreas() {
     const existe = existsSync(join(pasta, '.git'));
     const sujos = existe ? sh('git status --porcelain --untracked-files=no', { cwd: pasta }).out : '';
     const soltos = existe ? sh('git ls-files --others --exclude-standard -- src public scripts server electron', { cwd: pasta }).out : '';
-    return { nome, ramo, pasta, novos, existe, sujos, soltos };
+    return { nome, ramo, pasta, novos, existe, sujos, soltos, paradoMin: minutosSemMexer(pasta, sujos, soltos) };
   });
+}
+
+/** sobra de área sem ninguém mexer há este tempo = bot parado (não bloqueia envio por fora do time) */
+export const MIN_PARADO = 20;
+
+/** minutos desde a última mudança nos arquivos sujos/soltos da área (null = área limpa) */
+function minutosSemMexer(pasta, sujos, soltos) {
+  const arquivos = [
+    // linha do porcelain: " M caminho" ou "R  antigo -> novo" (o sh pode ter tirado o espaço do começo)
+    ...sujos.split(/\r?\n/).filter(Boolean).map((l) => l.replace(/^\s*\S+\s+/, '').split(' -> ').at(-1)),
+    ...soltos.split(/\r?\n/).filter(Boolean),
+  ];
+  if (!arquivos.length) return null;
+  let ultima = 0;
+  for (const f of arquivos) {
+    try { ultima = Math.max(ultima, statSync(join(pasta, f.replace(/^"|"$/g, ''))).mtimeMs); } catch { /* apagado */ }
+  }
+  return ultima ? Math.floor((Date.now() - ultima) / 60000) : 0;
 }
 
 /**

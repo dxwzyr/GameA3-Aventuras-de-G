@@ -16,6 +16,8 @@ const log = openSync(logPath, 'a');
 const execPath = process.execPath;
 // --sem-abrir: atualiza a cópia instalada e não abre o jogo (usado pelo `npm run entregar` no fim da etapa).
 const semAbrir = process.argv.includes('--sem-abrir');
+// --local (Instalar-Rapido.cmd /local): instala o commit desta pasta mesmo que ainda não esteja no GitHub.
+const instalarLocal = process.argv.includes('--local');
 
 function run(command, args, accepted = [0], env = process.env) {
   appendFileSync(log, `\n> ${[command, ...args].join(' ')}\n`);
@@ -147,7 +149,11 @@ async function launch(executable) {
 
 async function update(installDir) {
   console.log('[1/4] GitHub');
-  const atualizacao = atualizarRepo(root);
+  let atualizacao = atualizarRepo(root);
+  // --local: commit desta pasta ainda fora do GitHub (ou main divergente) = instala o código daqui como está.
+  if (instalarLocal && atualizacao.estado === 'adiado' && atualizacao.hash) {
+    atualizacao = { estado: 'atual', mensagem: `Instalando a versão local ${atualizacao.hash} (ainda não está no GitHub).` };
+  }
   console.log(atualizacao.mensagem);
   appendFileSync(log, `
 ${atualizacao.estado}: ${atualizacao.mensagem}
@@ -158,7 +164,8 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
   if (atualizacao.estado !== 'atualizado' && atualizacao.estado !== 'atual' && existsSync(executable)) {
     if (semAbrir) throw new Error(`cópia instalada não atualizada: ${atualizacao.mensagem}`);
     await launch(executable);
-    console.log('[OK] abrindo a versao instalada');
+    console.log(`[AVISO] NAO instalei a versao nova (${atualizacao.estado}); abri a versao que ja estava instalada.` +
+      (atualizacao.estado === 'adiado' ? ' Para instalar o codigo desta pasta: Instalar-Rapido.cmd /auto /local' : ''));
     return;
   }
   if (atualizacao.estado !== 'atualizado' && atualizacao.estado !== 'atual') {

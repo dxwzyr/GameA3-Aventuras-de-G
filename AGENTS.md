@@ -10,7 +10,8 @@
 - A cada atualização, faça um commit descritivo das alterações da tarefa, envie-o ao GitHub e confirme que o remoto recebeu o commit. Preserve alterações alheias à tarefa. Se o push falhar, informe o commit local e o motivo do bloqueio.
   - No time de bots do OpenBot, a "atualização" é a etapa inteira: cada bot só faz commit local e o envio ao GitHub é um só, no fim da etapa, com `npm run entregar` (pedido do usuário em 26/11/2026).
   - Os devs do time trabalham em paralelo, cada um na sua área (`npm run area -- <nome>`, worktree fora do OneDrive); `npm run revisar` e `npm run entregar` juntam as áreas no `main` local com merge (nunca rebase em `main`).
-  - Quem trabalha fora do time de bots (Codex, outra sessão do Claude) não envia ao GitHub enquanto o time está no meio de uma etapa: antes do push, rode `npm run area -- --lista`; se alguma área tiver commits a juntar ou mudança sem commit, deixe o commit local e avise o usuário. Envio por fora no meio da etapa gera conflito no `npm run entregar` e atrasa a entrega (aconteceu na 2.4c, 26/11/2026).
+  - Quem trabalha fora do time de bots (Codex, outra sessão do Claude) não envia ao GitHub enquanto o time está no meio de uma etapa: antes do push, rode `npm run area -- --lista` e siga a última linha (`PUSH POR FORA: liberado` ou `espere`). Sobra de bot parado há 20 min ou mais não bloqueia. Envio por fora no meio da etapa gera conflito no `npm run entregar` e atrasa a entrega (aconteceu na 2.4c, 26/11/2026).
+  - Antes de qualquer push, `npm run checar` tem que passar (o hook pre-push roda ele; onde não há hook, como o Codex na nuvem, rode à mão). Mudou `docs/arte/antes-depois/antes` ou `armas-antes`? Rode `npm run arte:diff -- --aceitar "motivo"` DEPOIS da última regeração, senão o push de todo mundo trava (aconteceu no 72d675d, 27/11/2026).
 - Escreva os comentários do código e os textos do jogo em português.
 
 ## Reaproveitamento de ferramentas

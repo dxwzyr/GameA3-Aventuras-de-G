@@ -20,10 +20,17 @@ O Claude agora também pode desenvolver o jogo, junto com o Codex.
   e o que vai mudar. Só começa depois que o usuário aprovar.
 - Prefere mudanças pequenas e organizadas nos módulos de `src/systems/`, `src/ui/` etc.,
   em vez de inchar `GameScene.ts` ou `UIScene.ts`.
-- Termina toda tarefa com `npm test` e `npm run build` passando e `git diff --check` limpo.
+- Termina toda tarefa com **`npm run checar`** passando, uma vez só. Ele já roda test, build,
+  arte e `git diff --check` e grava o carimbo, então o hook do push não repete os ~70 s.
+  Não rodar `npm test` + `npm run build` separados antes (o hook rodaria tudo de novo).
+  No vai-e-vem da tarefa, use `npm run checar -- --rapido` (~10 s).
 - Faz commit descritivo em português e push para o GitHub ao fim de cada tarefa, preservando
-  alterações alheias à tarefa.
+  alterações alheias à tarefa. Mensagem do commit sempre por arquivo (`git commit -F arquivo`):
+  aspas e acentos quebram o `-m` no PowerShell.
 - Não reescreve o histórico do Git (sem `push --force`, sem `rebase` em `main`).
 - Não envia ao GitHub enquanto o time de bots está no meio de uma etapa: antes do push, roda
-  `npm run area -- --lista`; se alguma área tiver commits a juntar ou mudança sem commit, deixa o
-  commit local e avisa o usuário (envio por fora gera conflito no `npm run entregar`).
+  `npm run area -- --lista` e segue a última linha (`PUSH POR FORA: liberado` ou `espere`).
+  Sobra de bot parado há 20 min ou mais não bloqueia. Se for `espere`, deixa o commit local e avisa o usuário.
+- Para o usuário testar uma mudança que ainda não foi ao GitHub: `Instalar-Rapido.cmd /auto /local`
+  (instala o código desta pasta como está). Sem `/local`, o instalador só instala o GitHub e,
+  com commit local, abre a versão antiga e avisa com `[AVISO] NAO instalei`.
