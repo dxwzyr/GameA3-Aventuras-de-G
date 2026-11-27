@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { BossConfig } from '../config/chefes';
 import type { SomChefe } from '../config/audioChefes';
 import type { BossAlvo, BossFx } from '../systems/BossEncounter';
+import { deixaCorpo } from '../systems/ChefeCorpo';
 
 type Alvo = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
   & Phaser.GameObjects.Components.Alpha & Phaser.GameObjects.Components.Visible;
@@ -93,10 +94,12 @@ export class BossCinematics implements BossFx {
       const body = comoAlvo(alvo);
       if (!body) return;
       // Ao fim o sprite some (invisível, sem destruir: quem o criou decide o resto).
-      limpar(() => { if (body.active) body.setVisible(false); });
+      // Chefe que deixa corpo (Varkhaz, Grakkar): treme a tela, mas o sprite NÃO encolhe nem some (quem decide é `deixarCorpo`).
+      const corpo = deixaCorpo(cfg.id);
+      if (!corpo) limpar(() => { if (body.active) body.setVisible(false); });
       if (tipo === 'desabar') {
         scene.cameras.main.shake(duracaoMs * 0.5, 0.01);
-        scene.tweens.add({ targets: body, y: body.y + 10, scaleY: body.scaleY * 0.25, alpha: 0, duration: duracaoMs, ease: 'Cubic.In' });
+        if (!corpo) scene.tweens.add({ targets: body, y: body.y + 10, scaleY: body.scaleY * 0.25, alpha: 0, duration: duracaoMs, ease: 'Cubic.In' });
       } else {
         (body as Partial<Phaser.GameObjects.Sprite>).setTintFill?.(0xdce6e9);
         scene.tweens.add({ targets: body, alpha: 0, scaleX: body.scaleX * 1.1, scaleY: body.scaleY * 1.1, duration: duracaoMs, ease: 'Sine.In' });

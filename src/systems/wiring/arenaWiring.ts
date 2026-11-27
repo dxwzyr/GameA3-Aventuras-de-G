@@ -16,6 +16,7 @@ import { manaMax, vidaMax } from '../stats';
 import { MorteEmEspera, registrarMorte } from '../DeathPenalty';
 import { getGameEventBus } from '../GameEventBus';
 import { ganchoDoHeroi } from '../devHeroi';
+import { deixarCorpo, lerCorpos } from '../ChefeCorpo';
 
 const hero = 'player';
 
@@ -164,7 +165,9 @@ export class ArenaWiring {
 
   private apagarChefe(sprite: Phaser.GameObjects.Sprite): void {
     const { scene } = this;
-    if (sprite?.active) {
+    if (sprite?.active && this.chefe && deixarCorpo(sprite, this.chefe.species)) {
+      // O corpo do chefe fica no chão até sair da arena (Varkhaz, Grakkar).
+    } else if (sprite?.active) {
       scene.tweens.add({ targets: sprite, alpha: 0, delay: 630, duration: 350, onComplete: () => sprite.destroy() });
     }
     this.run?.chefeMorreu();
@@ -214,6 +217,7 @@ export class ArenaWiring {
       mapa: this.scene.progress.mapa,
       salaDoChefe: () => this.irParaSalaDoChefe(), matarChefe: () => this.matarChefe(),
       estado: () => ({ sprite: this.spriteDoChefe(), fase: this.run?.fase, chefeVivo: !!this.chefe && this.scene.world.monsters.has(this.chefe.id), invulneravel: this.chefeInvulneravel, vencidas: [...this.scene.progress.arenasVencidas] }),
+      corpos: () => lerCorpos(this.scene),
       monstrosVivos: () => this.comuns().length,
       matarMonstros: () => this.matarMonstros(),
       passagemAberta: () => this.bloqueios.length === 0,
