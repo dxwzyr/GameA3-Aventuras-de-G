@@ -22,8 +22,12 @@ export class VilaAmbiente {
     // O chão em tiles é substituído pelo chão assado (mesmo tamanho, mesmo lugar); a colisão continua nos tiles.
     map.getLayer('chao')?.tilemapLayer.setVisible(false);
     scene.add.image(0, 0, 'vila-chao').setOrigin(0).setDepth(-90);
-    scene.add.image(0, 0, 'vila-frente').setOrigin(0).setDepth(-70);
-    scene.add.image(0, 0, 'vila-copas').setOrigin(0).setDepth(1300);
+    const { caixa } = scene.cache.json.get('praca-ambiente');
+    for (const [key, depth] of [['vila-frente', -70], ['vila-copas', 1300]] as const) {
+      for (const [x, y, w, h] of [[0, 0, caixa.x, caixa.altura], [0, caixa.altura, map.widthInPixels, map.heightInPixels - caixa.altura]]) {
+        scene.add.image(0, 0, key).setOrigin(0).setDepth(depth).setCrop(x, y, w, h);
+      }
+    }
     desenharPraca(scene);
     if (dados) this.animar(dados);
   }
@@ -42,7 +46,8 @@ export class VilaAmbiente {
     for (const [i, chama] of d.chamas.entries()) {
       const { caixa } = scene.cache.json.get('praca-ambiente');
       const naPraca = chama.x >= caixa.x && chama.x < caixa.x + caixa.largura && chama.y >= caixa.y && chama.y < caixa.y + caixa.altura;
-      const diametro = naPraca ? 12 : 46;
+      if (naPraca) continue;
+      const diametro = 46;
       const brilho = scene.add.image(chama.x, chama.y, 'luz-pixel').setDisplaySize(diametro, diametro).setTint(0xffb347)
         .setBlendMode(Phaser.BlendModes.ADD).setDepth(-55).setAlpha(0.3);
       scene.tweens.add({ targets: brilho, alpha: 0.5, scale: brilho.scale * 1.12, duration: 300 + (i * 53) % 300, yoyo: true, repeat: -1 });
@@ -67,7 +72,8 @@ export class VilaAmbiente {
         scale: { start: 0.05, end: 0.01 }, alpha: { start: 1, end: 0 }, tint: 0xffa040, blendMode: 'ADD'
       }).setDepth(-50);
     }
-    for (const b of d.bandeiras) this.bandeira(b.x, b.y, b.cor, b.curta ? 12 : 20);
+    const { caixa } = scene.cache.json.get('praca-ambiente');
+    for (const b of d.bandeiras) if (b.x < caixa.x || b.y >= caixa.altura) this.bandeira(b.x, b.y, b.cor, b.curta ? 12 : 20);
     for (const p of d.placas) this.placa(p.x, p.y, p.texto);
   }
 

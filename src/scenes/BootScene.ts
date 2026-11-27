@@ -24,6 +24,10 @@ export class BootScene extends Phaser.Scene {
     this.load.image('adriel', 'tiles/adriel.png');
     for (const nome of ['chao', 'frente', 'copas']) this.load.image('vila-' + nome, 'arte/vila-' + nome + '.png');
     for (const nome of ['chao', 'frente', 'copas']) this.load.image('praca-' + nome, 'arte/praca-' + nome + '.png');
+    for (const nome of ['grakkar', 'varkhaz', 'velak']) {
+      this.load.spritesheet('vortice-' + nome, 'arte/vortice-' + nome + '.png', {frameWidth: 96, frameHeight: 128});
+      this.load.image('aura-' + nome, 'arte/aura-' + nome + '.png');
+    }
     this.load.json('praca-ambiente', 'maps/praca-ambiente.json');
     this.load.json('cidade-ambiente', 'maps/cidade-ambiente.json');
     this.load.image('cenarios', 'tiles/cenarios.png');

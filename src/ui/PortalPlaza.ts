@@ -103,21 +103,13 @@ export class PortalPlaza {
     const { cor, nome } = estilo;
     const trancado = item.estado === 'trancada';
 
-    const luz = this.track(scene.add.image(x, y - 76, 'luz-pixel')
-      .setDisplaySize(50, 115).setTint(cor).setBlendMode(Phaser.BlendModes.ADD).setDepth(-5)
-      .setAlpha(trancado ? .12 : .24));
-    scene.tweens.add({
-      targets: luz, alpha: trancado ? .22 : .44,
-      duration: 870 + item.ordem * 160, ease: 'Sine.InOut', yoyo: true, repeat: -1
-    });
-    for (let i = 0; i < 5; i++) {
-      const chispa = this.track(scene.add.rectangle(x + (i - 2) * 8, y - 76 + 34 - i * 12,
-        i % 2 ? 2 : 3, i % 2 ? 3 : 4, cor, .65).setBlendMode(Phaser.BlendModes.ADD).setDepth(-4));
-      scene.tweens.add({
-        targets: chispa, y: chispa.y - 22, alpha: .03, delay: 110 * i,
-        duration: 670 + i * 81, repeatDelay: 120 * i, repeat: -1
-      });
+    const chave = 'vortice-' + nome.toLowerCase();
+    const vortice = this.track(scene.add.sprite(x - 48, y - 144, chave).setOrigin(0).setDepth(-79));
+    if (!scene.anims.exists(chave)) {
+      scene.anims.create({ key: chave, frames: scene.anims.generateFrameNumbers(chave, {start: 0, end: 11}), frameRate: 6, repeat: -1 });
     }
+    vortice.play(chave).setAlpha(trancado ? .74 : 1);
+    vortice.anims.timeScale = trancado ? .52 : 1;
 
     const sinais = this.sinais({ x, y }, item, estilo);
     this.marcas.set(item.ordem, { estado: item.estado, sinais });
@@ -167,10 +159,6 @@ export class PortalPlaza {
       scene.tweens.add({ targets: add(scene.add.ellipse(x, y - 8, 70, 16, 0xff6838, 0.16).setBlendMode(Phaser.BlendModes.ADD).setDepth(-6)), alpha: 0.32, duration: 800, yoyo: true, repeat: -1 });
       sinais.push('brasas', 'calor');
     } else { // Covil: névoa violeta ao pé do arco e brilho de cristal
-      for (let i = 0; i < 3; i++) {
-        const nevoa = add(scene.add.image(x - 30 + i * 30, y - 10 + (i % 2) * 6, 'luz-pixel').setDisplaySize(64, 22).setTint(cor).setAlpha(0.2).setDepth(-3));
-        scene.tweens.add({ targets: nevoa, x: nevoa.x + (i % 2 ? -22 : 22), alpha: 0.05, duration: 2600 + i * 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      }
       for (const [dx, dy] of [[-30, -36], [28, -50], [-26, -80]]) { const brilho = add(scene.add.rectangle(x + dx, y + dy, 2, 2, 0xe6d2ff, 1).setDepth(-3)); scene.tweens.add({ targets: brilho, alpha: 0, duration: 600 + Math.abs(dx) * 20, yoyo: true, repeat: -1 }); }
       sinais.push('nevoa', 'cristais');
     }
