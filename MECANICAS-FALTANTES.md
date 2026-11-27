@@ -167,6 +167,13 @@ têm monstros comuns.
 - **Aceite:** os números ficam em `src/config/`. Fechar o jogo durante a tela de morte não duplica
   nem apaga a penalidade.
 
+### [ ] 2.4c Áudio de chefes e Vila
+> Pedido: música da Vila e das lutas sem emenda, sons dos chefes e Velak com a música da fase 4.
+
+- Vila de Adriel: Cântico das Ruínas em loop sem silêncio na volta. Arena do Varkhaz: rugido na entrada, música da luta em loop só na arena (para ao sair), som "Varkhaz Die" ao morrer.
+- Velak: morte da forma de dragão da fase 1 toca o som próprio; o dragão não encolhe depois; fases 2, 3 e 4 tocam a música da fase 4.
+- **Aceite:** roteiros `2.4c-front.mjs` e `2.4c-qa.mjs` passam no `revisar` e no instalado.
+
 ### [x] L.1 Launcher novo (pedido do usuário, 26/11/2026; ligada à 6.2; fazer antes da 2.5) — feito em 0f9d222 + 489e990 + 98e793b + 9aae2c4
 - Launcher = app de desktop (Electron), janela gráfica simples com a arte do jogo (pixel art, logo, fundo).
 - Mostra a versão do jogo, botão ATUALIZAR e, ao lado, botão JOGAR. Mensagens: "Verificando…", "Atualizando…",
