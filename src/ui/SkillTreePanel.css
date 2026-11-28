@@ -9,7 +9,7 @@
   z-index: 2;
   inset: 0;
   overflow: auto;
-  padding: clamp(12px, 2vh, 22px) max(20px, calc((100% - 1140px) / 2));
+  padding: clamp(12px, 2vh, 22px) 20px;
   background:
     linear-gradient(rgb(12 10 13 / var(--sombra-fundo)), rgb(12 10 13 / var(--sombra-fundo))),
     var(--fundo-classe) center / cover no-repeat fixed #141215;
@@ -17,6 +17,14 @@
   color-scheme: dark;
   font: 16px system-ui, sans-serif;
   touch-action: pan-y;
+
+  .arvore-conteudo {
+    --escala: clamp(1, min(100vw / 1376px, 100dvh / 768px), 3);
+    width: 100%;
+    max-width: 1140px;
+    margin-inline: auto;
+    zoom: var(--escala);
+  }
 
   &[data-caminho="mago"], &[data-caminho="bruxo"] {
     --sombra-mapa: .56;
@@ -73,7 +81,7 @@
   .arvore-filtros button { padding-inline: 10px; }
   .arvore-campo {
     position: relative;
-    height: clamp(415px, 55dvh, 625px);
+    height: clamp(415px, calc(55dvh / var(--escala, 1)), 625px);
     overflow: hidden;
     border-block: 1px solid #574536;
   }
