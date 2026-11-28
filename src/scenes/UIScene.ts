@@ -236,6 +236,7 @@ export class UIScene extends Phaser.Scene {
 
   private closeModal(keepPaused = false): void {
     if (!keepPaused && (this.mode === 'pause' || this.mode === 'dev-items')) this.scene.resume('Game');
+    if (this.mode === 'bag') this.interfaceHeroi?.mostrarMochila(false);
     this.inventoryPanel.close();
     this.modal?.destroy();
     this.modal = undefined;
@@ -246,6 +247,7 @@ export class UIScene extends Phaser.Scene {
     const keepPaused = mode === 'dev-items' && this.mode === 'dev-items';
     this.closeModal(keepPaused);
     this.mode = mode;
+    if (mode === 'bag') this.interfaceHeroi?.mostrarMochila(true);
     if (mode === 'dev-items' && !keepPaused) this.scene.pause('Game');
     const veil = this.add.rectangle(0, 0, 480, mode === 'bag' ? 201 : 270, 0x120c0b, mode === 'menu' ? 0.51 : 0.68)
       .setOrigin(0).setInteractive();

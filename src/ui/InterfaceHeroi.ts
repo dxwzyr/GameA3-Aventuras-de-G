@@ -9,6 +9,8 @@ export class InterfaceHeroi {
   private readonly habilidades: Phaser.GameObjects.Image[] = [];
   private readonly recarga: Phaser.GameObjects.Graphics;
   private readonly ouro: Phaser.GameObjects.Text;
+  private readonly placaOuro: Phaser.GameObjects.Image;
+  private readonly elementosMapa: Phaser.GameObjects.Components.Visible[];
   private readonly mini: Phaser.GameObjects.Image;
   private readonly pontos: Phaser.GameObjects.Graphics;
   private readonly formatoOuro = new Intl.NumberFormat('pt-BR');
@@ -28,7 +30,7 @@ export class InterfaceHeroi {
         .on('pointerdown', (p: Phaser.Input.Pointer) => { if (p.leftButtonDown() && !bloqueada()) usar(); });
 
     imagem(240, 226.5, 'barra', 480, 87);
-    imagem(38, 181, 'ouro', 70, 22);
+    this.placaOuro = imagem(38, 181, 'ouro', 70, 22);
     this.ouro = texto(47, 181, 12);
     acao(37, 231, 72, 74, mochila);
     for (const [i, y] of [223, 244].entries()) {
@@ -50,15 +52,24 @@ export class InterfaceHeroi {
     const { mapa: regiao } = mundo.progress;
     const mascara = scene.make.graphics({}).fillStyle(0xffffff).fillCircle(this.mapaX, this.mapaY, this.raio);
     const recorte = mascara.createGeometryMask();
-    scene.add.circle(this.mapaX, this.mapaY, this.raio, 0x17171b);
+    const fundo = scene.add.circle(this.mapaX, this.mapaY, this.raio, 0x17171b);
     this.mini = scene.add.image(0, 0, 'radar-' + regiao).setOrigin(0).setMask(recorte);
     this.pontos = scene.add.graphics().setMask(recorte);
-    imagem(this.mapaX, this.mapaY, 'aro', 80, 80);
-    scene.add.rectangle(this.mapaX, 81, 85, 12, 0x151319, 0.94).setStrokeStyle(1, 0x655849);
+    const aro = imagem(this.mapaX, this.mapaY, 'aro', 80, 80);
+    const placa = scene.add.rectangle(this.mapaX, 81, 85, 12, 0x151319, 0.94).setStrokeStyle(1, 0x655849);
     const nome = texto(this.mapaX, 81, 11, mundo.location);
     nome.setScale(Math.min(1, 81 / nome.width));
-    acao(this.mapaX, 44, 85, 88, mapa);
+    const zona = acao(this.mapaX, 44, 85, 88, mapa);
+    this.elementosMapa = [fundo, this.mini, this.pontos, aro, placa, nome, zona];
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { recorte.destroy(); mascara.destroy(); });
+  }
+
+  mostrarMochila(aberta: boolean): void {
+    const x = aberta ? 138 : 38;
+    const y = aberta ? 26 : 181;
+    this.placaOuro.setPosition(x, y).setDepth(aberta ? 21 : 0);
+    this.ouro.setPosition(x + 9, y).setDepth(aberta ? 21 : 0);
+    this.elementosMapa.forEach(elemento => elemento.setVisible(!aberta));
   }
 
   atualizarHabilidades(): void {
