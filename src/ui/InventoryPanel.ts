@@ -8,7 +8,7 @@ import { quantidadeNoEspaco, type Consumables } from '../systems/Consumables';
 import { consumiveis } from '../config/consumiveis';
 
 type Label = Phaser.GameObjects.BitmapText;
-type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image; count?: Label };
+type Cell = { hit: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image; count?: Label; embutida: boolean; itemAtual?: string | null };
 
 export interface InventoryWorld {
   playing: boolean;
@@ -85,32 +85,39 @@ export class InventoryPanel {
     const layer = this.ui.open(mode);
     this.mode = mode;
     const hasAmmoTab = !shop || shop === 'ferreiro';
-    layer.add([
-      scene.add.image(240, 134, shop ? 'arte-loja' : 'arte-menu').setDisplaySize(346, 223),
-      pixelFrame(scene, 82, 40, 316, 189).setAlpha(0.98),
-      this.ui.label(96, 49, shop === 'ferreiro' ? 'Bram, ferreiro de armas' : shop ? 'Alda, loja de itens' : 'Inventário', 13, gold),
-      this.ui.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar ou para os atalhos F1 a F5.', 8, muted),
-      this.ui.button(363, 45, 23, 'X', () => this.ui.closeModal()),
-      this.ui.label(96, 86, 'MOCHILA', 9, gold),
-      this.ui.label(216, 86, showAmmo ? (shop ? 'ESTOQUE' : 'ALJAVA') : shop ? 'MERCADORIAS' : 'EQUIPAMENTO', 9, gold)
-    ]);
-    if (hasAmmoTab) {
-      const nextTab = showAmmo ? (shop ? 'Armas' : 'Equipar') : 'Munição';
-      layer.add(this.ui.button(315, 76, 69, nextTab, () => this.inventory(mode, shop, !showAmmo, page)));
+    const equipado = !shop && !showAmmo;
+    if (equipado) {
+      layer.add(scene.add.image(40, 4, 'interface', 'inventario').setOrigin(0).setDisplaySize(400, 199));
+      // A aljava abre a munição e os atalhos; o retrato fecha a mochila.
+      const aljava = scene.add.image(227, 28, 'municao-ui', ammunition[ammoIds[0]].frame)
+        .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.inventory('bag', undefined, true));
+      const fechar = scene.add.zone(36, 233, 70, 65).setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => this.ui.closeModal());
+      layer.add([aljava, fechar]);
+    } else {
+      layer.add([
+        scene.add.image(240, 134, shop ? 'arte-loja' : 'arte-menu').setDisplaySize(346, 223),
+        pixelFrame(scene, 82, 40, 316, 189).setAlpha(0.98),
+        this.ui.label(96, 49, shop === 'ferreiro' ? 'Bram, ferreiro de armas' : shop ? 'Alda, loja de itens' : 'Inventário', 13, gold),
+        this.ui.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar ou para os atalhos F1 a F5.', 8, muted),
+        this.ui.button(363, 45, 23, 'X', () => this.ui.closeModal()),
+        this.ui.label(96, 86, 'MOCHILA', 9, gold),
+        this.ui.label(216, 86, showAmmo ? (shop ? 'ESTOQUE' : 'ALJAVA') : shop ? 'MERCADORIAS' : 'EQUIPAMENTO', 9, gold)
+      ]);
+      if (hasAmmoTab) {
+        const nextTab = showAmmo ? (shop ? 'Armas' : 'Equipar') : 'Munição';
+        layer.add(this.ui.button(315, 76, 69, nextTab, () => this.inventory(mode, shop, !showAmmo, page)));
+      }
+      this.inventoryDetails = this.ui.label(96, 207, '', 9, muted);
+      layer.add(this.inventoryDetails);
     }
-    if (!shop && !showAmmo) {
-      layer.add(scene.add.image(148, 150, 'arte-mochila').setDisplaySize(115, 105).setAlpha(0.48));
-      layer.add(scene.add.image(284, 146, 'arte-equipamento').setDisplaySize(152, 104).setAlpha(0.33));
-    }
-    this.inventoryDetails = this.ui.label(96, 207, '', 9, muted);
-    layer.add(this.inventoryDetails);
     for (let i = 0; i < bagSize; i++) {
-      const x = 96 + (i % 4) * 26;
-      const y = 101 + Math.floor(i / 4) * 20;
+      const x = equipado ? 67 + (i % 5) * 33.3 : 96 + (i % 4) * 26;
+      const y = equipado ? 44 + Math.floor(i / 5) * 37 : 101 + Math.floor(i / 4) * 20;
       const cell = this.cell(x, y, () => {
         const id = this.world.progress.mochila[i];
         return id ? getItem(id) : undefined;
-      });
+      }, equipado);
       cell.count = this.ui.label(x + 22, y + 10, '', 8).setOrigin(1, 0);
       layer.add([cell.hit, cell.icon, cell.count]);
       this.bagCells.push(cell);
@@ -151,7 +158,7 @@ export class InventoryPanel {
         });
       }
     }
-    if (!shop && this.world.consumables) {
+    if (!shop && showAmmo && this.world.consumables) {
       for (let a = 0; a < consumiveis.atalhos; a++) {
         const x = 272 + a * 22;
         const cell = this.cell(x, 203, () => {
@@ -210,36 +217,43 @@ export class InventoryPanel {
         layer.add([hit, icon, label]);
       });
     } else {
-      slots.forEach((slot, index) => {
-        const x = 216 + (index % 2) * 86;
-        const y = 101 + Math.floor(index / 2) * 31;
+      const locais: Record<Slot, [number, number]> = {
+        elmo: [261, 47], armadura: [261, 91], arma: [261, 137],
+        escudo: [381, 47], 'calças': [381, 91], botas: [381, 137]
+      };
+      slots.forEach(slot => {
+        const [x, y] = locais[slot];
         const cell = this.cell(x, y, () => {
           const id = this.world.progress.equipamento[slot];
           return id ? getItem(id) : undefined;
-        });
+        }, true);
         cell.hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
           if (pointer.leftButtonDown()) this.world.unequip(slot);
         });
         this.gearCells.set(slot, cell);
-        layer.add([cell.hit, cell.icon, this.ui.label(x + 28, y + 3, slot, 8, muted)]);
+        layer.add([cell.hit, cell.icon]);
       });
     }
     this.refreshInventory();
   }
 
-  private cell(x: number, y: number, item: () => Item | undefined): Cell {
-    const hit = this.ui.box(x, y, 23, 18, 0x362922, 0x74573b).setInteractive({ useHandCursor: true });
+  private cell(x: number, y: number, item: () => Item | undefined, embutida = false): Cell {
+    const hit = this.ui.box(x, y, embutida ? 31 : 23, embutida ? 32 : 18, 0x362922, 0x74573b).setInteractive({ useHandCursor: true });
     const icon = this.ui.scene.add.image(x + 11, y + 9, 'items').setVisible(false);
+    if (embutida) {
+      hit.setFillStyle(0x171319, 0).setStrokeStyle(0);
+      icon.setPosition(x + 15.5, y + 16);
+    }
     hit.on('pointerover', (pointer: Phaser.Input.Pointer) => {
       hit.setStrokeStyle(1, gold);
       const current = item();
       if (current && !this.dragIcon) this.showTooltip(pointer, current);
     });
     hit.on('pointerout', () => {
-      hit.setStrokeStyle(1, 0x74573b);
+      hit.setStrokeStyle(embutida ? 0 : 1, 0x74573b);
       this.hideTooltip();
     });
-    return { hit, icon };
+    return { hit, icon, embutida };
   }
 
   private uiPoint(pointer: Phaser.Input.Pointer): Phaser.Math.Vector2 {
@@ -268,8 +282,15 @@ export class InventoryPanel {
   private refreshInventory(): void {
     const progress = this.world.progress;
     const update = (cell: Cell, id?: string | null) => {
+      if (cell.itemAtual === (id ?? null)) return;
+      cell.itemAtual = id ?? null;
       const item = id ? getItem(id) : undefined;
-      showItemIcon(cell.icon, item).setVisible(Boolean(item));
+      if (item && cell.embutida && this.ui.scene.textures.get('interface').has(item.id)) {
+        showItemIcon(cell.icon);
+        cell.icon.setTexture('interface', item.id).setDisplaySize(27, 28).setVisible(true);
+      } else {
+        showItemIcon(cell.icon, item).setScale(1).setVisible(Boolean(item));
+      }
     };
     this.bagCells.forEach((cell, index) => {
       update(cell, progress.mochila[index]);

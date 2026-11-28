@@ -44,7 +44,7 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Shift | Esquivar um tile na direção do movimento ou para onde o guerreiro está virado |
 | Botão direito no monstro | Marcar ou desmarcar o alvo para mirar e usar habilidades |
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
-| I | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
+| I ou clique no retrato | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
 | 1–4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
 | T | Alternar entre as munições compatíveis em estoque |
@@ -53,7 +53,7 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 
 O progresso normal é salvo a cada dez segundos, ao sair e após ações como comprar ou equipar itens. Ao cair, você acorda na vila com seu equipamento e progresso. Se fechar o jogo durante uma luta com Varkhaz, **Continuar** começa na cripta. A vitória dá XP, ouro e a Lança de Varkhaz. Se a mochila estiver cheia, a lança fica no Pico das Cinzas e reaparece ao voltar até ser recolhida.
 
-O minimapa mostra o jogador em branco, lojas em verde, inimigos em vermelho e saídas em dourado. Na arena, saia dos tiles marcados antes do impacto. A segunda fase alterna o sopro com ondas de brasas ao redor do dragão.
+O minimapa circular acompanha o jogador com uma seta clara e mostra lojas em verde, inimigos em vermelho e saídas em dourado. Na arena, saia dos tiles marcados antes do impacto. A segunda fase alterna o sopro com ondas de brasas ao redor do dragão.
 
 ## Exploração e pausa
 
@@ -63,13 +63,13 @@ Com o jogo aberto, **Esc** pausa o combate. No menu de pausa, você pode alterna
 
 ## Movimento e combate
 
-O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Golpes, disparos e habilidades do jogador compartilham uma recarga de 0,5 segundo. O contador e a barra no HUD mostram quando o próximo ataque fica disponível. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
+O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Golpes, disparos e habilidades do jogador compartilham uma recarga de 0,5 segundo. Durante a recarga, a sombra sobre os quatro atalhos de ataque recua. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
 
-O visual do guerreiro acompanha a arma e os equipamentos que você veste. O cenário preenche a janela, e a interface compacta se ajusta sem esticar. Use **L** ou clique em **Registro** para expandir as mensagens.
+O visual do guerreiro acompanha a arma e os equipamentos que você veste. O cenário preenche a janela, e a interface compacta se ajusta sem esticar. Use **L** para expandir as mensagens.
 
 ## Combate à distância
 
-Bram vende armas e lotes de munição em abas separadas. Equipe a arma pela mochila e use a aba **Munição** ou **T** para escolher o tipo. O HUD mostra o tipo carregado e a quantidade restante.
+Bram vende armas e lotes de munição em abas separadas. Equipe a arma pela mochila e use o ícone de munição da mochila ou **T** para escolher o tipo. O HUD mostra o tipo carregado e a quantidade restante.
 
 | Arma | Alcance em tiles | Munição |
 | --- | --- | --- |

@@ -18,6 +18,7 @@ interface Espaco {
   recarga: Phaser.GameObjects.Rectangle;
   quantidade: Label;
   sombra: Label;
+  tecla: Label;
 }
 
 /** Barra de 5 atalhos de poção (F1–F5) do HUD: ícone, quantidade, tecla, recarga e veneno. */
@@ -44,8 +45,8 @@ export class PotionBar {
       const recarga = scene.add.rectangle(ex + 1, y + altura - 1, largura - 2, 0, 0x120c0b, 0.72).setOrigin(0, 1);
       const sombra = rotulo(ex + largura, y + altura - 8, '', 0x120c0b).setOrigin(1, 0);
       const quantidade = rotulo(ex + largura - 1, y + altura - 9, '', ivory).setOrigin(1, 0);
-      rotulo(ex + largura / 2 - 5, y + altura + 1, `F${i + 1}`, gold);
-      this.espacos.push({ fundo, icone, recarga, quantidade, sombra });
+      const tecla = rotulo(ex + largura / 2 - 5, y + altura + 1, `F${i + 1}`, gold);
+      this.espacos.push({ fundo, icone, recarga, quantidade, sombra, tecla });
     }
   }
 
@@ -70,6 +71,7 @@ export class PotionBar {
     this.espacos.forEach((espaco, i) => {
       const id = poções.atalho(i);
       const item = id ? getItem(id) : undefined;
+      for (const parte of [espaco.fundo, espaco.recarga, espaco.tecla]) parte.setVisible(Boolean(item));
       const unidades = item ? poções.quantidade(i) : 0;
       showItemIcon(espaco.icone, item).setVisible(Boolean(item)).setAlpha(unidades > 0 ? 1 : 0.35);
       const texto = item ? String(unidades) : '';

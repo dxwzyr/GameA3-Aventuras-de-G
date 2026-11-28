@@ -1,9 +1,8 @@
 import Phaser from 'phaser';
 import { ammunition } from '../config/ranged';
-import { createStatusBar } from '../ui/statusBar';
+import { InterfaceHeroi } from '../ui/InterfaceHeroi';
 import type { Shop } from '../config/items';
 import { clearProgress, loadProgress, newProgress } from '../systems/progress';
-import { resumo } from '../systems/stats';
 import { BossBar, statusGeralDe } from '../ui/BossBar';
 import { buildWorldMapPanel } from '../ui/WorldMapPanel';
 import { defaultPlazaItems, type PlazaSource } from '../ui/PortalPlaza';
@@ -19,7 +18,7 @@ import { InventoryPanel } from '../ui/InventoryPanel';
 import { PotionBar } from '../ui/PotionBar';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
 import { SkillTreePanel } from '../ui/SkillTreePanel';
-import { hibridaDaArvore, novaArvore } from '../systems/SkillTree';
+import { novaArvore } from '../systems/SkillTree';
 import { StatusPanel } from '../ui/StatusPanel';
 import { DeathBanner } from '../ui/DeathBanner';
 import { DebuffIcons, alternarMarca } from '../ui/DebuffIcons';
@@ -37,30 +36,21 @@ export class UIScene extends Phaser.Scene {
   private statusPanel!: StatusPanel;
   private skillTreePanel!: SkillTreePanel;
   private entrada?: Phaser.GameObjects.Image;
-  private dica?: Label;
   private modal?: Phaser.GameObjects.Container;
   private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'status' | 'skills' | null = null;
-  private bars: ReturnType<typeof createStatusBar>[] = [];
-  private stats: Label[] = [];
-  private statGhosts: Phaser.GameObjects.Rectangle[] = [];
-  private statFills: Phaser.GameObjects.Image[] = [];
+  private interfaceHeroi?: InterfaceHeroi;
+  private avisoAte = 0;
   private message?: Label;
-  private connection?: Label;
   private lastMessage = '';
   private logExpanded = false;
   private logPanel?: Phaser.GameObjects.NineSlice;
   private ammoHud?: Label;
   private ammoIcon?: Phaser.GameObjects.Image;
-  private minimapDots?: Phaser.GameObjects.Graphics;
   private bossBar?: BossBar;
   private potionBar?: PotionBar;
   private deathBanner?: DeathBanner;
   private debuffIcons?: DebuffIcons;
   private flightStatus?: Label;
-  private atalhosSkills: { icone: Phaser.GameObjects.Image; tecla: Label }[] = [];
-  private hudSound?: Label;
-  private cooldownLabel?: Label;
-  private cooldownFill?: Phaser.GameObjects.Rectangle;
 
   constructor() { super('UI'); }
 
@@ -129,28 +119,17 @@ export class UIScene extends Phaser.Scene {
       },
       save: () => {
         world.save();
-        this.atualizarIconesSkills();
+        this.interfaceHeroi?.atualizarHabilidades();
       }
     });
-    this.atalhosSkills = [];
-    this.dica = undefined;
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
-    this.minimapDots = undefined;
     this.bossBar = undefined;
     this.potionBar = undefined;
     this.deathBanner = new DeathBanner(this, (x, y, w, title, run, primary) => this.button(x, y, w, title, run, primary), () => this.world.muted);
     this.debuffIcons = undefined;
     this.flightStatus = undefined;
-    this.hudSound = undefined;
-    this.cooldownLabel = undefined;
-    this.cooldownFill = undefined;
-    this.bars = [];
-    this.stats = [];
-    this.statFills = [];
-    this.statGhosts = [];
     this.message = undefined;
-    this.connection = undefined;
     this.lastMessage = '';
     this.logExpanded = false;
     this.logPanel = undefined;
@@ -268,7 +247,7 @@ export class UIScene extends Phaser.Scene {
     this.closeModal(keepPaused);
     this.mode = mode;
     if (mode === 'dev-items' && !keepPaused) this.scene.pause('Game');
-    const veil = this.add.rectangle(0, 0, 480, 270, 0x120c0b, mode === 'menu' ? 0.51 : 0.68)
+    const veil = this.add.rectangle(0, 0, 480, mode === 'bag' ? 201 : 270, 0x120c0b, mode === 'menu' ? 0.51 : 0.68)
       .setOrigin(0).setInteractive();
     this.modal = this.add.container(0, 0, [veil]).setDepth(20);
     return this.modal;
@@ -337,93 +316,23 @@ export class UIScene extends Phaser.Scene {
     ]);
   }
 
-  private botaoSkill(x: number, largura: number, tecla: string, usar: () => void): void {
-    const botao = this.button(x, 215, largura, tecla, usar);
-    const icone = this.add.image(largura / 2, 8, 'habilidades').setDisplaySize(14, 14);
-    botao.add(icone);
-    this.atalhosSkills.push({ icone, tecla: botao.getAt(1) as Label });
-  }
-
-  private atualizarIconesSkills(): void {
-    const arvore = this.world.progress.arvore;
-    const ids = [hibridaDaArvore(arvore)?.id, arvore.ultimate, ...arvore.ativas];
-    this.atalhosSkills.forEach(({ icone, tecla }, i) => {
-      const id = ids[i];
-      icone.setVisible(Boolean(id));
-      if (id) icone.setFrame(id).setDisplaySize(14, 14);
-      tecla.setY(id ? 18 : 10).setFontSize(id ? 8 : 10);
-    });
-  }
-
   private hud(): void {
-    pixelFrame(this, 8, 8, 121, 49).setAlpha(0.94);
-    this.stats.push(this.label(15, 9, '', 8, gold));
-    for (const [index, title, color] of [[0, 'VIDA', 0xd65e5a], [1, 'MANA', 0x6d9fc6], [2, 'XP', 0xcfa25c]] as const) {
-      const y = 24 + index * 10;
-      this.label(15, y - 6, title, 8, muted);
-      this.bars[index] = createStatusBar(this, 65, y, index === 2 ? color : 0x604034, 39);
-      if (index < 2) {
-        this.statGhosts[index] = this.add.rectangle(45, y, 39, 5, index === 0 ? 0xffad57 : 0x91d5c1)
-          .setOrigin(0, 0.5);
-        this.statFills[index] = this.add.image(45, y, index === 0 ? 'arte-vida' : 'arte-mana')
-          .setOrigin(0, 0.5).setDisplaySize(39, 5);
-      }
-      this.stats.push(this.label(123, y - 6, '', 8, ivory).setOrigin(1, 0));
-    }
-
-    this.dica = this.label(135, 11, '', 8, 0xffe28a);
-    this.cooldownLabel = this.label(15, 46, 'ATAQUE PRONTO', 8, gold);
-    this.cooldownFill = this.add.rectangle(9, 55, 119, 2, gold).setOrigin(0);
-    this.ammoIcon = this.add.image(14, 65, 'municao-ui').setVisible(false);
-    this.ammoHud = this.label(23, 59, '', 8, ivory).setInteractive({ useHandCursor: true });
-    this.ammoHud.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.leftButtonDown() && !this.blocksMovement) this.world.cycleAmmo();
-    });
-
-    const mapX = 445;
-    const mapY = 32;
-    pixelFrame(this, mapX - 29, mapY - 28, 57, 56);
-    this.add.image(mapX, mapY, `mini-${this.world.progress.mapa}`).setDisplaySize(40, 22);
-    this.minimapDots = this.add.graphics();
-    this.add.image(mapX, mapY, 'arte-bussola').setDisplaySize(60, 60);
-    this.label(469, 60, this.world.location, 8, ivory).setOrigin(1, 0);
-    this.label(469, 70, 'M Mapa', 8, gold).setOrigin(1, 0);
-    this.add.zone(433, 42, 74, 78).setInteractive({ useHandCursor: true })
-      .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        if (pointer.leftButtonDown()) this.toggleWorldMap();
-      });
-    this.connection = this.label(469, 81, '', 8, ivory).setOrigin(1, 0);
-
-    this.logPanel = pixelFrame(this, 8, 223, 235, 39).setAlpha(0.94);
-    this.button(14, 226, 58, 'L Registro', () => this.toggleLog());
-    this.message = this.label(78, 225, '', 8).setMaxWidth(158, 32);
-
-    this.button(245, 215, 55, 'K Árvore', () => this.toggleSkills());
-    this.botaoSkill(303, 21, 'H', () => this.useClassAbility('hibrida'));
-    this.botaoSkill(327, 21, 'U', () => this.useClassAbility('ultimate'));
-    ['1', '2', '3', '4'].forEach((key, index) => {
-      this.botaoSkill(351 + 29 * index, 26, key, () => this.world.useAbility(index));
-    });
-    this.atualizarIconesSkills();
-    this.button(351, 240, 79, 'I Mochila', () => this.toggleBag());
-    const audioButton = this.button(433, 240, 31, this.world.muted ? 'Mudo' : 'Som', () => {
-      this.world.toggleAudio();
-      this.hudSound?.setText(this.world.muted ? 'Mudo' : 'Som');
-    });
-    this.hudSound = audioButton.getAt(1) as Label;
-    if (this.world.devMode) {
-      this.button(280, 240, 67, 'F8 Dev', () => this.toggleDev());
-      this.flightStatus = this.label(15, 73, '', 8, 0xa7ecff);
-    }
+    this.interfaceHeroi = new InterfaceHeroi(this, this.world, () => this.toggleBag(),
+      () => this.toggleWorldMap(), () => this.toggleSkills(), () => this.blocksMovement);
+    this.ammoIcon = this.add.image(12, 20, 'municao-ui').setVisible(false);
+    this.ammoHud = this.label(22, 15, '', 8).setInteractive({ useHandCursor: true });
+    this.ammoHud.on('pointerdown', () => { if (!this.blocksMovement) this.world.cycleAmmo(); });
+    this.logPanel = pixelFrame(this, 6, 36, 235, 65).setVisible(false);
+    this.message = this.label(10, 40, '', 8).setMaxWidth(226, 32);
+    if (this.world.devMode) this.flightStatus = this.label(8, 3, '', 8, 0xa7ecff);
     this.bossBar = new BossBar(this);
-    this.potionBar = new PotionBar(this, () => this.world.consumables);
-    this.debuffIcons = new DebuffIcons(this, () => this.world.progress.debuffs);
+    this.potionBar = new PotionBar(this, () => this.world.consumables, 78, 166);
+    this.debuffIcons = new DebuffIcons(this, () => this.world.progress.debuffs, 8, 112);
   }
 
   private toggleLog(): void {
     this.logExpanded = !this.logExpanded;
-    this.logPanel?.setPosition(8, this.logExpanded ? 181 : 223).setSize(this.logExpanded ? 326 : 235, this.logExpanded ? 81 : 39);
-    this.message?.setPosition(78, this.logExpanded ? 186 : 225).setMaxWidth(this.logExpanded ? 243 : 158, 32);
+    this.logPanel?.setVisible(this.logExpanded);
     this.lastMessage = '';
   }
 
@@ -445,7 +354,6 @@ export class UIScene extends Phaser.Scene {
     const sound = this.button(119, 108, 116, soundLabel(), () => {
       this.world.toggleAudio();
       (sound.getAt(1) as Label).setText(soundLabel());
-      this.hudSound?.setText(this.world.muted ? 'Mudo' : 'Som');
     });
     const displayLabel = () => document.fullscreenElement ? 'Modo janela' : 'Tela cheia';
     const display = this.button(245, 108, 116, displayLabel(), () => {
@@ -489,19 +397,6 @@ export class UIScene extends Phaser.Scene {
     else if (!this.mode || this.mode === 'dev-items') this.devToolsPanel.showPanel();
   }
 
-  private updateMinimap(): void {
-    if (!this.minimapDots) return;
-    const { width, height, markers } = this.world.minimap;
-    this.minimapDots.clear();
-    for (const { tile, color } of markers) {
-      const radius = color === 0xfaf8e0 ? 1.5 : 0.85;
-      const x = 425 + ((tile.x + 0.5) / width) * 40;
-      const y = 21 + ((tile.y + 0.5) / height) * 22;
-      this.minimapDots.fillStyle(0x1d1010).fillCircle(x, y, radius + 1);
-      this.minimapDots.fillStyle(color).fillCircle(x, y, radius);
-    }
-  }
-
   private toggleBag(): void {
     this.inventoryPanel.toggleBag();
   }
@@ -509,12 +404,7 @@ export class UIScene extends Phaser.Scene {
   update(time: number): void {
     tickItemIcons(time);
     if (!this.world.playing) return;
-    this.updateMinimap();
-    const cooldown = this.world.attackCooldown;
-    const ready = cooldown.remaining === 0;
-    this.cooldownLabel?.setText(ready ? 'ATAQUE PRONTO' : `RECARGA  ${(Math.ceil(cooldown.remaining / 100) / 10).toFixed(1).replace('.', ',')} s`)
-      .setTint(ready ? gold : 0xffb68e);
-    this.cooldownFill?.setDisplaySize(119 * cooldown.progress, 2).setFillStyle(ready ? gold : 0xe98553);
+    this.interfaceHeroi?.atualizar();
     const selectedAmmo = this.world.selectedAmmo;
     this.ammoIcon?.setVisible(Boolean(selectedAmmo));
     this.ammoHud?.setVisible(Boolean(selectedAmmo));
@@ -528,31 +418,14 @@ export class UIScene extends Phaser.Scene {
     const encounter = this.world.bossStatus;
     if (encounter) this.bossBar?.atualizar(statusGeralDe(encounter));
     else this.bossBar?.esconder();
-    this.connection?.setText(this.world.onlineStatus);
-    const r = resumo(this.world.progress);
-    const { vida, mana } = this.world.progress;
-    const maximum = [r.vidaMax, r.manaMax, r.xpProximo];
-    this.dica?.setText(r.pontosLivres > 0 ? `C: pontos livres ${r.pontosLivres}` : '');
-    this.stats[0]?.setText(`NÍVEL ${r.nivel}`);
-    [vida, mana, r.xp].forEach((value, index) => {
-      const ratio = value / maximum[index];
-      this.bars[index]?.setValue(index === 2 ? ratio : 0);
-      const fill = this.statFills[index];
-      if (fill) {
-        const ghost = this.statGhosts[index];
-        const target = Math.round(39 * ratio);
-        ghost.setDisplaySize(Math.max(target, ghost.displayWidth - 0.22), 5);
-        const visible = Math.round(fill.width * ratio);
-        fill.setCrop(0, 0, visible, fill.height);
-      }
-      this.stats[index + 1]?.setText(`${value}/${maximum[index]}`);
-    });
     const latest = this.world.messages.at(-1) ?? '';
     const message = this.logExpanded ? this.world.messages.join('\n') : latest.length > 78 ? latest.slice(0, 75) + '...' : latest;
     if (message !== this.lastMessage) {
+      this.avisoAte = time + 2500;
       this.lastMessage = message;
       this.message?.setText(message);
     }
+    this.message?.setVisible(!this.mode && (this.logExpanded || time < this.avisoAte));
     this.potionBar?.update();
     this.debuffIcons?.update();
     this.inventoryPanel.update();

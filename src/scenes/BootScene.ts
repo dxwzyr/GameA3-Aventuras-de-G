@@ -15,6 +15,8 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     this.load.setPath(`${import.meta.env.BASE_URL}assets/`);
+    this.load.atlas('interface', 'ui/interface.png', 'ui/interface.json');
+    this.load.font('Grenze', 'ui/grenze.woff2', 'woff2');
     carregarEfeitos(this);
     this.load.atlas('habilidades', 'ui/habilidades.png', 'ui/habilidades.json');
     this.load.spritesheet('boneco-treino', 'characters/boneco-treino.png', { frameWidth: 64, frameHeight: 64 });
@@ -39,6 +41,7 @@ export class BootScene extends Phaser.Scene {
       this.load.tilemapTiledJSON(map, `maps/${map}.json`);
       this.load.audio(`tema-${map}`, `audio/tema-${map}.ogg`);
       if (map !== 'cidade') this.load.image(`fundo-${map}`, `arte/${map}.png`);
+      this.load.image(`radar-${map}`, `ui/radar-${map}.png`);
       this.load.image(`mini-${map}`, `arte/${map}-mini.png`);
     }
     this.load.bitmapFont('pixel', 'ui/pixel.png', 'ui/pixel.xml');
