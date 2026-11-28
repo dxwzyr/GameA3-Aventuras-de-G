@@ -25,7 +25,7 @@ export interface InventoryWorld {
   say(text: string): void;
   buy(id: string, shop: Shop): void;
   unequip(slot: Slot): void;
-  /** Poções: atalhos F1–F5 (arrastar da mochila para um deles). */
+  /** Poções: atalhos F1–F7 (arrastar da mochila para um deles). */
   consumables?: Pick<Consumables, 'atalho' | 'atribuirAtalho'>;
 }
 
@@ -99,7 +99,7 @@ export class InventoryPanel {
         scene.add.image(240, 134, shop ? 'arte-loja' : 'arte-menu').setDisplaySize(346, 223),
         pixelFrame(scene, 82, 40, 316, 189).setAlpha(0.98),
         this.ui.label(96, 49, shop === 'ferreiro' ? 'Bram, ferreiro de armas' : shop ? 'Alda, loja de itens' : 'Inventário', 13, gold),
-        this.ui.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar ou para os atalhos F1 a F5.', 8, muted),
+        this.ui.label(96, 68, shop ? 'Clique no estoque para comprar; na mochila, para vender.' : 'Arraste para equipar ou para os atalhos F1 a F7.', 8, muted),
         this.ui.button(363, 45, 23, 'X', () => this.ui.closeModal()),
         this.ui.label(96, 86, 'MOCHILA', 9, gold),
         this.ui.label(216, 86, showAmmo ? (shop ? 'ESTOQUE' : 'ALJAVA') : shop ? 'MERCADORIAS' : 'EQUIPAMENTO', 9, gold)
@@ -160,18 +160,19 @@ export class InventoryPanel {
     }
     if (!shop && showAmmo && this.world.consumables) {
       for (let a = 0; a < consumiveis.atalhos; a++) {
-        const x = 272 + a * 22;
+        const x = 235 + a * 22;
         const cell = this.cell(x, 203, () => {
           const id = this.world.consumables?.atalho(a);
           return id ? getItem(id) : undefined;
         });
-        cell.hit.setSize(21, 18);
+        const moldura = scene.add.image(x, 203, 'interface', 'slot-pocao').setOrigin(0).setDisplaySize(21, 18);
+        cell.hit.setSize(21, 18).setFillStyle(0x171319, 0);
         cell.hit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
           if (pointer.leftButtonDown() && this.world.consumables?.atalho(a)) this.world.consumables.atribuirAtalho(a, null);
         });
         cell.icon.setX(x + 10);
         this.shortcutCells.push(cell);
-        layer.add([cell.hit, cell.icon, this.ui.label(x + 5, 222, `F${a + 1}`, 8, gold)]);
+        layer.add([moldura, cell.hit, cell.icon, this.ui.label(x + 5, 222, `F${a + 1}`, 8, gold)]);
       }
     }
     if (showAmmo) {

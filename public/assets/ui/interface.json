@@ -1,5 +1,25 @@
 {
   "frames": {
+    "slot-pocao": {
+      "frame": {
+        "x": 418,
+        "y": 119,
+        "w": 78,
+        "h": 93
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 93
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 78,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": false
+    },
     "skill-0": {
       "frame": {
         "x": 0,

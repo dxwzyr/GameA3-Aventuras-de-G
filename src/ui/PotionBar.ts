@@ -13,6 +13,7 @@ const passo = 23;
 
 type Label = Phaser.GameObjects.BitmapText;
 interface Espaco {
+  moldura: Phaser.GameObjects.Image;
   fundo: Phaser.GameObjects.Rectangle;
   icone: Phaser.GameObjects.Image;
   recarga: Phaser.GameObjects.Rectangle;
@@ -21,23 +22,24 @@ interface Espaco {
   tecla: Label;
 }
 
-/** Barra de 5 atalhos de poção (F1–F5) do HUD: ícone, quantidade, tecla, recarga e veneno. */
+/** Barra de atalhos de poção (F1–F7) do HUD: ícone, quantidade, tecla, recarga e veneno. */
 export class PotionBar {
   private readonly espacos: Espaco[] = [];
   private readonly veneno: Label;
 
   constructor(private readonly scene: Phaser.Scene, private readonly poções: () => Consumables | undefined,
-    private readonly x = 351, private readonly y = 180) {
+    private readonly x = 78, private readonly y = 180) {
     const rotulo = (x: number, y: number, texto: string, cor: number) =>
       scene.add.bitmapText(x, y, 'pixel-8', texto, 8).setTint(cor);
     this.veneno = rotulo(x + passo * (consumiveis.atalhos - 1) + largura, y - 10, 'ENVENENADO', verde).setOrigin(1, 0).setVisible(false);
     for (let i = 0; i < consumiveis.atalhos; i++) {
       const ex = x + i * passo;
-      const fundo = scene.add.rectangle(ex, y, largura, altura, 0x362922).setOrigin(0).setStrokeStyle(1, 0x74573b)
+      const moldura = scene.add.image(ex, y, 'interface', 'slot-pocao').setOrigin(0).setDisplaySize(largura, altura);
+      const fundo = scene.add.rectangle(ex, y, largura, altura, 0x171319, 0).setOrigin(0)
         .setInteractive({ useHandCursor: true });
       fundo.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         const poções = this.poções();
-        if (!poções) return;
+        if (!poções?.atalho(i)) return;
         if (pointer.rightButtonDown()) poções.atribuirAtalho(i, null);
         else if (pointer.leftButtonDown()) poções.usarAtalho(i);
       });
@@ -46,7 +48,7 @@ export class PotionBar {
       const sombra = rotulo(ex + largura, y + altura - 8, '', 0x120c0b).setOrigin(1, 0);
       const quantidade = rotulo(ex + largura - 1, y + altura - 9, '', ivory).setOrigin(1, 0);
       const tecla = rotulo(ex + largura / 2 - 5, y + altura + 1, `F${i + 1}`, gold);
-      this.espacos.push({ fundo, icone, recarga, quantidade, sombra, tecla });
+      this.espacos.push({ moldura, fundo, icone, recarga, quantidade, sombra, tecla });
     }
   }
 
@@ -57,8 +59,8 @@ export class PotionBar {
 
   /** Eleva a barra acima do véu dos painéis (para soltar itens nela) ou a devolve ao fundo. */
   setDepth(depth: number): void {
-    for (const { fundo, icone, recarga, quantidade, sombra } of this.espacos) {
-      [fundo, icone, recarga, sombra, quantidade].forEach(objeto => objeto.setDepth(depth));
+    for (const { moldura, fundo, icone, recarga, quantidade, sombra, tecla } of this.espacos) {
+      [moldura, fundo, icone, recarga, sombra, quantidade, tecla].forEach(objeto => objeto.setDepth(depth));
     }
   }
 
@@ -71,7 +73,6 @@ export class PotionBar {
     this.espacos.forEach((espaco, i) => {
       const id = poções.atalho(i);
       const item = id ? getItem(id) : undefined;
-      for (const parte of [espaco.fundo, espaco.recarga, espaco.tecla]) parte.setVisible(Boolean(item));
       const unidades = item ? poções.quantidade(i) : 0;
       showItemIcon(espaco.icone, item).setVisible(Boolean(item)).setAlpha(unidades > 0 ? 1 : 0.35);
       const texto = item ? String(unidades) : '';
@@ -80,7 +81,7 @@ export class PotionBar {
       const pronta = restante <= 0 || !item;
       espaco.recarga.setSize(largura - 2, pronta ? 0 : Math.ceil((altura - 2) * restante / consumiveis.recargaMs));
       const salva = envenenado && item?.consumivel?.efeito === 'antidoto';
-      espaco.fundo.setStrokeStyle(1, salva ? verde : 0x74573b);
+      espaco.fundo.setStrokeStyle(salva ? 1 : 0, verde);
     });
   }
 }

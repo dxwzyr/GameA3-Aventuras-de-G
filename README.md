@@ -47,6 +47,7 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | I ou clique no retrato | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
 | 1–4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
+| F1–F7 | Usar poções ou antídotos. Abra a aljava na mochila e arraste o consumível para um atalho |
 | T | Alternar entre as munições compatíveis em estoque |
 | M ou clique no minimapa | Abrir o mapa geral e ver as regiões descobertas |
 | Esc | Pausar o jogo ou fechar o painel atual |

@@ -76,9 +76,9 @@ export class InterfaceHeroi {
       frame.cutWidth * fracao, frame.cutHeight, x, y, w * fracao, h);
   }
 
-  private texto(texto: string, x: number, y: number, tamanho: number, maximo: number): void {
+  private texto(texto: string, x: number, y: number, tamanho: number, maximo: number, gotico = false): void {
     const ctx = this.ctx;
-    ctx.font = `bold ${tamanho}px system-ui, sans-serif`;
+    ctx.font = gotico ? `${tamanho}px Grenze, Georgia, serif` : `bold ${tamanho}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = '#170f0b';
@@ -112,7 +112,7 @@ export class InterfaceHeroi {
       const y = i === 0 ? 223 : 244;
       const fracao = Phaser.Math.Clamp(valor / maximos[i], 0, 1);
       this.imagem(this.recursos[i], barraX(80), barraY(y - 4), 110 * escalaBarra, 8 * escalaBarra, fracao);
-      this.texto(valor + '/' + maximos[i], barraX(134), barraY(y), 10, 104 * escalaBarra);
+      this.texto(valor + '/' + maximos[i], barraX(134), barraY(y), 12, 104 * escalaBarra, true);
     }
 
     const ataque = this.mundo.attackCooldown;
@@ -133,7 +133,7 @@ export class InterfaceHeroi {
     const x = this.mochilaAberta ? 138 : barraX(38);
     const y = this.mochilaAberta ? 26 : barraY(181);
     this.imagem(this.placaOuro, x - 35 * escalaOuro, y - 11 * escalaOuro, 70 * escalaOuro, 22 * escalaOuro);
-    this.texto(formatoOuro.format(progresso.ouro), x + 9 * escalaOuro, y, 12 * escalaOuro, 42 * escalaOuro);
+    this.texto(formatoOuro.format(progresso.ouro), x + 9 * escalaOuro, y, 14 * escalaOuro, 42 * escalaOuro, true);
 
     if (!this.mochilaAberta) this.desenharMapa();
   }

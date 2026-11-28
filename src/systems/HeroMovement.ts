@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import type { Tile } from './progress';
+import { consumiveis } from '../config/consumiveis';
 import { movimento } from '../config/movimento';
 
 const movementKeys: Record<string, Direction> = {
@@ -8,7 +9,8 @@ const movementKeys: Record<string, Direction> = {
   DOWN: Direction.DOWN, S: Direction.DOWN, RIGHT: Direction.RIGHT, D: Direction.RIGHT
 };
 const movementEntries = Object.entries(movementKeys);
-const keyNames = 'UP,DOWN,LEFT,RIGHT,W,A,S,D,E,ONE,TWO,THREE,FOUR,F1,F2,F3,F4,F5,T,SPACE,SHIFT';
+const teclasPocoes = Array.from({ length: consumiveis.atalhos }, (_, i) => `F${i + 1}`);
+const keyNames = ['UP,DOWN,LEFT,RIGHT,W,A,S,D,E,ONE,TWO,THREE,FOUR,T,SPACE,SHIFT', ...teclasPocoes].join(',');
 const walkSpeed = movimento.walkSpeed;
 
 export interface HeroMovementHost {
@@ -34,7 +36,7 @@ export interface HeroMovementHost {
   cycleAmmo(): void;
   interact(): void;
   useAbility(index: number): void;
-  /** Poção do atalho `index` (F1–F5). */
+  /** Poção do atalho `index` (F1–F7). */
   useConsumable(index: number): void;
   onDodge(): void;
   /** Recarga da esquiva em ms (cai com Agilidade; `stats.recargaEsquivaMs`). */
@@ -86,9 +88,9 @@ export class HeroMovement {
     this.bindDown('SHIFT', () => { this.pendingDodge = this.host.now() + movimento.controlBuffer; });
     this.bindDown('T', () => this.host.cycleAmmo());
     this.bindDown('E', () => this.host.interact());
-    // Habilidades nas teclas 1–4; poções nas teclas F1–F5 (a captura impede o F5 de recarregar a página).
+    // Habilidades nas teclas 1–4; poções nas teclas F1–F7 (a captura impede o F5 de recarregar a página).
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((name, index) => this.bindDown(name, () => this.host.useAbility(index)));
-    for (let index = 0; index < 5; index++) this.bindDown(`F${index + 1}`, () => this.host.useConsumable(index));
+    teclasPocoes.forEach((tecla, i) => this.bindDown(tecla, () => this.host.useConsumable(i)));
     this.scene.input.on('pointerdown', this.pointerDown, this);
   }
 
