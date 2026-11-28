@@ -6,22 +6,20 @@ import {
   alternarPassiva, aprenderSkill, bloqueioSkill, custoSkill, equiparAtiva, equiparUltimate, hibridaDaArvore,
   marcos, novaArvore, pontosDeSkill, progressoArvore, slotsPassivas, tecnica
 } from '../systems/SkillTree';
-import { pixelFrame } from './PixelFrame';
+import './SkillTreePanel.css';
 
 type Aba = 'ativa' | 'passiva' | 'ultimate' | 'hibrida';
-const abas: [Aba, string][] = [['ativa', 'Ativas'], ['passiva', 'Passivas'], ['ultimate', 'Ultimates'], ['hibrida', 'Híbridas']];
-const porPagina = 6;
-const gold = 0xd9ad66;
-const muted = 0xa0ad97;
-const verde = 0xa3d792;
-const aviso = 0xffba96;
+const abas: [Aba, string][] = [['ativa', 'Ativas'], ['passiva', 'Passivas'], ['ultimate', 'Supremas'], ['hibrida', 'Híbridas']];
+const tipos = { base: 'Ativa de base', evolucao: 'Evolução', passiva: 'Passiva', ultimate: 'Suprema', hibrida: 'Híbrida' };
+const estados = { disponivel: 'Disponível', aprendida: 'Aprendida', equipada: 'Equipada', bloqueada: 'Bloqueada' };
+const pontosAtivas = [[50, 84], [27, 70], [72, 70], [49, 59], [16, 51], [84, 51], [49, 39], [26, 24], [72, 24], [49, 12]];
+const pontosOutras = [[50, 77], [25, 60], [75, 60], [35, 36], [66, 31]];
+const ligacoesAtivas = [[0, 1], [0, 2], [0, 3], [1, 4], [2, 5], [3, 6], [4, 7], [6, 7], [6, 8], [5, 8], [7, 9], [8, 9]];
 
 interface RenderArvore {
   readonly scene: Phaser.Scene;
   open(): Phaser.GameObjects.Container;
   close(): void;
-  label(x: number, y: number, text: string, size?: number, color?: number): Phaser.GameObjects.BitmapText;
-  button(x: number, y: number, width: number, title: string, run: () => void, primary?: boolean): Phaser.GameObjects.Container;
 }
 
 interface HostArvore {
@@ -53,164 +51,268 @@ function descricao(skill: Skill, hibrida?: string): string {
   return partes.join('\n');
 }
 
+function elemento<K extends keyof HTMLElementTagNameMap>(tag: K, classe = '', texto = ''): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  el.className = classe;
+  el.textContent = texto;
+  return el;
+}
+
 export class SkillTreePanel {
   private caminho: Caminho = 'guerreiro';
   private aba: Aba = 'ativa';
-  private pagina = 0;
   private selecao?: string;
   private confirmando = false;
   private aviso = '';
+  private painel?: HTMLElement;
+  private readonly recortes = new Map<string, string>();
 
   constructor(private readonly ui: RenderArvore, private readonly host: HostArvore) {}
 
   show(): void {
     this.caminho = this.host.progress().arvore.principal ?? 'guerreiro';
     this.aba = 'ativa';
-    this.pagina = 0;
     this.selecao = undefined;
     this.confirmando = false;
     this.aviso = '';
+    const camada = this.ui.open();
+    const painel = elemento('section', 'arvore-habilidades');
+    painel.setAttribute('role', 'dialog');
+    painel.setAttribute('aria-modal', 'true');
+    painel.setAttribute('aria-label', 'Árvore de habilidades');
+    painel.style.setProperty('--metal', `url("${this.recorte('interface', 'inventario', 402)}")`);
+    painel.style.setProperty('--encaixe', `url("${this.recorte('interface', 'slot-pocao')}")`);
+    this.ui.scene.game.canvas.parentElement!.append(painel);
+    this.painel = painel;
+    camada.once('destroy', () => {
+      painel.remove();
+      this.painel = undefined;
+    });
     this.draw();
+    painel.querySelector<HTMLElement>('[data-chave="fechar"]')?.focus({ preventScroll: true });
   }
 
-  private draw(): void {
-    const { arvore, nivel } = this.host.progress();
-    const { principal } = arvore;
-    const { base, ativas } = progressoArvore(arvore);
-    const pontos = pontosDeSkill(arvore, nivel);
-    const layer = this.ui.open();
-    const dados = caminhos[this.caminho];
-    const evoluiu = base >= marcos.evolucao;
-    const titulo = principal && evoluiu ? caminhos[principal].evolucao : principal ? caminhos[principal].nome : 'Escolha seu caminho';
-    layer.add([
-      pixelFrame(this.ui.scene, 11, 6, 458, 258).setAlpha(.98),
-      this.ui.label(22, 12, 'ÁRVORE DE HABILIDADES', 14, gold),
-      this.ui.button(435, 11, 23, 'X', () => this.ui.close()),
-      this.ui.label(23, 33, titulo, 9, principal ? caminhos[principal].cor : muted),
-      this.ui.label(426, 33, `${ativas}/10 ativas · ${pontos} ${pontos === 1 ? 'ponto' : 'pontos'}`, 9, gold).setOrigin(1, 0)
-    ]);
+  private recorte(atlas: string, nome: string, largura?: number): string {
+    const chave = atlas + '/' + nome;
+    const anterior = this.recortes.get(chave);
+    if (anterior) return anterior;
+    const quadro = this.ui.scene.textures.getFrame(atlas, nome);
+    const canvas = document.createElement('canvas');
+    canvas.width = largura ?? quadro.cutWidth;
+    canvas.height = quadro.cutHeight;
+    canvas.getContext('2d')!.drawImage(quadro.source.image as HTMLImageElement,
+      quadro.cutX, quadro.cutY, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL();
+    this.recortes.set(chave, url);
+    return url;
+  }
 
-    idsCaminhos.forEach((id, i) => {
-      layer.add(this.ui.button(23 + i * 73, 46, 69, caminhos[id].nome, () => {
-        this.caminho = id;
-        this.trocarAba(this.aba);
-      }, id === this.caminho));
-    });
-    abas.forEach(([aba, nome], i) => {
-      layer.add(this.ui.button(23 + i * 77, 72, 72, nome, () => this.trocarAba(aba), this.aba === aba));
-    });
-    if (!principal) {
-      layer.add(this.ui.button(334, 72, 124, 'Escolher caminho', () => this.mudar(() => {
-        this.host.progress().arvore = novaArvore(this.caminho);
-      }), true));
-    } else {
-      const subtitulo = this.caminho === principal ? dados.evolucao : 'Outro caminho';
-      layer.add(this.ui.label(453, 79, subtitulo, 8, dados.cor).setOrigin(1, 0));
-    }
+  private botao(chave: string, rotulo: string, clicar: () => void, ativo?: boolean): HTMLButtonElement {
+    const botao = elemento('button', '', rotulo);
+    botao.type = 'button';
+    botao.dataset.chave = chave;
+    if (ativo !== undefined) botao.setAttribute('aria-pressed', String(ativo));
+    botao.addEventListener('click', clicar);
+    return botao;
+  }
 
-    const hibrida = hibridaDaArvore(arvore);
-    const lista = skills.filter(skill => {
-      if (this.aba === 'hibrida') {
-        return skill.grupo === 'hibrida' && (this.caminho === (principal ?? this.caminho)
+  private lista(principal: Caminho | null): Skill[] {
+    return skills.filter(skill => {
+      if (this.aba === 'hibrida') return skill.grupo === 'hibrida' &&
+        (this.caminho === (principal ?? this.caminho)
           ? skill.caminho === this.caminho
           : skill.caminho === principal && skill.origem === this.caminho);
-      }
       if (skill.caminho !== this.caminho) return false;
       return this.aba === 'ativa' ? skill.grupo === 'base' || skill.grupo === 'evolucao' : skill.grupo === this.aba;
     });
-    const visiveis = lista.slice(this.pagina * porPagina, (this.pagina + 1) * porPagina);
-    const selecionada = visiveis.find(skill => skill.id === this.selecao) ?? visiveis[0];
-    visiveis.forEach((skill, i) => {
-      const comprada = arvore.aprendidas.includes(skill.id);
-      const texto = comprada ? `+ ${skill.nome}` : skill.nome;
-      const selecionar = () => {
-        this.selecao = skill.id;
-        this.aviso = '';
-        this.draw();
-      };
-      const linha = this.ui.button(44, 100 + i * 21, 183, texto, selecionar, selecionada === skill).setScale(1, .91);
-      layer.add([
-        linha,
-        this.ui.scene.add.image(33, 110 + i * 21, 'habilidades', skill.id).setDisplaySize(19, 19)
-          .setInteractive({ useHandCursor: true }).on('pointerdown', selecionar)
-      ]);
-    });
-    if (lista.length > porPagina) {
-      layer.add([
-        this.ui.button(23, 231, 31, '<', () => this.mudarPagina(-1, lista.length)),
-        this.ui.label(65, 238, `${this.pagina + 1}/${Math.ceil(lista.length / porPagina)}`, 8, muted),
-        this.ui.button(93, 231, 31, '>', () => this.mudarPagina(1, lista.length))
-      ]);
+  }
+
+  private estado(skill: Skill, { arvore, nivel }: Progress): keyof typeof estados {
+    if (arvore.ativas.includes(skill.id) || arvore.passivas.includes(skill.id) || arvore.ultimate === skill.id ||
+      (skill.grupo === 'hibrida' && arvore.aprendidas.includes(skill.id))) return 'equipada';
+    if (arvore.aprendidas.includes(skill.id)) return 'aprendida';
+    return bloqueioSkill(arvore, nivel, skill) ? 'bloqueada' : 'disponivel';
+  }
+
+  private draw(): void {
+    const painel = this.painel!;
+    const foco = (document.activeElement as HTMLElement | null)?.dataset.chave;
+    const rolagem = painel.scrollTop;
+    const progresso = this.host.progress();
+    const { arvore, nivel } = progresso;
+    const { principal } = arvore;
+    const { base, ativas } = progressoArvore(arvore);
+    const dados = caminhos[this.caminho];
+    painel.style.setProperty('--caminho', '#' + dados.cor.toString(16));
+
+    const titulo = elemento('header', 'arvore-titulo');
+    const pontos = pontosDeSkill(arvore, nivel);
+    const contador = elemento('span', 'arvore-pontos', `${pontos} ${pontos === 1 ? 'ponto disponível' : 'pontos disponíveis'}`);
+    contador.setAttribute('aria-live', 'polite');
+    titulo.append(elemento('h1', '', 'Árvore de habilidades'), contador, this.botao('fechar', 'Fechar', this.ui.close));
+
+    const caminhosNav = elemento('nav', 'arvore-caminhos');
+    caminhosNav.setAttribute('aria-label', 'Caminhos');
+    for (const id of idsCaminhos) {
+      caminhosNav.append(this.botao(id, caminhos[id].nome, () => {
+        this.caminho = id;
+        this.trocarAba(this.aba);
+      }, id === this.caminho));
     }
-    if (principal) {
-      const texto = this.confirmando ? 'Confirmar reset' : 'Resetar árvore';
-      layer.add(this.ui.button(127, 231, 100, texto, () => {
+
+    const corpo = elemento('div', 'arvore-corpo');
+    const mapa = elemento('section', 'arvore-metal arvore-mapa');
+    mapa.setAttribute('aria-label', 'Constelação de habilidades');
+    const barra = elemento('div', 'arvore-barra');
+    barra.append(elemento('h2', '', this.caminho === principal && base >= marcos.evolucao ? dados.evolucao : dados.nome));
+    const filtros = elemento('nav', 'arvore-filtros');
+    filtros.setAttribute('aria-label', 'Tipos de habilidades');
+    abas.forEach(([aba, nome]) => filtros.append(this.botao(aba, nome, () => this.trocarAba(aba), aba === this.aba)));
+    barra.append(filtros);
+
+    const lista = this.lista(principal);
+    const selecionada = lista.find(skill => skill.id === this.selecao) ?? lista[0];
+    this.selecao = selecionada?.id;
+    mapa.append(barra, this.constelacao(lista, progresso), this.legenda());
+
+    const detalhe = elemento('aside', 'arvore-metal arvore-detalhe');
+    detalhe.setAttribute('aria-label', 'Detalhes da habilidade');
+    if (selecionada) this.detalhe(detalhe, selecionada, progresso);
+    else detalhe.append(elemento('h2', '', 'Sem habilidades disponíveis'));
+
+    const rodape = elemento('footer', 'arvore-rodape');
+    if (!principal) {
+      rodape.append(this.botao('escolher', `Escolher ${dados.nome}`, () => this.mudar(() => {
+        this.host.progress().arvore = novaArvore(this.caminho);
+      }), true));
+    } else {
+      rodape.append(elemento('span', '', `${caminhos[principal].nome} · ${ativas}/10 ativas do caminho`));
+      rodape.append(this.botao('resetar', this.confirmando ? 'Confirmar reset' : 'Resetar árvore', () => {
         if (this.confirmando) this.mudar(() => this.host.reset());
         else {
           this.confirmando = true;
           this.aviso = 'Devolve os pontos da árvore e permite trocar de caminho.';
           this.draw();
         }
-      }, this.confirmando));
+      }));
+      if (this.confirmando) rodape.append(this.botao('cancelar', 'Cancelar', () => this.trocarAba(this.aba)));
+    }
+    if (this.aviso) {
+      const aviso = elemento('p', 'arvore-aviso', this.aviso);
+      aviso.setAttribute('role', 'status');
+      rodape.append(aviso);
     }
 
-    const detalhe = this.ui.scene.add.rectangle(235, 100, 223, 153, 0x201715, .95).setOrigin(0).setStrokeStyle(1, 0x6e523b);
-    layer.add(detalhe);
-    if (selecionada) this.detalhe(layer, selecionada, hibrida?.id);
-    else layer.add(this.ui.label(244, 109, 'Sem habilidades disponíveis.', 9, muted));
+    corpo.append(mapa, detalhe);
+    painel.replaceChildren(titulo, caminhosNav, corpo, rodape);
+    painel.scrollTop = rolagem;
+    if (foco) {
+      const destino = painel.querySelector<HTMLElement>(`[data-chave="${CSS.escape(foco)}"]`);
+      (destino ?? painel.querySelector<HTMLElement>('.arvore-no[aria-pressed="true"]'))?.focus({ preventScroll: true });
+    }
   }
 
-  private detalhe(layer: Phaser.GameObjects.Container, skill: Skill, hibrida?: string): void {
-    const { arvore, nivel } = this.host.progress();
-    const aprendeu = arvore.aprendidas.includes(skill.id);
-    const subtitulo = skill.grupo === 'evolucao' ? caminhos[skill.caminho].evolucao :
-      skill.grupo === 'hibrida' ? `Origem · ${caminhos[skill.origem].nome}` :
-      skill.grupo === 'base' ? 'Ativa base' : caminhos[skill.caminho].evolucao;
-    layer.add([
-      this.ui.scene.add.image(260, 120, 'habilidades', skill.id).setDisplaySize(32, 32),
-      this.ui.label(281, 105, skill.nome, 10, gold).setMaxWidth(173),
-      this.ui.label(281, 129, subtitulo, 8, muted),
-      this.ui.label(244, 144, descricao(skill, hibrida), 8).setMaxWidth(203)
-    ]);
-    if (this.aviso) {
-      layer.add(this.ui.label(244, 204, this.aviso, 8, aviso).setMaxWidth(206));
-      if (this.confirmando) return;
+  private constelacao(lista: Skill[], progresso: Progress): HTMLElement {
+    const campo = elemento('div', 'arvore-campo');
+    const posicoes = this.aba === 'ativa' ? pontosAtivas : pontosOutras;
+    if (!lista.length) {
+      campo.append(elemento('p', 'arvore-vazia', 'Sem habilidades nesta categoria.'));
+      return campo;
     }
-    if (!aprendeu) {
-      const bloqueio = bloqueioSkill(arvore, nivel, skill);
-      if (bloqueio) layer.add(this.ui.label(244, 229, bloqueio, 8, aviso).setMaxWidth(202));
-      else {
-        const custo = custoSkill(skill);
-        layer.add(this.ui.button(244, 225, 155, `Aprender · ${custo} ${custo === 1 ? 'ponto' : 'pontos'}`,
-          () => this.mudar(() => aprenderSkill(arvore, nivel, skill)), true));
-      }
+    // As linhas mostram os ramos visuais. Os requisitos de compra vêm de SkillTree.
+    const conexoes = this.aba === 'ativa' ? ligacoesAtivas : lista.slice(1).map((_, i) => [Math.floor(i / 2), i + 1]);
+    for (const [a, b] of conexoes) {
+      if (!lista[a] || !lista[b]) continue;
+      const [x, y] = posicoes[a];
+      const [dx, dy] = posicoes[b];
+      const linha = elemento('span', 'arvore-ligacao');
+      linha.setAttribute('aria-hidden', 'true');
+      if ([lista[a], lista[b]].every(skill => progresso.arvore.aprendidas.includes(skill.id))) linha.classList.add('acesa');
+      // A linha diagonal ocupa o retângulo entre seus dois nós, inclusive ao redimensionar.
+      linha.style.left = Math.min(x, dx) + '%';
+      linha.style.top = Math.min(y, dy) + '%';
+      linha.style.width = Math.abs(dx - x) + '%';
+      linha.style.height = Math.abs(dy - y) + '%';
+      if ((dx - x) * (dy - y) < 0) linha.classList.add('invertida');
+      campo.append(linha);
+    }
+    lista.forEach((skill, i) => {
+      const estado = this.estado(skill, progresso);
+      const [x, y] = posicoes[i];
+      const no = this.botao(skill.id, '', () => {
+        this.selecao = skill.id;
+        this.aviso = '';
+        this.draw();
+      }, this.selecao === skill.id);
+      no.className = 'arvore-no ' + estado;
+      no.style.left = x + '%';
+      no.style.top = y + '%';
+      no.setAttribute('aria-label', `${skill.nome}, ${estados[estado]}`);
+      no.append(this.icone(skill), elemento('span', '', skill.nome));
+      campo.append(no);
+    });
+    return campo;
+  }
+
+  private legenda(): HTMLElement {
+    const legenda = elemento('div', 'arvore-legenda');
+    for (const [id, nome] of Object.entries(estados)) legenda.append(elemento('span', id, nome));
+    return legenda;
+  }
+
+  private icone(skill: Skill): HTMLImageElement {
+    const imagem = elemento('img', 'arvore-icone');
+    imagem.src = this.recorte('habilidades', skill.id);
+    imagem.alt = '';
+    return imagem;
+  }
+
+  private detalhe(painel: HTMLElement, skill: Skill, progresso: Progress): void {
+    const { arvore, nivel } = progresso;
+    const estado = this.estado(skill, progresso);
+    const classif = skill.grupo === 'hibrida' ? `${tipos.hibrida} de ${caminhos[skill.origem].nome}` : tipos[skill.grupo];
+    painel.append(this.icone(skill), elemento('p', 'arvore-classif', `${classif} · ${estados[estado]}`),
+      elemento('h2', '', skill.nome), elemento('p', 'arvore-descricao', descricao(skill, hibridaDaArvore(arvore)?.id)));
+    const acoes = elemento('div', 'arvore-acoes');
+    painel.append(acoes);
+    if (!arvore.aprendidas.includes(skill.id)) {
+      const custo = custoSkill(skill);
+      const requisito = bloqueioSkill(arvore, nivel, skill);
+      acoes.append(elemento('h3', '', 'Custo e requisitos'),
+        elemento('p', '', `${custo} ${custo === 1 ? 'ponto' : 'pontos'}`));
+      if (requisito) acoes.append(elemento('p', 'arvore-aviso', requisito));
+      const aprender = this.botao('aprender', 'Aprender', () => this.mudar(() => aprenderSkill(arvore, nivel, skill)));
+      aprender.disabled = Boolean(requisito);
+      acoes.append(aprender);
       return;
     }
     switch (skill.grupo) {
       case 'base':
-      case 'evolucao':
-        layer.add(this.ui.label(244, 213, 'Equipar nas teclas 1–4', 8, muted));
+      case 'evolucao': {
+        const atalhos = elemento('div', 'arvore-atalhos');
+        acoes.append(elemento('h3', '', 'Equipar nas teclas 1–4'), atalhos);
         arvore.ativas.forEach((id, i) => {
-          layer.add(this.ui.button(244 + i * 32, 225, 27, String(i + 1), () => this.mudar(() => {
+          const botao = this.botao('atalho-' + i, String(i + 1), () => this.mudar(() => {
             equiparAtiva(arvore, id === skill.id ? null : skill.id, i);
-          }), id === skill.id));
+          }), id === skill.id);
+          botao.setAttribute('aria-label', `${id === skill.id ? 'Retirar da tecla' : 'Equipar na tecla'} ${i + 1}`);
+          atalhos.append(botao);
         });
         break;
+      }
       case 'passiva': {
         const ativa = arvore.passivas.includes(skill.id);
-        layer.add([
-          this.ui.label(244, 213, `${arvore.passivas.length}/${slotsPassivas} passivas ativas`, 8, muted),
-          this.ui.button(244, 225, 124, ativa ? 'Desativar' : 'Ativar', () => this.mudar(() =>
-            alternarPassiva(arvore, skill.id) ? null : 'Desative uma passiva primeiro.'), ativa)
-        ]);
+        acoes.append(elemento('p', '', `${arvore.passivas.length}/${slotsPassivas} passivas ativas`),
+          this.botao('passiva', ativa ? 'Desativar' : 'Ativar', () => this.mudar(() =>
+            alternarPassiva(arvore, skill.id) ? null : 'Desative uma passiva primeiro.'), ativa));
         break;
       }
       case 'ultimate':
-        layer.add(this.ui.button(244, 225, 124, arvore.ultimate === skill.id ? 'Retirar de U' : 'Equipar em U',
+        acoes.append(this.botao('suprema', arvore.ultimate === skill.id ? 'Retirar de U' : 'Equipar em U',
           () => this.mudar(() => { equiparUltimate(arvore, arvore.ultimate === skill.id ? null : skill.id); }), arvore.ultimate === skill.id));
         break;
       case 'hibrida':
-        layer.add(this.ui.label(244, 231, skill.efeito ? 'Equipada na tecla H' : 'Modificador permanente da árvore', 8, verde));
+        acoes.append(elemento('p', '', skill.efeito ? 'Equipada na tecla H' : 'Modificador permanente da árvore'));
     }
   }
 
@@ -226,16 +328,8 @@ export class SkillTreePanel {
 
   private trocarAba(aba: Aba): void {
     this.aba = aba;
-    this.pagina = 0;
     this.selecao = undefined;
     this.confirmando = false;
-    this.aviso = '';
-    this.draw();
-  }
-
-  private mudarPagina(delta: number, total: number): void {
-    this.pagina = Math.max(0, Math.min(this.pagina + delta, Math.ceil(total / porPagina) - 1));
-    this.selecao = undefined;
     this.aviso = '';
     this.draw();
   }

@@ -107,9 +107,7 @@ export class UIScene extends Phaser.Scene {
     this.skillTreePanel = new SkillTreePanel({
       scene: this,
       open: () => this.open('skills'),
-      close: () => this.closeModal(),
-      label: (x, y, text, size, color) => this.label(x, y, text, size, color),
-      button: (x, y, width, title, run, primary) => this.button(x, y, width, title, run, primary)
+      close: () => this.closeModal()
     }, {
       progress: () => world.progress,
       canEdit: () => world.canEditSkills && !this.deathBanner?.aberto,
@@ -172,7 +170,14 @@ export class UIScene extends Phaser.Scene {
     const eventBus = getGameEventBus(this.game);
     const onTradeRequest = ({ shop }: { shop: Shop }) => this.inventoryPanel.openTrade(shop);
     eventBus.on('trade:request', onTradeRequest, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => eventBus.off('trade:request', onTradeRequest, this));
+    const fecharArvoreNaMorte = () => {
+      if (this.mode === 'skills') this.closeModal();
+    };
+    eventBus.on('heroi-morreu', fecharArvoreNaMorte, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      eventBus.off('trade:request', onTradeRequest, this);
+      eventBus.off('heroi-morreu', fecharArvoreNaMorte, this);
+    });
     this.entrada = undefined;
     if (world.playing) {
       this.hud();
