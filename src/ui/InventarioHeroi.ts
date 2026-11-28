@@ -5,6 +5,7 @@ import { atributoIds, atributos } from '../config/atributos';
 import { consumiveis } from '../config/consumiveis';
 import { quantidadeNoEspaco } from '../systems/Consumables';
 import { gastarPonto, resumo } from '../systems/stats';
+import { porcentagemInferiorHud } from './InterfaceHeroi';
 import type { InventoryWorld } from './InventoryPanel';
 import './InventarioHeroi.css';
 
@@ -35,6 +36,7 @@ export class InventarioHeroi {
 
   abrir(layer: Phaser.GameObjects.Container): void {
     const fundo = elemento('div', 'inventario-heroi-fundo');
+    fundo.style.setProperty('--reserva-hud', `${porcentagemInferiorHud}dvh`);
     const painel = elemento('section', 'inventario-heroi');
     painel.setAttribute('role', 'dialog');
     painel.setAttribute('aria-modal', 'true');
@@ -151,9 +153,8 @@ export class InventarioHeroi {
     mochila.append(elemento('h2', '', this.aba === 'mochila' ? 'Mochila' : 'Aljava'));
     if (this.aba === 'mochila') {
       const contagem = elemento('span', 'inventario-contagem', `${p.mochila.filter(Boolean).length}/${p.mochila.length} espaços`);
-      mochila.append(contagem, this.grade());
-    } else mochila.append(this.aljava(), this.grade());
-    mochila.append(this.detalhe());
+      mochila.append(contagem, this.grade(), this.detalhe(), this.atributos());
+    } else mochila.append(this.aljava(), this.grade(), this.detalhe());
     paineis.append(mochila, this.equipamento());
     painel.replaceChildren(titulo, nav, paineis);
     painel.scrollTop = rolagem;
@@ -273,8 +274,16 @@ export class InventarioHeroi {
       bloco.append(elemento('dt', '', String(nome)), elemento('dd', '', String(valor)));
       numeros.append(bloco);
     }
+    painel.append(numeros);
+    return painel;
+  }
+
+  private atributos(): HTMLElement {
+    const p = this.world.progress;
+    const painel = elemento('section', 'inventario-atributos-painel');
+    painel.setAttribute('aria-label', 'Atributos do personagem');
     const cabecalho = elemento('div', 'inventario-atributos-titulo');
-    const pontos = elemento('p', '', `Pontos livres: ${stats.pontosLivres}`);
+    const pontos = elemento('p', '', `Pontos livres: ${p.pontos}`);
     pontos.setAttribute('aria-live', 'polite');
     cabecalho.append(elemento('h3', '', 'Atributos'), pontos);
     const lista = elemento('div', 'inventario-atributos');
@@ -288,11 +297,11 @@ export class InventarioHeroi {
         }
       });
       aumentar.setAttribute('aria-label', `Aumentar ${nome}`);
-      aumentar.disabled = stats.pontosLivres <= 0 || stats.atributos[id] >= atributos.tetoPorAtributo;
-      linha.append(elemento('span', '', nome), elemento('b', '', String(stats.atributos[id])), aumentar);
+      aumentar.disabled = p.pontos <= 0 || p.atributos[id] >= atributos.tetoPorAtributo;
+      linha.append(elemento('span', '', nome), elemento('b', '', String(p.atributos[id])), aumentar);
       lista.append(linha);
     }
-    painel.append(numeros, cabecalho, lista);
+    painel.append(cabecalho, lista);
     return painel;
   }
 

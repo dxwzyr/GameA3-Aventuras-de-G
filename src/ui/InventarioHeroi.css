@@ -3,14 +3,16 @@
   z-index: 2;
   inset: 0;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
-  background: #08070c5c;
+  padding: 12px 0 calc(var(--reserva-hud) + 12px);
+  background: #08070c42;
 }
 
 .inventario-heroi {
   --ouro-ui: #efd5a4;
   width: min(960px, 82vw);
-  max-height: 88vh;
+  max-height: 100%;
   overflow: auto;
   padding: 17px 20px 14px;
   border: 1px solid #7c6147;
@@ -21,7 +23,7 @@
   font: 15px system-ui, sans-serif;
 
   h1, h2, h3, button, .inventario-ouro, .inventario-contagem, .inventario-coluna span,
-  .inventario-slot b, .inventario-aljava span, .inventario-status-personagem {
+  .inventario-slot b, .inventario-aljava span, .inventario-status-personagem, .inventario-atributos-painel {
     font-family: Grenze, Georgia, serif;
     font-weight: normal;
     color: var(--ouro-ui);
@@ -72,7 +74,7 @@
     place-items: center;
     width: 100%;
     min-width: 0;
-    height: clamp(31px, 6.2vh, 60px);
+    height: clamp(31px, 5.4vh, 51px);
     padding: 4px;
     background: #141214 var(--slot) center / 100% 100% no-repeat;
     box-shadow: 0 0 0 2px #131013;
@@ -130,7 +132,8 @@
   .inventario-status > div + div { border-left: 1px solid #5f463676; }
   .inventario-status > div:last-child { grid-column: span 2; }
   .inventario-status dt { line-height: 1; }
-  .inventario-atributos-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 8px 0 4px; }
+  .inventario-atributos-painel { margin-top: 7px; padding-top: 6px; border-top: 1px solid #6a5039; }
+  .inventario-atributos-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
   .inventario-atributos-titulo h3 { font-size: 21px; }
   .inventario-atributos-titulo p { font-size: 17px; }
   .inventario-atributos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }

@@ -7,6 +7,8 @@ import { resumo } from '../systems/stats';
 
 const largura = 480;
 const altura = 270;
+const topoBarra = 221;
+export const porcentagemInferiorHud = (altura - topoBarra) * 100 / altura;
 const escalaMapa = 0.72;
 const centros = [234, 262, 290, 318, 346, 374];
 const teclas = ['1', '2', '3', '4', 'U', 'K'];
@@ -161,8 +163,8 @@ export class InterfaceHeroi {
     const progresso = this.mundo.progress;
     const stats = resumo(progresso);
     const maximos = [stats.vidaMax, stats.manaMax];
-    this.painel(84, 221, 128, 44);
-    this.painel(215, 221, 181, 44);
+    this.painel(84, topoBarra, 128, 44);
+    this.painel(215, topoBarra, 181, 44);
     this.imagem(this.retrato, 91, 228, 24, 32);
     for (const [i, valor] of [progresso.vida, progresso.mana].entries()) {
       const y = i === 0 ? 236 : 249;
