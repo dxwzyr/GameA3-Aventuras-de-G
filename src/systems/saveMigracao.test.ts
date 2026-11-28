@@ -1,3 +1,4 @@
+import { layoutVilaAtual } from './arenaProgress';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadProgress, newProgress, saveKey, storeProgress } from './progress';
@@ -27,7 +28,7 @@ describe('A.5: migração com saves reais antigos', () => {
     expect(bruto.arenasVencidas).toBeUndefined();
     const p = carregar('save-v1-minimo.json');
     expect(p.arenasVencidas).toEqual([]);
-    expect(p.layoutVila).toBe(3);
+    expect(p.layoutVila).toBe(layoutVilaAtual);
     expect(p.mapa).toBe('cidade');
   });
 

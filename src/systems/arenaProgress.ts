@@ -3,7 +3,7 @@ import type { MapId } from '../config/world';
 import type { Progress } from './progress';
 
 /** Versão da praça: se o save tiver outra, a posição na vila é descartada (a praça mudou de lugar). */
-export const layoutVilaAtual = 3;
+export const layoutVilaAtual = 4;
 
 type ComArenas = Pick<Progress, 'arenasVencidas' | 'dragaoDerrotado' | 'velakDerrotado'>;
 

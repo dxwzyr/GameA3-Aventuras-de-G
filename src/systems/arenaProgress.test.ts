@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { arenaDesbloqueada, migrarArenas, proximaArena, registrarVitoria } from './arenaProgress';
+import { arenaDesbloqueada, layoutVilaAtual, migrarArenas, proximaArena, registrarVitoria } from './arenaProgress';
 import { loadProgress, newProgress, saveKey } from './progress';
 
 const storage = new Map<string, string>();
@@ -48,7 +48,7 @@ describe('migração de saves antigos', () => {
   it('save novo: nenhuma arena vencida', () => {
     const p = carregar({ mapa: 'cidade' });
     expect(p.arenasVencidas).toEqual([]);
-    expect(p.layoutVila).toBe(3);
+    expect(p.layoutVila).toBe(layoutVilaAtual);
   });
 
   it('matou Varkhaz: Cripta e Pico vencidas, Covil aberto', () => {
@@ -75,8 +75,8 @@ describe('migração de saves antigos', () => {
   });
 
   it('layoutVila antigo zera a posição na vila; o atual mantém', () => {
-    expect(carregar({ mapa: 'cidade', layoutVila: 2, posicao: { x: 22, y: 14 } }).posicao).toBeNull();
-    expect(carregar({ mapa: 'cidade', layoutVila: 3, posicao: { x: 14, y: 29 } }).posicao).toEqual({ x: 14, y: 29 });
+    expect(carregar({ mapa: 'cidade', layoutVila: layoutVilaAtual - 1, posicao: { x: 22, y: 14 } }).posicao).toBeNull();
+    expect(carregar({ mapa: 'cidade', layoutVila: layoutVilaAtual, posicao: { x: 14, y: 29 } }).posicao).toEqual({ x: 14, y: 29 });
   });
 
   it('migrarArenas ignora ids inválidos', () => {

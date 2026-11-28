@@ -97,7 +97,8 @@ export class WorldSceneSetup {
     // O Grid Engine bloqueia posições sem tile. A base invisível cobre as lacunas da decoração.
     if (mapa !== 'cidade') map.createBlankLayer('base-logica', vale)!.fill(vale.firstgid).setVisible(false);
     const adriel = mapa === 'cidade' ? map.addTilesetImage('adriel') : null;
-    const chao = map.createLayer('chao', adriel ?? [vale, cenarios])!.setDepth(-90);
+    const chao = map.createLayer('chao', adriel ? [vale, adriel] : [vale, cenarios])!.setDepth(-90);
+    if (adriel) map.createLayer('vila', adriel)!.setDepth(1);
     map.createLayer('objetos', vale)!.setVisible(false);
     const acima = map.createLayer('acima', cenarios)!.setDepth(1300);
     const tileAnimation = new TileAnimation(cenarios, [chao, acima]);
