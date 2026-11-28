@@ -8,6 +8,7 @@ import texturas from '../config/texturas.json';
 import { items } from '../config/items';
 import { chefes } from '../config/chefes';
 import { createSwordAuras } from '../systems/SwordAura';
+import { carregarVilaAdriel } from '../systems/VilaAdriel';
 import { carregarEfeitos, registrarEfeitos } from '../systems/SkillEffects';
 
 export class BootScene extends Phaser.Scene {
@@ -19,20 +20,18 @@ export class BootScene extends Phaser.Scene {
     this.load.font('Grenze', 'ui/grenze.woff2', 'woff2');
     carregarEfeitos(this);
     this.load.atlas('habilidades', 'ui/habilidades.png', 'ui/habilidades.json');
-    this.load.spritesheet('boneco-treino', 'characters/boneco-treino.png', { frameWidth: 64, frameHeight: 64 });
+    carregarVilaAdriel(this);
     this.load.image('vale', 'tiles/vale.png');
     this.load.image('luz-pixel', 'arte/luz.png');
     this.load.image('sombra-pixel', 'arte/sombra.png');
     this.load.image('vinheta-pixel', 'arte/vinheta.png');
-    this.load.image('adriel', 'tiles/adriel.png');
-    for (const nome of ['chao', 'frente', 'copas']) this.load.image('vila-' + nome, 'arte/vila-' + nome + '.png');
-    for (const nome of ['chao', 'frente', 'copas']) this.load.image('praca-' + nome, 'arte/praca-' + nome + '.png');
+    this.load.image('adriel', 'tiles/adriel-terreno.png');
+    this.load.image('praca-frente', 'arte/praca-frente.png');
     for (const nome of ['grakkar', 'varkhaz', 'velak']) {
       this.load.spritesheet('vortice-' + nome, 'arte/vortice-' + nome + '.png', {frameWidth: 96, frameHeight: 128});
       this.load.image('aura-' + nome, 'arte/aura-' + nome + '.png');
     }
     this.load.json('praca-ambiente', 'maps/praca-ambiente.json');
-    this.load.json('cidade-ambiente', 'maps/cidade-ambiente.json');
     this.load.image('cenarios', 'tiles/cenarios.png');
     this.load.multiatlas('arte-atlas', 'atlas/arte.json', `${import.meta.env.BASE_URL}assets/atlas/`);
     this.load.image('alvo-marcado', 'ui/alvo-marcado.png');

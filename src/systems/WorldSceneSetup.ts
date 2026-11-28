@@ -20,6 +20,8 @@ import { VelakFight } from './VelakFight';
 import { VarkhazMusic } from './VarkhazMusic';
 import { VelakMusic } from './VelakMusic';
 import type { CombatCue } from './CombatAudio';
+import { ancoraAdriel, texturaNpcAdriel, animarNpcAdriel } from './VilaAdriel';
+import { prepararBonecoTreino } from '../entities/BonecoTreino';
 import { HeroEquipment } from '../entities/HeroEquipment';
 
 const hero = 'player';
@@ -93,10 +95,9 @@ export class WorldSceneSetup {
     const vale = map.addTilesetImage('vale')!;
     const cenarios = map.addTilesetImage('cenarios')!;
     // O Grid Engine bloqueia posições sem tile. A base invisível cobre as lacunas da decoração.
-    map.createBlankLayer('base-logica', vale)!.fill(vale.firstgid).setVisible(false);
+    if (mapa !== 'cidade') map.createBlankLayer('base-logica', vale)!.fill(vale.firstgid).setVisible(false);
     const adriel = mapa === 'cidade' ? map.addTilesetImage('adriel') : null;
     const chao = map.createLayer('chao', adriel ?? [vale, cenarios])!.setDepth(-90);
-    if (adriel) map.createLayer('vila', adriel)!.setDepth(-80);
     map.createLayer('objetos', vale)!.setVisible(false);
     const acima = map.createLayer('acima', cenarios)!.setDepth(1300);
     const tileAnimation = new TileAnimation(cenarios, [chao, acima]);
@@ -158,7 +159,7 @@ export class WorldSceneSetup {
       monsters.set(id, monster);
       gridEngine.addCharacter({
         id, sprite, startPosition: tile, speed: monster.stats.speed, // O grid-engine alinha o sprite ao tile de origem: o chefe grande é centrado e apoiado na área toda.
-        offsetX: (area.largura - 1) * tileSize / 2, offsetY: (cfg?.offsetY ?? 1) + (area.altura - 1) * tileSize,
+        offsetX: species === 'boneco-treino' ? ancoraAdriel(species).offsetX : (area.largura - 1) * tileSize / 2, offsetY: species === 'boneco-treino' ? ancoraAdriel(species).offsetY : (cfg?.offsetY ?? 1) + (area.altura - 1) * tileSize,
         tileWidth: area.largura, tileHeight: area.altura
       });
       gridEngine.turnTowards(id, Direction.DOWN);
@@ -199,7 +200,8 @@ export class WorldSceneSetup {
           area
         });
       }
-      sprite.setInteractive(cfg
+      if (species === 'boneco-treino') prepararBonecoTreino(sprite);
+      else sprite.setInteractive(cfg
         ? new Phaser.Geom.Rectangle(cfg.clique.x, cfg.clique.y, cfg.clique.largura, sprite.height - cfg.clique.recuoBaixo)
         : new Phaser.Geom.Rectangle(9, 4, 46, 48), Phaser.Geom.Rectangle.Contains);
     }
@@ -210,9 +212,12 @@ export class WorldSceneSetup {
       const shop = id === 'ferreiro' || id === 'mercador' ? id : undefined;
       if (shop) merchants.set(shop, tile);
       const name = id === 'ferreiro' ? 'BRAM - ARMAS' : id === 'mercador' ? 'ALDA - ITENS' : 'GUARDA';
-      const sprite = host.actor(id, id === 'ferreiro' ? 'ferreiro' : 'guarda');
-      gridEngine.addCharacter({ id, sprite, startPosition: tile, offsetY: 1 });
-      sprite.play(id === 'ferreiro' ? 'ferreiro-idle' : 'guarda-idle');
+      const texturaVila = mapa === 'cidade' ? texturaNpcAdriel(id) : undefined;
+      const sprite = host.actor(id, texturaVila ?? (id === 'ferreiro' ? 'ferreiro' : 'guarda'));
+      gridEngine.addCharacter({ id, sprite, startPosition: tile, ...ancoraAdriel(id) });
+      if (texturaVila) animarNpcAdriel(sprite, texturaVila);
+      else sprite.play(id === 'ferreiro' ? 'ferreiro-idle' : 'guarda-idle');
+      if (texturaVila && !shop) continue;
       host.placeSign(tile, name, -39);
       sprite.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         if (host.playing() && pointer.leftButtonDown()) {

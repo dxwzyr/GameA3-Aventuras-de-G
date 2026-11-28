@@ -1,3 +1,4 @@
+import { profundidadeAdriel } from './VilaAdriel';
 import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import { idleFrame } from '../entities/warrior';
@@ -71,7 +72,8 @@ export class SceneVisuals {
   updateMovementVisuals(time: number, delta: number): void {
     const { host } = this;
     for (const [id, sprite] of host.sprites) {
-      const depth = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
+      const base = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
+      const depth = host.progress.mapa === 'cidade' ? profundidadeAdriel(base) : base;
       if (sprite.depth !== depth) sprite.setDepth(depth);
       const direction = host.gridEngine.getFacingDirection(id);
       const isHero = id === hero;

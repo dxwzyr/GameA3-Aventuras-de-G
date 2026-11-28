@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { CombatCue } from './CombatAudio';
+import { reagirAoGolpe } from '../entities/BonecoTreino';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from '../systems/progress';
 import type { Item } from '../config/items';
@@ -99,7 +100,9 @@ export class SceneCombat {
     host.sceneAudio.playCombat(cue);
     host.float(monster.sprite, `-${amount}`, 0xffdc94);
     host.hitSparks(monster.sprite, 0xffd88e);
-    if (amount >= 12) {
+    if (treino) {
+      reagirAoGolpe(monster.sprite);
+    } else if (amount >= 12) {
       if (host.visual[host.progress.mapa]?.shake) {
         host.shakeCamera(90, host.visual[host.progress.mapa].shake);
       }
@@ -112,7 +115,7 @@ export class SceneCombat {
       }
     }
     host.say(`Você causou ${amount} de dano.`);
-    host.pose(monster.id, 'hurt', 210);
+    if (!treino) host.pose(monster.id, 'hurt', 210);
     finalFight?.onDamage(host.playTime);
     if (monster.vida > 0) return infligido;
     host.sceneAudio.playCombat(monster === host.dragon ? 'morte-varkhaz' : host.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
