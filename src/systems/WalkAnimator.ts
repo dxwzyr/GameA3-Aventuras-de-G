@@ -3,6 +3,7 @@ import type { Direction } from 'grid-engine';
 import { movimento, tileSize } from '../config/movimento';
 import { heroiCicloMinimoTiles, heroiTilesPorQuadro } from '../config/heroiQuadros';
 import { idleFrame, walkFrames } from '../entities/warrior';
+import { folhaDaVila } from './VilaAdriel';
 
 export class WalkAnimator {
   private traveled = 0;
@@ -45,8 +46,8 @@ export class WalkAnimator {
       ? this.traveled < cycle / 2 ? 1 : -1
       : 0;
 
-    // Os chefes têm poses próprias. Os NPCs atuais têm apenas folhas de repouso.
-    if (posing || skin === 'dragao' || skin.startsWith('velak-') || skin === 'guarda' || skin === 'ferreiro') return contact;
+    // Os chefes têm poses próprias. Os NPCs atuais têm apenas folhas de repouso; os da Vila de Adriel tocam a própria animação.
+    if (posing || skin === 'dragao' || skin.startsWith('velak-') || skin === 'guarda' || skin === 'ferreiro' || folhaDaVila(skin)) return contact;
 
     const idle = idleFrame(direction, skin);
     const frame = idle + frames[Math.floor(this.traveled * frames.length / cycle)];
