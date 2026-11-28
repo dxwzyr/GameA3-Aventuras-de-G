@@ -23,6 +23,7 @@ export interface InventoryWorld {
   buyAmmo(id: AmmoId): void;
   selectAmmo(id: AmmoId): void;
   say(text: string): void;
+  save(): void;
   buy(id: string, shop: Shop): void;
   unequip(slot: Slot): void;
   /** Poções: atalhos F1–F3 (arrastar da mochila para um deles). */

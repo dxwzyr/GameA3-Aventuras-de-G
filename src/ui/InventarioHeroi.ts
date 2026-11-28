@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
 import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
 import { getItem, type Item, type Slot } from '../config/items';
+import { atributoIds, atributos } from '../config/atributos';
 import { consumiveis } from '../config/consumiveis';
 import { quantidadeNoEspaco } from '../systems/Consumables';
-import { resumo } from '../systems/stats';
+import { gastarPonto, resumo } from '../systems/stats';
 import type { InventoryWorld } from './InventoryPanel';
 import './InventarioHeroi.css';
 
@@ -13,6 +14,7 @@ const equipamentos: [Slot, string][] = [
 ];
 type Selecao = number | Slot | AmmoId;
 const ouro = new Intl.NumberFormat('pt-BR');
+const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
 function elemento<K extends keyof HTMLElementTagNameMap>(tag: K, classe = '', texto = ''): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
@@ -60,7 +62,7 @@ export class InventarioHeroi {
 
   private assinatura(): string {
     const p = this.world.progress;
-    return JSON.stringify([p.ouro, p.vida, p.mana, p.nivel, this.world.damage, this.world.defense, p.mochila,
+    return JSON.stringify([p.ouro, p.vida, p.mana, p.nivel, p.xp, p.pontos, p.atributos, this.world.damage, this.world.defense, p.mochila,
       p.quantidades, p.equipamento, p.atalhos, p.municao, this.world.selectedAmmo]);
   }
 
@@ -250,16 +252,47 @@ export class InventarioHeroi {
     direita.append(...lista.slice(3));
     figura.append(esquerda, this.imagem('interface', 'heroi-inventario', 'Retrato do aventureiro'), direita);
 
+    painel.append(figura, this.status());
+    return painel;
+  }
+
+  private status(): HTMLElement {
     const p = this.world.progress;
     const stats = resumo(p);
+    const painel = elemento('section', 'inventario-status-personagem');
+    painel.setAttribute('aria-label', 'Status do personagem');
     const numeros = elemento('dl', 'inventario-status');
-    for (const [nome, valor] of [['Nível', p.nivel], ['Vida', `${p.vida}/${stats.vidaMax}`],
-      ['Mana', `${p.mana}/${stats.manaMax}`], ['Dano', this.world.damage], ['Defesa', this.world.defense]]) {
+    const linhas = [
+      ['Nível', stats.nivel], ['Vida', `${p.vida}/${stats.vidaMax}`], ['Mana', `${p.mana}/${stats.manaMax}`],
+      ['Dano', stats.dano], ['Defesa', stats.defesa], ['XP', `${stats.xp}/${stats.xpProximo}`],
+      ['Crítico', `${stats.criticoPct}%`], ['Recarga da esquiva', `${decimal.format(stats.recargaEsquivaMs / 1000)} s`],
+      ['Regen. de mana', `${decimal.format(stats.regenMana)} / ${decimal.format(atributos.regen.intervaloMs / 1000)} s`]
+    ];
+    for (const [nome, valor] of linhas) {
       const bloco = elemento('div');
       bloco.append(elemento('dt', '', String(nome)), elemento('dd', '', String(valor)));
       numeros.append(bloco);
     }
-    painel.append(figura, numeros);
+    const cabecalho = elemento('div', 'inventario-atributos-titulo');
+    const pontos = elemento('p', '', `Pontos livres: ${stats.pontosLivres}`);
+    pontos.setAttribute('aria-live', 'polite');
+    cabecalho.append(elemento('h3', '', 'Atributos'), pontos);
+    const lista = elemento('div', 'inventario-atributos');
+    for (const id of atributoIds) {
+      const nome = atributos.nomes[id];
+      const linha = elemento('div');
+      const aumentar = this.botao('atributo-' + id, '+', () => {
+        if (gastarPonto(p, id)) {
+          this.world.save();
+          this.desenhar();
+        }
+      });
+      aumentar.setAttribute('aria-label', `Aumentar ${nome}`);
+      aumentar.disabled = stats.pontosLivres <= 0 || stats.atributos[id] >= atributos.tetoPorAtributo;
+      linha.append(elemento('span', '', nome), elemento('b', '', String(stats.atributos[id])), aumentar);
+      lista.append(linha);
+    }
+    painel.append(numeros, cabecalho, lista);
     return painel;
   }
 

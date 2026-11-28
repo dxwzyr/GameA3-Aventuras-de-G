@@ -21,7 +21,7 @@
   font: 15px system-ui, sans-serif;
 
   h1, h2, h3, button, .inventario-ouro, .inventario-contagem, .inventario-coluna span,
-  .inventario-slot b, .inventario-aljava span, .inventario-status {
+  .inventario-slot b, .inventario-aljava span, .inventario-status-personagem {
     font-family: Grenze, Georgia, serif;
     font-weight: normal;
     color: var(--ouro-ui);
@@ -97,20 +97,21 @@
   .inventario-figura { display: grid; grid-template-columns: minmax(48px, 1fr) minmax(72px, 1.75fr) minmax(48px, 1fr); align-items: center; gap: 7px; }
   .inventario-figura > img {
     width: 100%;
-    height: clamp(165px, 27vh, 268px);
+    height: clamp(132px, 23vh, 230px);
     object-fit: contain;
     border: 1px solid #5b4737;
     background: radial-gradient(ellipse at 50% 70%, #69412866, transparent 65%), #141216;
   }
   .inventario-coluna { display: grid; gap: 6px; text-align: center; }
   .inventario-coluna span, .inventario-aljava span { display: block; line-height: 1.05; margin-top: 3px; font-size: 17px; }
-  .inventario-coluna .inventario-slot { height: clamp(29px, 5vh, 52px); }
+  .inventario-coluna .inventario-slot { height: clamp(26px, 4.3vh, 46px); }
   .inventario-status {
     position: relative;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     margin: 11px 0 1px;
     padding: 6px 1px;
+    row-gap: 5px;
     border-block: 1px solid #6a5039;
     background: linear-gradient(90deg, #181418, #2a1c18 50%, #181418);
     text-align: center;
@@ -127,6 +128,25 @@
     background: #ddba7d;
   }
   .inventario-status > div + div { border-left: 1px solid #5f463676; }
+  .inventario-status > div:last-child { grid-column: span 2; }
+  .inventario-status dt { line-height: 1; }
+  .inventario-atributos-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 8px 0 4px; }
+  .inventario-atributos-titulo h3 { font-size: 21px; }
+  .inventario-atributos-titulo p { font-size: 17px; }
+  .inventario-atributos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
+  .inventario-atributos > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px;
+    background: #20181a;
+    border: 1px solid #4b382e;
+    padding: 2px 4px;
+    font-size: 17px;
+  }
+  .inventario-atributos b { font-weight: normal; color: #fff0cb; }
+  .inventario-atributos button { padding: 0 5px; font-size: 19px; line-height: 1; }
+  .inventario-atributos button:disabled { opacity: .45; cursor: default; }
   .inventario-status dd { margin: 0; color: #fff0cb; font-size: 20px; white-space: nowrap; }
   .inventario-aljava { margin-bottom: 9px; }
   .inventario-aljava h3 { margin: 7px 0 5px; }
@@ -139,4 +159,6 @@
   .inventario-heroi .inventario-paineis { grid-template-columns: 1fr; }
   .inventario-heroi .inventario-titulo { grid-template-columns: 1fr 1fr; }
   .inventario-heroi h1 { grid-area: 1 / 1 / 2 / 3; text-align: center; }
+  .inventario-heroi .inventario-status { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .inventario-heroi .inventario-status > div:last-child { grid-column: auto; }
 }

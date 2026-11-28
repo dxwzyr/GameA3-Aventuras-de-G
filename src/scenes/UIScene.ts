@@ -18,7 +18,6 @@ import { InventoryPanel } from '../ui/InventoryPanel';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
 import { SkillTreePanel } from '../ui/SkillTreePanel';
 import { novaArvore } from '../systems/SkillTree';
-import { StatusPanel } from '../ui/StatusPanel';
 import { DeathBanner } from '../ui/DeathBanner';
 import { DebuffIcons, alternarMarca } from '../ui/DebuffIcons';
 
@@ -32,11 +31,10 @@ export class UIScene extends Phaser.Scene {
   private world!: GameScene;
   private inventoryPanel!: InventoryPanel;
   private devToolsPanel!: DevToolsPanel;
-  private statusPanel!: StatusPanel;
   private skillTreePanel!: SkillTreePanel;
   private entrada?: Phaser.GameObjects.Image;
   private modal?: Phaser.GameObjects.Container;
-  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'status' | 'skills' | null = null;
+  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'skills' | null = null;
   private interfaceHeroi?: InterfaceHeroi;
   private avisoAte = 0;
   private message?: Label;
@@ -95,13 +93,6 @@ export class UIScene extends Phaser.Scene {
       verTelaDeMorte: () => { this.deathBanner?.mostrar({ xpPerdido: 120, ouroPerdido: 35, jaTinhaMarca: false }, false); return 'Tela de morte (teste).'; },
       alternarMarca: () => alternarMarca(world.progress.debuffs)
     });
-    this.statusPanel = new StatusPanel({
-      scene: this,
-      open: () => this.open('status'),
-      closeModal: () => this.closeModal(),
-      label: (x, y, text, size, color) => this.label(x, y, text, size, color),
-      button: (x, y, width, title, run, primary) => this.button(x, y, width, title, run, primary)
-    }, () => world.progress);
     this.skillTreePanel = new SkillTreePanel({
       scene: this,
       open: () => this.open('skills'),
@@ -136,11 +127,6 @@ export class UIScene extends Phaser.Scene {
     });
     this.input.keyboard!.addKey('L').on('down', () => {
       if (!this.mode && this.world.playing) this.toggleLog();
-    });
-    this.input.keyboard!.addKey('C').on('down', () => {
-      if (!this.world.playing || this.editingText()) return;
-      if (this.mode === 'status') this.closeModal();
-      else if (!this.mode) this.statusPanel.show();
     });
     this.input.keyboard!.addKey('K').on('down', () => {
       if (!this.editingText()) this.toggleSkills();
