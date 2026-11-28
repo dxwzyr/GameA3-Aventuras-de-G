@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { consumiveis } from '../config/consumiveis';
+import { getItem } from '../config/items';
 import type { GameScene } from '../scenes/GameScene';
 import { obterSkill } from '../config/skillTree';
 import { resumo } from '../systems/stats';
@@ -11,6 +13,10 @@ const teclas = ['1', '2', '3', '4', 'U', 'K'];
 const mapaX = largura - 43 * escalaMapa;
 const mapaY = 40 * escalaMapa;
 const raio = 32 * escalaMapa;
+const pocaoX = 452;
+const pocaoBaseY = 240;
+const pocaoPasso = 23;
+const pocaoLargura = 20;
 const formatoOuro = new Intl.NumberFormat('pt-BR');
 
 /** Desenha a HUD na resolução da tela; as áreas de clique continuam nas coordenadas do Phaser. */
@@ -62,6 +68,15 @@ export class InterfaceHeroi {
       zona.on('pointerout', () => { this.emFoco = undefined; });
     });
     acao(mapaX, 32, 60, 64, mapa);
+    for (let i = 0; i < consumiveis.atalhos; i++) {
+      scene.add.zone(pocaoX + pocaoLargura / 2, pocaoBaseY - i * pocaoPasso + 10, pocaoLargura, 20)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+          if (bloqueada() || !mundo.consumables.atalho(i)) return;
+          if (pointer.rightButtonDown()) mundo.consumables.atribuirAtalho(i, null);
+          else if (pointer.leftButtonDown()) mundo.consumables.usarAtalho(i);
+        });
+    }
     this.atualizarHabilidades();
   }
 
@@ -113,16 +128,16 @@ export class InterfaceHeroi {
     ctx.fill();
   }
 
-  private texto(texto: string, x: number, y: number, tamanho: number, maximo: number, gotico = false): void {
+  private texto(texto: string, x: number, y: number, tamanho: number, maximo: number, cor = '#fff0cd'): void {
     const ctx = this.ctx;
-    ctx.font = gotico ? `${tamanho}px Grenze, Georgia, serif` : `bold ${tamanho}px system-ui, sans-serif`;
+    ctx.font = `${tamanho}px Grenze, Georgia, serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = '#170f0b';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = Math.min(1, tamanho * .12);
     ctx.lineJoin = 'round';
     ctx.strokeText(texto, x, y, maximo);
-    ctx.fillStyle = '#fff0cd';
+    ctx.fillStyle = cor;
     ctx.fillText(texto, x, y, maximo);
   }
 
@@ -131,15 +146,17 @@ export class InterfaceHeroi {
     canvas.hidden = this.bloqueada() && !this.mochilaAberta;
     if (canvas.hidden) return;
     const jogo = this.mundo.game.canvas;
-    const densidade = Math.min(window.devicePixelRatio || 1, 2);
-    const pixelsX = Math.max(1, Math.round(jogo.clientWidth * densidade));
-    const pixelsY = Math.max(1, Math.round(jogo.clientHeight * densidade));
+    const tamanho = jogo.getBoundingClientRect();
+    const densidade = window.devicePixelRatio || 1;
+    const pixelsX = Math.max(1, Math.round(tamanho.width * densidade));
+    const pixelsY = Math.max(1, Math.round(tamanho.height * densidade));
     if (canvas.width !== pixelsX) canvas.width = pixelsX;
     if (canvas.height !== pixelsY) canvas.height = pixelsY;
     const ctx = this.ctx;
     ctx.setTransform(pixelsX / largura, 0, 0, pixelsY / altura, 0, 0);
     ctx.clearRect(0, 0, largura, altura);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     const progresso = this.mundo.progress;
     const stats = resumo(progresso);
@@ -156,7 +173,7 @@ export class InterfaceHeroi {
       ctx.strokeStyle = '#806648';
       ctx.lineWidth = 0.5;
       ctx.strokeRect(120, y - 4, 85, 8);
-      this.texto(valor + '/' + maximos[i], 162.5, y, 9, 80, true);
+      this.texto(valor + '/' + maximos[i], 162.5, y, 9, 80);
     }
 
     const ataque = this.mundo.attackCooldown;
@@ -172,7 +189,7 @@ export class InterfaceHeroi {
         ctx.fillRect(x + 2, y + 2, 20, 21 * (1 - ataque.progress));
       }
       this.losango(x + 22, y + 2, 1.5, '#f8dc97');
-      if (i < 5) this.texto(teclas[i], centro, 258, 7, 10, true);
+      if (i < 5) this.texto(teclas[i], centro, 258, 7, 10);
     }
 
     if (!this.mochilaAberta) {
@@ -185,7 +202,7 @@ export class InterfaceHeroi {
       ctx.lineWidth = 0.7;
       ctx.strokeRect(87, 207, caixa, 12);
       this.imagem(this.moedas, 90, 210, 9, 6.4);
-      this.texto(ouro, 100 + (caixa - 15) / 2, 213, 9, caixa - 17, true);
+      this.texto(ouro, 100 + (caixa - 15) / 2, 213, 9, caixa - 17);
 
       const foco = this.emFoco;
       if (foco !== undefined && !this.bloqueada()) {
@@ -195,11 +212,48 @@ export class InterfaceHeroi {
           ctx.fillStyle = '#1b1518';
           ctx.fillRect(centros[foco] - w / 2, 207, w, 12);
           ctx.strokeRect(centros[foco] - w / 2, 207, w, 12);
-          this.texto(nome, centros[foco], 213, 8, w - 5, true);
+          this.texto(nome, centros[foco], 213, 8, w - 5);
         }
       }
     }
+    this.desenharPocoes();
     this.desenharMapa();
+  }
+
+  private desenharPocoes(): void {
+    const ctx = this.ctx;
+    const { consumables, textures, time } = this.mundo;
+    const topo = pocaoBaseY - (consumiveis.atalhos - 1) * pocaoPasso;
+    const recarga = consumables.recargaRestante() / consumiveis.recargaMs;
+    const envenenado = consumables.envenenado;
+    this.painel(433, topo - 17, 43, pocaoBaseY - topo + 42);
+    this.texto('Poções', 454.5, topo - 8, 8, 31);
+    if (envenenado && Math.floor(time.now / 400) % 2 === 0) {
+      this.texto('Envenenado', 452, topo - 22, 8, 49, '#8fd06a');
+    }
+    for (let i = 0; i < consumiveis.atalhos; i++) {
+      const y = pocaoBaseY - i * pocaoPasso;
+      this.imagem(this.encaixe, pocaoX, y, pocaoLargura, 20);
+      this.texto(`F${i + 1}`, 443, y + 10, 7.5, 12, '#e8c994');
+      const item = getItem(consumables.atalho(i) ?? '');
+      if (!item) continue;
+      const quantidade = consumables.quantidade(i);
+      const frame = textures.get('interface').has(item.id) ? textures.getFrame('interface', item.id) :
+        textures.getFrame('items', item.icone);
+      ctx.globalAlpha = quantidade > 0 ? 1 : .4;
+      this.imagem(frame, pocaoX + 3, y + 3, 14, 14);
+      ctx.globalAlpha = 1;
+      if (recarga > 0) {
+        ctx.fillStyle = '#120c0bb8';
+        ctx.fillRect(pocaoX + 1, y + 19 - 18 * recarga, pocaoLargura - 2, 18 * recarga);
+      }
+      if (envenenado && item.consumivel?.efeito === 'antidoto') {
+        ctx.strokeStyle = '#8fd06a';
+        ctx.lineWidth = .7;
+        ctx.strokeRect(pocaoX + .5, y + .5, pocaoLargura - 1, 19);
+      }
+      this.texto(String(quantidade), pocaoX + 16, y + 15.5, 7, 7, quantidade > 0 ? '#fff0cd' : '#ff9c88');
+    }
   }
 
   private desenharMapa(): void {
@@ -216,6 +270,7 @@ export class InterfaceHeroi {
     ctx.clip();
     ctx.fillStyle = '#17171b';
     ctx.fillRect(mapaX - raio, mapaY - raio, 2 * raio, 2 * raio);
+    ctx.imageSmoothingEnabled = false;
     this.imagem(this.radar, x, y, width * escala, height * escala);
     for (const { tile, color } of markers) {
       const px = x + (tile.x + 0.5) * escala;
@@ -237,12 +292,12 @@ export class InterfaceHeroi {
     this.imagem(this.aro, mapaX - 40 * escalaMapa, 0, 80 * escalaMapa, 80 * escalaMapa);
     ctx.fillStyle = '#171418';
     ctx.fillRect(mapaX - 3.5, 0, 7, 7);
-    this.texto('N', mapaX, 3.5, 6, 6, true);
+    this.texto('N', mapaX, 3.5, 6, 6);
     ctx.fillRect(mapaX + 23, 46, 7, 7);
-    this.texto('M', mapaX + 26.5, 49.5, 6, 6, true);
+    this.texto('M', mapaX + 26.5, 49.5, 6, 6);
 
     const tituloY = 63;
-    this.texto(this.mundo.location, mapaX, tituloY, 10, 61, true);
+    this.texto(this.mundo.location, mapaX, tituloY, 10, 61);
     const linha = ctx.createLinearGradient(mapaX - 29, 0, mapaX + 29, 0);
     linha.addColorStop(0, '#645653');
     linha.addColorStop(0.5, '#bd9c70');

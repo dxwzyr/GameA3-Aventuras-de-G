@@ -15,7 +15,6 @@ import { tickItemIcons } from '../systems/SwordAura';
 import { qualities, saveGraphics } from '../systems/settings';
 import { getGameEventBus } from '../systems/GameEventBus';
 import { InventoryPanel } from '../ui/InventoryPanel';
-import { PotionBar } from '../ui/PotionBar';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
 import { SkillTreePanel } from '../ui/SkillTreePanel';
 import { novaArvore } from '../systems/SkillTree';
@@ -47,7 +46,6 @@ export class UIScene extends Phaser.Scene {
   private ammoHud?: Label;
   private ammoIcon?: Phaser.GameObjects.Image;
   private bossBar?: BossBar;
-  private potionBar?: PotionBar;
   private deathBanner?: DeathBanner;
   private debuffIcons?: DebuffIcons;
   private flightStatus?: Label;
@@ -123,7 +121,6 @@ export class UIScene extends Phaser.Scene {
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
     this.bossBar = undefined;
-    this.potionBar = undefined;
     this.deathBanner = new DeathBanner(this, (x, y, w, title, run, primary) => this.button(x, y, w, title, run, primary), () => this.world.muted);
     this.debuffIcons = undefined;
     this.flightStatus = undefined;
@@ -333,7 +330,6 @@ export class UIScene extends Phaser.Scene {
     this.message = this.label(10, 40, '', 8).setMaxWidth(226, 32);
     if (this.world.devMode) this.flightStatus = this.label(8, 3, '', 8, 0xa7ecff);
     this.bossBar = new BossBar(this);
-    this.potionBar = new PotionBar(this, () => this.world.consumables, 452, 240);
     this.debuffIcons = new DebuffIcons(this, () => this.world.progress.debuffs, 8, 112);
   }
 
@@ -433,7 +429,6 @@ export class UIScene extends Phaser.Scene {
       this.message?.setText(message);
     }
     this.message?.setVisible(!this.mode && (this.logExpanded || time < this.avisoAte));
-    this.potionBar?.update();
     this.debuffIcons?.update();
     this.inventoryPanel.update();
   }
