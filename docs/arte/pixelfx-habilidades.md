@@ -1,11 +1,10 @@
 # PixelFX na árvore de habilidades
 
-A árvore usa 34 animações exportadas do [PixelFX](https://github.com/patch-gg/pixelfx) na revisão `5294518ce7c72e48b6100a744596e0acf57f2826`. Os efeitos entram na cena no quadro de impacto da habilidade ou quando a flecha chega ao destino.
+A árvore usa 31 animações exportadas do [PixelFX](https://github.com/patch-gg/pixelfx) na revisão `5294518ce7c72e48b6100a744596e0acf57f2826`. Os efeitos entram na cena no quadro de impacto da habilidade ou quando a flecha chega ao destino.
 
 - **Guerreiro** ganha cortes direcionais, estocadas, giros e rachaduras no chão.
 - **Mago** usa centelhas, rupturas arcanas, gelo, plasma e meteoros.
 - **Bruxo** ganha selos, explosões sombrias, drenos e um buraco negro.
-- **Paladino** ganha cortes solares, barreiras douradas, curas e pilares de luz.
 - **Ladino** usa sequências de adagas, ceifas e fumaça de furtividade.
 - **Arqueiro** ganha impactos de flecha, chuvas de projéteis e rajadas de vento. O projétil em voo ainda mostra a munição equipada.
 

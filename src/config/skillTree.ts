@@ -2,7 +2,6 @@ export const caminhos = {
   guerreiro: { nome: 'Guerreiro', evolucao: 'Mestre de Armas', cor: 0xff935f },
   mago: { nome: 'Mago', evolucao: 'Arquimago', cor: 0x86baff },
   bruxo: { nome: 'Bruxo', evolucao: 'Tecelão do Abismo', cor: 0xc78aff },
-  paladino: { nome: 'Paladino', evolucao: 'Guardião da Aurora', cor: 0xffdc82 },
   ladino: { nome: 'Ladino', evolucao: 'Lâmina Sombria', cor: 0x86e4bf },
   arqueiro: { nome: 'Arqueiro', evolucao: 'Olho da Tempestade', cor: 0xa6e477 }
 } as const;
@@ -115,27 +114,6 @@ const catalogos: Record<Caminho, Catalogo> = {
       ['Ceifa da Alma', 5.5, 28, 3, 42, { dreno: .45 }]
     ]
   },
-  paladino: {
-    tipo: 'corpo',
-    base: [
-      ['Golpe da Aurora', 1.5, 4, 1, 1.5], ['Imposição de Mãos', 0, 8, 0, 11, { cura: .18 }],
-      ['Égide do Peregrino', 0, 8, 0, 9, { escudo: .22 }], ['Martelo de Luz', 1.75, 7, 3, 4, { tipo: 'magia' }],
-      ['Círculo Consagrado', 1.2, 9, 0, 6, { tipo: 'magia', raio: 1, cura: .06 }],
-      ['Marca Solar', 1.4, 8, 3, 6, { tipo: 'magia', lentidao: 2.4 }],
-      ['Golpe do Juramento', 2.1, 10, 1, 5, { cura: .07 }]
-    ],
-    evolucao: [
-      ['Muralha da Aurora', 0, 15, 0, 16, { escudo: .39 }],
-      ['Julgamento Radiante', 2.7, 15, 4, 8, { tipo: 'magia', raio: 1 }],
-      ['Última Vigília', 0, 16, 0, 18, { cura: .32, escudo: .12 }]
-    ],
-    passiva: [['Devoção', 'cura', .23], ['Voto de Guarda', 'defesa', .12], ['Luz Persistente', 'escudo', .23], ['Alento da Ordem', 'recarga', .1]],
-    ultimate: [
-      ['Nascer do Segundo Sol', 4.4, 28, 4, 44, { tipo: 'magia', raio: 2, cura: .2 }],
-      ['Domínio da Aurora', 0, 24, 0, 42, { cura: .45, escudo: .4 }],
-      ['Martelo dos Justos', 6, 28, 2, 40, { tipo: 'magia', lentidao: 4 }]
-    ]
-  },
   ladino: {
     tipo: 'corpo',
     base: [
@@ -179,7 +157,6 @@ const estilosHibridos: Record<Caminho, Omit<Efeito, 'mana'>> = {
   guerreiro: { tipo: 'corpo', poder: 2.2, alcance: 1, recarga: 13, escudo: .08 },
   mago: { tipo: 'magia', poder: 2.2, alcance: 5, recarga: 14, raio: 1 },
   bruxo: { tipo: 'magia', poder: 2.2, alcance: 4, recarga: 14, dreno: .16 },
-  paladino: { tipo: 'corpo', poder: 2.2, alcance: 2, recarga: 14, cura: .09 },
   ladino: { tipo: 'corpo', poder: 2.2, alcance: 1, recarga: 12, furtividade: 1.1 },
   arqueiro: { tipo: 'arco', poder: 2.2, alcance: 7, recarga: 13 }
 };
@@ -189,7 +166,6 @@ const afinidades: Record<Caminho, [nome: string, extra: Partial<Efeito>]> = {
   guerreiro: ['Impacto de Ferro', { poder: 2.85, lentidao: 2.5 }],
   mago: ['Chama Arcana', { poder: 2.25, raio: 1 }],
   bruxo: ['Pacto Vital', { poder: 2.35, dreno: .4 }],
-  paladino: ['Guarda Solar', { poder: 1.9, escudo: .19 }],
   ladino: ['Véu Sombrio', { poder: 2.1, furtividade: 2.8 }],
   arqueiro: ['Cerne da Ventania', { poder: 2.3, lentidao: 2 }]
 };

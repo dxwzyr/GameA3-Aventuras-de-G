@@ -239,7 +239,7 @@ Use o prompt completo **"2. Gráfico das armas"** do mesmo arquivo. Faça depois
 
 ### [x] 3.4a Árvore de habilidades, efeitos e ícones (c3e5c5c, b216b6f, 9702be8)
 
-- **Árvore (K).** O jogador escolhe entre Guerreiro, Mago, Bruxo, Paladino, Ladino e Arqueiro. Cada nível concede um ponto para aprender habilidades. Uma ultimate custa dois pontos e as demais habilidades custam um.
+- **Árvore (K).** O jogador escolhe entre Guerreiro, Mago, Bruxo, Ladino e Arqueiro. Cada nível concede um ponto para aprender habilidades. Uma ultimate custa dois pontos e as demais habilidades custam um.
 - **Progressão.** Quatro ativas base do caminho principal liberam sua evolução. Com seis ativas do caminho, abrem-se as passivas. Com oito, o jogador pode escolher uma híbrida. Com dez, pode aprender ultimates.
 - **Equipamento.** Há quatro atalhos para ativas (**1–4**), três espaços de passivas e um atalho para a ultimate (**U**). A híbrida usa **H**, exceto Mago de Batalha, que modifica as magias automaticamente. A árvore pode ser redefinida fora de combate para devolver os pontos.
 - **Arte no jogo.** As técnicas usam animações PixelFX em combate. Na árvore, 111 desenhos identificam as 132 habilidades das seis classes. Híbridas da mesma afinidade compartilham o desenho. O ícone da habilidade aparece na lista, no painel de detalhes e no atalho equipado.

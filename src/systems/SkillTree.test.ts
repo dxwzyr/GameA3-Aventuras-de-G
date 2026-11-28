@@ -8,7 +8,7 @@ const nivel = 30;
 
 describe('árvore de habilidades', () => {
   it('oferece sete ativas base e evoluções com três ativas, quatro passivas e três ultimates', () => {
-    expect(idsCaminhos).toHaveLength(6);
+    expect(idsCaminhos).toHaveLength(5);
     expect(new Set(skills.map(skill => skill.id)).size).toBe(skills.length);
     for (const caminho of idsCaminhos) {
       const doCaminho = skills.filter(skill => skill.caminho === caminho);
@@ -16,7 +16,7 @@ describe('árvore de habilidades', () => {
       expect(doCaminho.filter(skill => skill.grupo === 'evolucao')).toHaveLength(3);
       expect(doCaminho.filter(skill => skill.grupo === 'passiva')).toHaveLength(4);
       expect(doCaminho.filter(skill => skill.grupo === 'ultimate')).toHaveLength(3);
-      expect(doCaminho.filter(skill => skill.grupo === 'hibrida')).toHaveLength(5);
+      expect(doCaminho.filter(skill => skill.grupo === 'hibrida')).toHaveLength(4);
     }
   });
 
@@ -47,7 +47,7 @@ describe('árvore de habilidades', () => {
     const arvore = novaArvore('guerreiro');
     for (const skill of guerreiro('base')) expect(aprenderSkill(arvore, nivel, skill)).toBeNull();
     expect(aprenderSkill(arvore, nivel, node('mago/base/1'))).toBeNull();
-    expect(aprenderSkill(arvore, nivel, node('paladino/evolucao/1'))).toMatch(/1 ativa/);
+    expect(aprenderSkill(arvore, nivel, node('bruxo/evolucao/1'))).toMatch(/1 ativa/);
     expect(aprenderSkill(arvore, nivel, node('ladino/passiva/1'))).toBeNull();
     expect(aprenderSkill(arvore, nivel, node('bruxo/passiva/1'))).toMatch(/passiva externa/);
     expect(aprenderSkill(arvore, nivel, node('mago/ultimate/1'))).toMatch(/exclusivas do caminho principal/);

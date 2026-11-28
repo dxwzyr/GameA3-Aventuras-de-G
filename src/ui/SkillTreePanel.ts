@@ -143,6 +143,9 @@ export class SkillTreePanel {
     const { principal } = arvore;
     const { base, ativas } = progressoArvore(arvore);
     const dados = caminhos[this.caminho];
+    painel.dataset.caminho = this.caminho;
+    const fundo = `${import.meta.env.BASE_URL}assets/ui/arvore/${this.caminho}.jpg`;
+    painel.style.setProperty('--fundo-classe', `url("${fundo}")`);
     painel.style.setProperty('--caminho', '#' + dados.cor.toString(16));
 
     const titulo = elemento('header', 'arvore-titulo');

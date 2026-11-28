@@ -20,11 +20,6 @@ const porCaminho = {
     evolucao: ['dreno', 'abismo', 'vazio'],
     ultimate: ['abismo', 'anelDeFogo', 'ceifa']
   },
-  paladino: {
-    base: ['corteSolar', 'cura', 'escudo', 'smite', 'aurora', 'smite', 'corteSolar'],
-    evolucao: ['escudo', 'aurora', 'cura'],
-    ultimate: ['aurora', 'escudo', 'smite']
-  },
   ladino: {
     base: ['adagas', 'corte', 'fumaca', 'adagas', 'giro', 'estocada', 'adagas'],
     evolucao: ['adagas', 'ceifa', 'fumaca'],
@@ -39,10 +34,10 @@ const porCaminho = {
 
 const porOrigem = {
   guerreiro: 'impacto', mago: 'anelDeFogo', bruxo: 'dreno',
-  paladino: 'smite', ladino: 'fumaca', arqueiro: 'ventania'
+  ladino: 'fumaca', arqueiro: 'ventania'
 } as const satisfies Record<Caminho, EfeitoVisual>;
 
-const golpesDeEspada = new Set<EfeitoVisual>(['corte', 'corteSolar', 'estocada', 'adagas']);
+const golpesDeEspada = new Set<EfeitoVisual>(['corte', 'estocada', 'adagas']);
 
 export function efeitoPrincipal(skill: Tecnica, efeito: Efeito, espadaEmChamas: boolean): EfeitoVisual {
   if (efeito.forja) return 'forja';

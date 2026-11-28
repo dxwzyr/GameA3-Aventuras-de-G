@@ -1,13 +1,12 @@
 # Árvore de habilidades de Aventuras de G
 
-Abra a árvore com **K**. Todo personagem começa sem caminho principal e pode jogar com as habilidades clássicas. Escolha entre os seis caminhos e combine habilidades de outros caminhos. O botão **Resetar árvore**, fora de combate, devolve os pontos e permite escolher outro caminho.
+Abra a árvore com **K**. Todo personagem começa sem caminho principal e pode jogar com as habilidades clássicas. Escolha entre os cinco caminhos e combine habilidades de outros caminhos. O botão **Resetar árvore**, fora de combate, devolve os pontos e permite escolher outro caminho.
 
 | Caminho | Evolução |
 | --- | --- |
 | Guerreiro | Mestre de Armas |
 | Mago | Arquimago |
 | Bruxo | Tecelão do Abismo |
-| Paladino | Guardião da Aurora |
 | Ladino | Lâmina Sombria |
 | Arqueiro | Olho da Tempestade |
 

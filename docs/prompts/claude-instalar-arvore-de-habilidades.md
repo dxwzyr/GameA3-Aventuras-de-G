@@ -24,7 +24,7 @@ git rev-parse --short=8 HEAD
 Get-Content (Join-Path $env:LOCALAPPDATA 'Programs\aventuras-de-g\resources\app\.aventuras-versao')
 ```
 
-4. Confira se o jogo abriu. Na tela inicial, use **Continuar** para conferir meu save existente. Abra a árvore com **K**, veja os seis caminhos e feche com **Esc**. Confira que o personagem anda. Faça compras, use habilidades novas ou reinicie o progresso somente em um personagem de teste. Na partida de teste, verifique **1–4**, **U**, **H** e os atalhos de poções **F1–F5**.
+4. Confira se o jogo abriu. Na tela inicial, use **Continuar** para conferir meu save existente. Abra a árvore com **K**, veja os cinco caminhos e feche com **Esc**. Confira que o personagem anda. Faça compras, use habilidades novas ou reinicie o progresso somente em um personagem de teste. Na partida de teste, verifique **1–4**, **U**, **H** e os atalhos de poções **F1–F5**.
 5. Me informe o hash instalado, o que foi verificado e qualquer erro. Se o instalador indicar falha, use o caminho do log exibido no terminal para trazer a mensagem e a etapa exata. Se ele disser que abriu a versão anterior, compare o carimbo e informe o bloqueio antes de repetir.
 
 As regras e os nomes das evoluções estão em `docs/planos/arvore-de-habilidades.md`.

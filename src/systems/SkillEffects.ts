@@ -8,7 +8,7 @@ import type { Tile } from './progress';
 const textura = 'pixelfx-skills';
 const chaveAnimacao = (nome: string) => `${textura}-${nome}`;
 
-const direcionais = new Set<EfeitoVisual>(['corte', 'corteIgneo', 'corteSolar', 'corteArcano', 'estocada', 'golpePesado', 'adagas']);
+const direcionais = new Set<EfeitoVisual>(['corte', 'corteIgneo', 'corteArcano', 'estocada', 'golpePesado', 'adagas']);
 const pessoais = new Set<EfeitoVisual>(['escudo', 'barreira', 'cura', 'forja']);
 
 export function carregarEfeitos(scene: Phaser.Scene): void {
