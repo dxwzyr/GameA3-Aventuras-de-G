@@ -174,8 +174,8 @@ export class UIScene extends Phaser.Scene {
       this.entrada.destroy();
     }
     const { width, height } = this.scale;
-    const entrada = this.add.image(width / 2, height / 2, `entrada-${this.world.progress.mapa}`)
-      .setScale(Math.min(width / 960, height / 540)).setDepth(10).setAlpha(0);
+    const entrada = this.add.image(width / 2, 8, `entrada-${this.world.progress.mapa}`)
+      .setOrigin(0.5, 0).setScale(Math.min(width / 960, height / 540)).setDepth(10).setAlpha(0);
     this.entrada = entrada;
     this.tweens.chain({
       targets: entrada,
@@ -314,7 +314,16 @@ export class UIScene extends Phaser.Scene {
     this.ammoHud.on('pointerdown', () => { if (!this.blocksMovement) this.world.cycleAmmo(); });
     this.logPanel = pixelFrame(this, 6, 36, 235, 65).setVisible(false);
     this.message = this.label(10, 40, '', 8).setMaxWidth(226, 32);
-    if (this.world.devMode) this.flightStatus = this.label(8, 3, '', 8, 0xa7ecff);
+    if (this.world.devMode) {
+      const botao = this.box(4, 1, 128, 13).setInteractive({ useHandCursor: true });
+      botao.on('pointerover', () => botao.setFillStyle(0x594030));
+      botao.on('pointerout', () => botao.setFillStyle(panel));
+      botao.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        if (pointer.leftButtonDown()) this.toggleDev();
+      });
+      this.flightStatus = this.label(8, 3, 'DEV IMORTAL', 8, 0xa7ecff);
+      this.label(126, 3, 'F8', 8, muted).setOrigin(1, 0);
+    }
     this.bossBar = new BossBar(this);
     this.debuffIcons = new DebuffIcons(this, () => this.world.progress.debuffs, 8, 112);
   }

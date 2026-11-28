@@ -207,7 +207,9 @@ export class SkillTreePanel {
     }
 
     corpo.append(mapa, detalhe);
-    painel.replaceChildren(titulo, caminhosNav, corpo, rodape);
+    const conteudo = elemento('div', 'arvore-conteudo');
+    conteudo.append(titulo, caminhosNav, corpo, rodape);
+    painel.replaceChildren(conteudo);
     painel.scrollTop = rolagem;
     if (foco) {
       const destino = painel.querySelector<HTMLElement>(`[data-chave="${CSS.escape(foco)}"]`);
