@@ -328,7 +328,7 @@ export class UIScene extends Phaser.Scene {
     this.message = this.label(10, 40, '', 8).setMaxWidth(226, 32);
     if (this.world.devMode) this.flightStatus = this.label(8, 3, '', 8, 0xa7ecff);
     this.bossBar = new BossBar(this);
-    this.potionBar = new PotionBar(this, () => this.world.consumables, 78, 166);
+    this.potionBar = new PotionBar(this, () => this.world.consumables, 451, 242);
     this.debuffIcons = new DebuffIcons(this, () => this.world.progress.debuffs, 8, 112);
   }
 

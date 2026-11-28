@@ -22,20 +22,21 @@ interface Espaco {
   tecla: Label;
 }
 
-/** Barra de atalhos de poção (F1–F7) do HUD: ícone, quantidade, tecla, recarga e veneno. */
+/** Coluna de atalhos de poção do HUD, de F1 embaixo a F7 no topo. */
 export class PotionBar {
   private readonly espacos: Espaco[] = [];
   private readonly veneno: Label;
 
   constructor(private readonly scene: Phaser.Scene, private readonly poções: () => Consumables | undefined,
-    private readonly x = 78, private readonly y = 180) {
+    x: number, baseY: number) {
     const rotulo = (x: number, y: number, texto: string, cor: number) =>
       scene.add.bitmapText(x, y, 'pixel-8', texto, 8).setTint(cor);
-    this.veneno = rotulo(x + passo * (consumiveis.atalhos - 1) + largura, y - 10, 'ENVENENADO', verde).setOrigin(1, 0).setVisible(false);
+    const topoY = baseY - passo * (consumiveis.atalhos - 1);
+    this.veneno = rotulo(x + largura, topoY - 10, 'ENVENENADO', verde).setOrigin(1, 0).setVisible(false);
     for (let i = 0; i < consumiveis.atalhos; i++) {
-      const ex = x + i * passo;
-      const moldura = scene.add.image(ex, y, 'interface', 'slot-pocao').setOrigin(0).setDisplaySize(largura, altura);
-      const fundo = scene.add.rectangle(ex, y, largura, altura, 0x171319, 0).setOrigin(0)
+      const y = baseY - i * passo;
+      const moldura = scene.add.image(x, y, 'interface', 'slot-pocao').setOrigin(0).setDisplaySize(largura, altura);
+      const fundo = scene.add.rectangle(x, y, largura, altura, 0x171319, 0).setOrigin(0)
         .setInteractive({ useHandCursor: true });
       fundo.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         const poções = this.poções();
@@ -43,11 +44,11 @@ export class PotionBar {
         if (pointer.rightButtonDown()) poções.atribuirAtalho(i, null);
         else if (pointer.leftButtonDown()) poções.usarAtalho(i);
       });
-      const icone = scene.add.image(ex + largura / 2, y + altura / 2, 'items').setVisible(false);
-      const recarga = scene.add.rectangle(ex + 1, y + altura - 1, largura - 2, 0, 0x120c0b, 0.72).setOrigin(0, 1);
-      const sombra = rotulo(ex + largura, y + altura - 8, '', 0x120c0b).setOrigin(1, 0);
-      const quantidade = rotulo(ex + largura - 1, y + altura - 9, '', ivory).setOrigin(1, 0);
-      const tecla = rotulo(ex + largura / 2 - 5, y + altura + 1, `F${i + 1}`, gold);
+      const icone = scene.add.image(x + largura / 2, y + altura / 2, 'items').setVisible(false);
+      const recarga = scene.add.rectangle(x + 1, y + altura - 1, largura - 2, 0, 0x120c0b, 0.72).setOrigin(0, 1);
+      const sombra = rotulo(x + largura, y + altura - 8, '', 0x120c0b).setOrigin(1, 0);
+      const quantidade = rotulo(x + largura - 1, y + altura - 9, '', ivory).setOrigin(1, 0);
+      const tecla = rotulo(x - 4, y + altura / 2, `F${i + 1}`, gold).setOrigin(1, 0.5);
       this.espacos.push({ moldura, fundo, icone, recarga, quantidade, sombra, tecla });
     }
   }
