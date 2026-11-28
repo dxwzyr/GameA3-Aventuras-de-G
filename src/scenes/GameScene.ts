@@ -59,7 +59,7 @@ export class GameScene extends Phaser.Scene {
   classCombat!: ClassCombat;
   private oculto = false;
   private enemyCombat!: EnemyCombat;
-  /** Poções (F1–F7) e veneno: a API que o HUD usa (`usarAtalho`, `atribuirAtalho`, `quantidade`, `recargaRestante`, `aoUsar`). */
+  /** Poções (F1–F3) e veneno: a API que o HUD usa (`usarAtalho`, `atribuirAtalho`, `quantidade`, `recargaRestante`, `aoUsar`). */
   consumables!: Consumables;
   music?: Phaser.Sound.BaseSound;
   sceneAudio!: SceneAudio;

@@ -41,7 +41,7 @@ export interface Progress {
   mochila: (string | null)[];
   /** Unidades por espaço da mochila (só vale para consumíveis empilháveis; o resto é 1). */
   quantidades: number[];
-  /** Barra de poções (F1–F7): id do consumível de cada atalho. */
+  /** Barra de poções (F1–F3): id do consumível de cada atalho. */
   atalhos: (string | null)[];
   municao: Partial<Record<AmmoId, number>>;
   municaoAtiva: AmmoId | null;

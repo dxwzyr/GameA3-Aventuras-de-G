@@ -11,7 +11,7 @@ const largura = 21;
 const altura = 20;
 const passo = 23;
 
-type Label = Phaser.GameObjects.BitmapText;
+type Label = Phaser.GameObjects.Text;
 interface Espaco {
   moldura: Phaser.GameObjects.Image;
   fundo: Phaser.GameObjects.Rectangle;
@@ -22,7 +22,7 @@ interface Espaco {
   tecla: Label;
 }
 
-/** Coluna de atalhos de poção do HUD, de F1 embaixo a F7 no topo. */
+/** Coluna de atalhos de poção do HUD, de F1 embaixo a F3 no topo. */
 export class PotionBar {
   private readonly espacos: Espaco[] = [];
   private readonly veneno: Label;
@@ -30,9 +30,16 @@ export class PotionBar {
   constructor(private readonly scene: Phaser.Scene, private readonly poções: () => Consumables | undefined,
     x: number, baseY: number) {
     const rotulo = (x: number, y: number, texto: string, cor: number) =>
-      scene.add.bitmapText(x, y, 'pixel-8', texto, 8).setTint(cor);
+      scene.add.text(x, y, texto, {
+        fontFamily: 'Grenze', fontSize: '8px', resolution: 3, color: Phaser.Display.Color.IntegerToColor(cor).rgba,
+        stroke: '#110d11', strokeThickness: 1
+      });
     const topoY = baseY - passo * (consumiveis.atalhos - 1);
-    this.veneno = rotulo(x + largura, topoY - 10, 'ENVENENADO', verde).setOrigin(1, 0).setVisible(false);
+    scene.add.nineslice(x - 17, topoY - 17, 'interface', 'painel-metal',
+      172, (baseY - topoY + altura + 22) * 4, 34, 30, 65, 27).setOrigin(0).setScale(.25).setTint(0xddd2c9);
+    scene.add.rectangle(x - 12, topoY - 9, 34, baseY - topoY + altura + 12, 0x181416, .95).setOrigin(0);
+    rotulo(x + 4, topoY - 11, 'Poções', gold).setOrigin(.5, 0);
+    this.veneno = rotulo(x + largura, topoY - 26, 'ENVENENADO', verde).setOrigin(1, 0).setVisible(false);
     for (let i = 0; i < consumiveis.atalhos; i++) {
       const y = baseY - i * passo;
       const moldura = scene.add.image(x, y, 'interface', 'slot-pocao').setOrigin(0).setDisplaySize(largura, altura);
@@ -77,7 +84,7 @@ export class PotionBar {
       const unidades = item ? poções.quantidade(i) : 0;
       showItemIcon(espaco.icone, item).setVisible(Boolean(item)).setAlpha(unidades > 0 ? 1 : 0.35);
       const texto = item ? String(unidades) : '';
-      espaco.quantidade.setText(texto).setTint(unidades > 0 ? ivory : 0xff9c88);
+      espaco.quantidade.setText(texto).setColor(unidades > 0 ? '#f3e5c3' : '#ff9c88');
       espaco.sombra.setText(texto);
       const pronta = restante <= 0 || !item;
       espaco.recarga.setSize(largura - 2, pronta ? 0 : Math.ceil((altura - 2) * restante / consumiveis.recargaMs));

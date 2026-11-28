@@ -1,15 +1,13 @@
 import Phaser from 'phaser';
 import type { GameScene } from '../scenes/GameScene';
+import { obterSkill } from '../config/skillTree';
 import { resumo } from '../systems/stats';
 
 const largura = 480;
 const altura = 270;
-const escalaBarra = 0.65;
 const escalaMapa = 0.72;
-const barraX = (x: number) => largura / 2 + (x - largura / 2) * escalaBarra;
-const barraY = (y: number) => altura + (y - altura) * escalaBarra;
-const centros = [226, 267, 308, 349, 392, 443];
-const larguraIcone = (i: number) => i < 4 ? 33 : 37;
+const centros = [234, 262, 290, 318, 346, 374];
+const teclas = ['1', '2', '3', '4', 'U', 'K'];
 const mapaX = largura - 43 * escalaMapa;
 const mapaY = 40 * escalaMapa;
 const raio = 32 * escalaMapa;
@@ -20,18 +18,24 @@ export class InterfaceHeroi {
   private readonly canvas = document.createElement('canvas');
   private readonly ctx = this.canvas.getContext('2d')!;
   private readonly radar: Phaser.Textures.Frame;
-  private readonly barra: Phaser.Textures.Frame;
-  private readonly placaOuro: Phaser.Textures.Frame;
+  private readonly metal: Phaser.Textures.Frame;
+  private readonly retrato: Phaser.Textures.Frame;
+  private readonly encaixe: Phaser.Textures.Frame;
+  private readonly moedas: Phaser.Textures.Frame;
   private readonly aro: Phaser.Textures.Frame;
   private readonly recursos: Phaser.Textures.Frame[];
   private readonly icones: (Phaser.Textures.Frame | null)[] = [];
+  private readonly nomes: string[] = [];
+  private emFoco?: number;
   private mochilaAberta = false;
 
   constructor(scene: Phaser.Scene, private readonly mundo: GameScene,
     mochila: () => void, mapa: () => void, arvore: () => void, private readonly bloqueada: () => boolean) {
     this.radar = scene.textures.getFrame('radar-' + mundo.progress.mapa);
-    this.barra = scene.textures.getFrame('interface', 'barra');
-    this.placaOuro = scene.textures.getFrame('interface', 'ouro');
+    this.metal = scene.textures.getFrame('interface', 'painel-metal');
+    this.retrato = scene.textures.getFrame('interface', 'retrato-hud');
+    this.encaixe = scene.textures.getFrame('interface', 'slot-pocao');
+    this.moedas = scene.textures.getFrame('interface', 'moedas-hud');
     this.aro = scene.textures.getFrame('interface', 'aro');
     this.recursos = [0, 1].map(i => scene.textures.getFrame('interface', 'recurso-' + i));
 
@@ -45,17 +49,19 @@ export class InterfaceHeroi {
     const acao = (x: number, y: number, w: number, h: number, usar: () => void) =>
       scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true })
         .on('pointerdown', (p: Phaser.Input.Pointer) => { if (p.leftButtonDown() && !bloqueada()) usar(); });
-    acao(barraX(37), barraY(231), 72 * escalaBarra, 74 * escalaBarra, mochila);
+    acao(103, 241, 25, 34, mochila);
     centros.forEach((x, i) => {
-      acao(barraX(x), barraY(235), (i < 4 ? 40 : 46) * escalaBarra, 56 * escalaBarra, () => {
+      const zona = acao(x, 238, 26, 27, () => {
         if (i === 5) arvore();
         else if (this.icones[i]) {
           if (i < 4) mundo.useAbility(i);
           else mundo.useClassAbility('ultimate');
         }
       });
+      zona.on('pointerover', () => { this.emFoco = i; });
+      zona.on('pointerout', () => { this.emFoco = undefined; });
     });
-    acao(mapaX, 44 * escalaMapa, 85 * escalaMapa, 88 * escalaMapa, mapa);
+    acao(mapaX, 32, 60, 64, mapa);
     this.atualizarHabilidades();
   }
 
@@ -67,6 +73,7 @@ export class InterfaceHeroi {
     const { ativas, ultimate, passivas } = this.mundo.progress.arvore;
     for (const [i, id] of [...ativas, ultimate, passivas[0]].entries()) {
       this.icones[i] = id ? this.mundo.textures.getFrame('habilidades', id) : null;
+      this.nomes[i] = obterSkill(id)?.nome ?? '';
     }
   }
 
@@ -74,6 +81,36 @@ export class InterfaceHeroi {
     if (fracao <= 0) return;
     this.ctx.drawImage(frame.source.image as HTMLImageElement, frame.cutX, frame.cutY,
       frame.cutWidth * fracao, frame.cutHeight, x, y, w * fracao, h);
+  }
+
+  private painel(x: number, y: number, w: number, h: number): void {
+    const ctx = this.ctx;
+    const frame = this.metal;
+    const fonte = frame.source.image as HTMLImageElement;
+    const sx = [0, 34, frame.cutWidth - 30, frame.cutWidth];
+    const sy = [0, 65, frame.cutHeight - 27, frame.cutHeight];
+    const dx = [x, x + 5, x + w - 5, x + w];
+    const dy = [y, y + 7, y + h - 4, y + h];
+    ctx.fillStyle = '#181416';
+    ctx.fillRect(x + 2, y + 5, w - 4, h - 7);
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        if (i === 1 && j === 1) continue;
+        ctx.drawImage(fonte, frame.cutX + sx[i], frame.cutY + sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j],
+          dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]);
+      }
+    }
+  }
+
+  private losango(x: number, y: number, raio: number, cor: string): void {
+    const ctx = this.ctx;
+    ctx.fillStyle = cor;
+    ctx.beginPath();
+    ctx.moveTo(x, y - raio);
+    ctx.lineTo(x + raio, y);
+    ctx.lineTo(x, y + raio);
+    ctx.lineTo(x - raio, y);
+    ctx.fill();
   }
 
   private texto(texto: string, x: number, y: number, tamanho: number, maximo: number, gotico = false): void {
@@ -107,35 +144,62 @@ export class InterfaceHeroi {
     const progresso = this.mundo.progress;
     const stats = resumo(progresso);
     const maximos = [stats.vidaMax, stats.manaMax];
-    this.imagem(this.barra, barraX(0), barraY(183), largura * escalaBarra, 87 * escalaBarra);
+    this.painel(84, 221, 128, 44);
+    this.painel(215, 221, 181, 44);
+    this.imagem(this.retrato, 91, 228, 24, 32);
     for (const [i, valor] of [progresso.vida, progresso.mana].entries()) {
-      const y = i === 0 ? 223 : 244;
+      const y = i === 0 ? 236 : 249;
       const fracao = Phaser.Math.Clamp(valor / maximos[i], 0, 1);
-      this.imagem(this.recursos[i], barraX(80), barraY(y - 4), 110 * escalaBarra, 8 * escalaBarra, fracao);
-      this.texto(valor + '/' + maximos[i], barraX(134), barraY(y), 12, 104 * escalaBarra, true);
+      ctx.fillStyle = '#100e13';
+      ctx.fillRect(120, y - 4, 85, 8);
+      this.imagem(this.recursos[i], 120, y - 4, 85, 8, fracao);
+      ctx.strokeStyle = '#806648';
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(120, y - 4, 85, 8);
+      this.texto(valor + '/' + maximos[i], 162.5, y, 9, 80, true);
     }
 
     const ataque = this.mundo.attackCooldown;
     for (const [i, centro] of centros.entries()) {
       const icone = this.icones[i];
+      const x = centro - 12;
+      const y = 227;
+      this.imagem(this.encaixe, x, y, 24, 25);
       if (!icone) continue;
-      const w = larguraIcone(i);
-      const x = barraX(centro - w / 2);
-      const y = barraY(215);
-      this.imagem(icone, x, y, w * escalaBarra, 40 * escalaBarra);
+      this.imagem(icone, x + 2, y + 2, 20, 21);
       if (i < 4 && ataque.remaining > 0) {
         ctx.fillStyle = 'rgba(16, 14, 19, 0.65)';
-        ctx.fillRect(x, y, w * escalaBarra, 40 * escalaBarra * (1 - ataque.progress));
+        ctx.fillRect(x + 2, y + 2, 20, 21 * (1 - ataque.progress));
       }
+      this.losango(x + 22, y + 2, 1.5, '#f8dc97');
+      if (i < 5) this.texto(teclas[i], centro, 258, 7, 10, true);
     }
 
-    const escalaOuro = this.mochilaAberta ? 1 : escalaBarra;
-    const x = this.mochilaAberta ? 138 : barraX(38);
-    const y = this.mochilaAberta ? 26 : barraY(181);
-    this.imagem(this.placaOuro, x - 35 * escalaOuro, y - 11 * escalaOuro, 70 * escalaOuro, 22 * escalaOuro);
-    this.texto(formatoOuro.format(progresso.ouro), x + 9 * escalaOuro, y, 14 * escalaOuro, 42 * escalaOuro, true);
+    if (!this.mochilaAberta) {
+      const ouro = formatoOuro.format(progresso.ouro);
+      ctx.font = '9px Grenze, Georgia, serif';
+      const caixa = Math.min(70, Math.max(35, ctx.measureText(ouro).width + 20));
+      ctx.fillStyle = '#1b1518';
+      ctx.fillRect(87, 207, caixa, 12);
+      ctx.strokeStyle = '#806648';
+      ctx.lineWidth = 0.7;
+      ctx.strokeRect(87, 207, caixa, 12);
+      this.imagem(this.moedas, 90, 210, 9, 6.4);
+      this.texto(ouro, 100 + (caixa - 15) / 2, 213, 9, caixa - 17, true);
 
-    if (!this.mochilaAberta) this.desenharMapa();
+      const foco = this.emFoco;
+      if (foco !== undefined && !this.bloqueada()) {
+        const nome = this.nomes[foco] || (foco === 5 ? 'Árvore de habilidades · K' : '');
+        if (nome) {
+          const w = Math.min(96, nome.length * 4 + 8);
+          ctx.fillStyle = '#1b1518';
+          ctx.fillRect(centros[foco] - w / 2, 207, w, 12);
+          ctx.strokeRect(centros[foco] - w / 2, 207, w, 12);
+          this.texto(nome, centros[foco], 213, 8, w - 5, true);
+        }
+      }
+    }
+    this.desenharMapa();
   }
 
   private desenharMapa(): void {
@@ -171,12 +235,22 @@ export class InterfaceHeroi {
     ctx.restore();
 
     this.imagem(this.aro, mapaX - 40 * escalaMapa, 0, 80 * escalaMapa, 80 * escalaMapa);
-    const placaX = mapaX - 42.5 * escalaMapa;
-    ctx.fillStyle = 'rgba(21, 19, 25, 0.94)';
-    ctx.strokeStyle = '#655849';
-    ctx.lineWidth = escalaMapa;
-    ctx.fillRect(placaX, 75 * escalaMapa, 85 * escalaMapa, 12 * escalaMapa);
-    ctx.strokeRect(placaX, 75 * escalaMapa, 85 * escalaMapa, 12 * escalaMapa);
-    this.texto(this.mundo.location, mapaX, 81 * escalaMapa, 10 * escalaMapa, 81 * escalaMapa);
+    ctx.fillStyle = '#171418';
+    ctx.fillRect(mapaX - 3.5, 0, 7, 7);
+    this.texto('N', mapaX, 3.5, 6, 6, true);
+    ctx.fillRect(mapaX + 23, 46, 7, 7);
+    this.texto('M', mapaX + 26.5, 49.5, 6, 6, true);
+
+    const tituloY = 63;
+    this.texto(this.mundo.location, mapaX, tituloY, 10, 61, true);
+    const linha = ctx.createLinearGradient(mapaX - 29, 0, mapaX + 29, 0);
+    linha.addColorStop(0, '#645653');
+    linha.addColorStop(0.5, '#bd9c70');
+    linha.addColorStop(1, '#645653');
+    ctx.fillStyle = linha;
+    ctx.fillRect(mapaX - 29, 69, 58, 0.8);
+    this.losango(mapaX - 29, 69.4, 1.5, '#9c805d');
+    this.losango(mapaX, 69.4, 1, '#bda17d');
+    this.losango(mapaX + 29, 69.4, 1.5, '#9c805d');
   }
 }

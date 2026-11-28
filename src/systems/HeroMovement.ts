@@ -36,7 +36,7 @@ export interface HeroMovementHost {
   cycleAmmo(): void;
   interact(): void;
   useAbility(index: number): void;
-  /** Poção do atalho `index` (F1–F7). */
+  /** Poção do atalho `index` (F1–F3). */
   useConsumable(index: number): void;
   onDodge(): void;
   /** Recarga da esquiva em ms (cai com Agilidade; `stats.recargaEsquivaMs`). */
@@ -88,7 +88,7 @@ export class HeroMovement {
     this.bindDown('SHIFT', () => { this.pendingDodge = this.host.now() + movimento.controlBuffer; });
     this.bindDown('T', () => this.host.cycleAmmo());
     this.bindDown('E', () => this.host.interact());
-    // Habilidades nas teclas 1–4; poções nas teclas F1–F7 (a captura impede o F5 de recarregar a página).
+    // Habilidades nas teclas 1–4; poções nas teclas F1–F3.
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((name, index) => this.bindDown(name, () => this.host.useAbility(index)));
     teclasPocoes.forEach((tecla, i) => this.bindDown(tecla, () => this.host.useConsumable(i)));
     this.scene.input.on('pointerdown', this.pointerDown, this);

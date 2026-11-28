@@ -1,5 +1,85 @@
 {
   "frames": {
+    "painel-metal": {
+      "frame": {
+        "x": 0,
+        "y": 380,
+        "w": 402,
+        "h": 398
+      },
+      "sourceSize": {
+        "w": 402,
+        "h": 398
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 402,
+        "h": 398
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "heroi-inventario": {
+      "frame": {
+        "x": 490,
+        "y": 395,
+        "w": 204,
+        "h": 372
+      },
+      "sourceSize": {
+        "w": 204,
+        "h": 372
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 204,
+        "h": 372
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "retrato-hud": {
+      "frame": {
+        "x": 19,
+        "y": 76,
+        "w": 120,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 158
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "moedas-hud": {
+      "frame": {
+        "x": 16,
+        "y": 251,
+        "w": 45,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 32
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false
+    },
     "slot-pocao": {
       "frame": {
         "x": 418,

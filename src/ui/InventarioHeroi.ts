@@ -1,0 +1,288 @@
+import type Phaser from 'phaser';
+import { ammoIds, ammunition, type AmmoId } from '../config/ranged';
+import { getItem, type Item, type Slot } from '../config/items';
+import { consumiveis } from '../config/consumiveis';
+import { quantidadeNoEspaco } from '../systems/Consumables';
+import { resumo } from '../systems/stats';
+import type { InventoryWorld } from './InventoryPanel';
+import './InventarioHeroi.css';
+
+const equipamentos: [Slot, string][] = [
+  ['elmo', 'Elmo'], ['armadura', 'Armadura'], ['arma', 'Arma'],
+  ['escudo', 'Escudo'], ['calças', 'Calças'], ['botas', 'Botas']
+];
+type Selecao = number | Slot | AmmoId;
+const ouro = new Intl.NumberFormat('pt-BR');
+
+function elemento<K extends keyof HTMLElementTagNameMap>(tag: K, classe = '', texto = ''): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  el.className = classe;
+  el.textContent = texto;
+  return el;
+}
+
+export class InventarioHeroi {
+  private painel?: HTMLElement;
+  private aba: 'mochila' | 'aljava' = 'mochila';
+  private selecao: Selecao = 0;
+  private arrastado?: number;
+  private estado = '';
+  private readonly recortes = new Map<string, string>();
+
+  constructor(private readonly scene: Phaser.Scene, private readonly world: InventoryWorld, private readonly fechar: () => void) {}
+
+  abrir(layer: Phaser.GameObjects.Container): void {
+    const fundo = elemento('div', 'inventario-heroi-fundo');
+    const painel = elemento('section', 'inventario-heroi');
+    painel.setAttribute('role', 'dialog');
+    painel.setAttribute('aria-modal', 'true');
+    painel.setAttribute('aria-label', 'Inventário');
+    painel.style.setProperty('--metal', `url("${this.recorte('interface', 'painel-metal')}")`);
+    painel.style.setProperty('--slot', `url("${this.recorte('interface', 'slot-pocao')}")`);
+    fundo.append(painel);
+    this.scene.game.canvas.parentElement!.append(fundo);
+    this.painel = painel;
+    this.aba = 'mochila';
+    this.selecao = 0;
+    layer.once('destroy', () => {
+      fundo.remove();
+      this.painel = undefined;
+      this.arrastado = undefined;
+    });
+    this.desenhar();
+    painel.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  atualizar(): void {
+    if (!this.painel || this.arrastado !== undefined) return;
+    if (this.estado !== this.assinatura()) this.desenhar();
+  }
+
+  private assinatura(): string {
+    const p = this.world.progress;
+    return JSON.stringify([p.ouro, p.vida, p.mana, p.nivel, this.world.damage, this.world.defense, p.mochila,
+      p.quantidades, p.equipamento, p.atalhos, p.municao, this.world.selectedAmmo]);
+  }
+
+  private recorte(textura: string, nome: string | number): string {
+    const chave = textura + '/' + nome;
+    const existente = this.recortes.get(chave);
+    if (existente) return existente;
+    const frame = this.scene.textures.getFrame(textura, nome);
+    const canvas = document.createElement('canvas');
+    canvas.width = frame.cutWidth;
+    canvas.height = frame.cutHeight;
+    canvas.getContext('2d')!.drawImage(frame.source.image as HTMLImageElement, frame.cutX, frame.cutY,
+      frame.cutWidth, frame.cutHeight, 0, 0, frame.cutWidth, frame.cutHeight);
+    const url = canvas.toDataURL();
+    this.recortes.set(chave, url);
+    return url;
+  }
+
+  private imagem(textura: string, nome: string | number, alt = ''): HTMLImageElement {
+    const imagem = elemento('img');
+    imagem.alt = alt;
+    imagem.src = this.recorte(textura, nome);
+    imagem.draggable = false;
+    return imagem;
+  }
+
+  private botao(chave: string, nome: string, clique: () => void): HTMLButtonElement {
+    const botao = elemento('button', '', nome);
+    botao.type = 'button';
+    botao.dataset.chave = chave;
+    botao.addEventListener('click', clique);
+    return botao;
+  }
+
+  private celula(chave: string, nome: string, clicar: () => void, item?: Item, quantidade?: number): HTMLButtonElement {
+    const slot = this.botao(chave, '', clicar);
+    slot.className = 'inventario-slot';
+    slot.setAttribute('aria-label', nome);
+    if (item) slot.append(this.scene.textures.get('interface').has(item.id)
+      ? this.imagem('interface', item.id) : this.imagem('items', item.icone));
+    if (quantidade !== undefined) slot.append(elemento('b', '', String(quantidade)));
+    return slot;
+  }
+
+  private soltar(alvo: HTMLElement, acao: (i: number) => void): void {
+    alvo.addEventListener('dragover', evento => {
+      if (this.arrastado !== undefined) evento.preventDefault();
+    });
+    alvo.addEventListener('drop', evento => {
+      evento.preventDefault();
+      const i = this.arrastado;
+      this.arrastado = undefined;
+      if (i !== undefined) acao(i);
+      this.desenhar();
+    });
+  }
+
+  private selecionar(selecao: Selecao): void {
+    this.selecao = selecao;
+    this.desenhar();
+  }
+
+  private desenhar(): void {
+    const painel = this.painel!;
+    const foco = painel.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.chave : undefined;
+    const rolagem = painel.scrollTop;
+    const p = this.world.progress;
+    this.estado = this.assinatura();
+    const titulo = elemento('header', 'inventario-titulo');
+    const dinheiro = elemento('span', 'inventario-ouro');
+    dinheiro.append(this.imagem('interface', 'moedas-hud'), document.createTextNode(ouro.format(p.ouro) + ' ouro'));
+    titulo.append(dinheiro, elemento('h1', '', 'Inventário'), this.botao('fechar', 'Fechar · I', this.fechar));
+
+    const nav = elemento('nav', 'inventario-abas');
+    nav.setAttribute('aria-label', 'Abas do inventário');
+    for (const [id, nome] of [['mochila', 'Mochila'], ['aljava', 'Aljava']] as const) {
+      const aba = this.botao(id, nome, () => {
+        this.aba = id;
+        this.selecionar(id === 'mochila' ? 0 : this.world.selectedAmmo ?? ammoIds[0]);
+      });
+      aba.setAttribute('aria-pressed', String(this.aba === id));
+      nav.append(aba);
+    }
+    const paineis = elemento('div', 'inventario-paineis');
+    const mochila = elemento('section', 'inventario-metal');
+    mochila.append(elemento('h2', '', this.aba === 'mochila' ? 'Mochila' : 'Aljava'));
+    if (this.aba === 'mochila') {
+      const contagem = elemento('span', 'inventario-contagem', `${p.mochila.filter(Boolean).length}/${p.mochila.length} espaços`);
+      mochila.append(contagem, this.grade());
+    } else mochila.append(this.aljava(), this.grade());
+    mochila.append(this.detalhe());
+    paineis.append(mochila, this.equipamento());
+    painel.replaceChildren(titulo, nav, paineis);
+    painel.scrollTop = rolagem;
+    if (foco) painel.querySelector<HTMLElement>(`[data-chave="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
+  }
+
+  private grade(): HTMLElement {
+    const p = this.world.progress;
+    const grade = elemento('div', 'inventario-grade');
+    for (const [i, id] of p.mochila.entries()) {
+      const item = id ? getItem(id) : undefined;
+      const slot = this.celula('mochila-' + i, item?.nome ?? `Espaço vazio ${i + 1}`, () => this.selecionar(i),
+        item, item?.consumivel ? quantidadeNoEspaco(p, i) : undefined);
+      slot.setAttribute('aria-pressed', String(this.selecao === i));
+      slot.draggable = Boolean(item);
+      slot.addEventListener('dragstart', evento => {
+        this.arrastado = i;
+        evento.dataTransfer?.setData('text/plain', String(i));
+      });
+      slot.addEventListener('dragend', () => { this.arrastado = undefined; });
+      grade.append(slot);
+    }
+    return grade;
+  }
+
+  private aljava(): HTMLElement {
+    const painel = elemento('div', 'inventario-aljava');
+    const munições = elemento('div', 'inventario-municoes');
+    for (const id of ammoIds) {
+      const ammo = ammunition[id];
+      const quantidade = this.world.progress.municao[id] ?? 0;
+      const celula = this.celula(id, `${ammo.name}, ${quantidade}`, () => {
+        if (this.world.rangedWeapon?.family === ammo.family) this.world.selectAmmo(id);
+        this.selecionar(id);
+      }, undefined, quantidade);
+      celula.prepend(this.imagem('municao-ui', ammo.frame));
+      celula.setAttribute('aria-pressed', String(this.selecao === id));
+      celula.classList.toggle('equipado', this.world.selectedAmmo === id);
+      const caixa = elemento('div');
+      caixa.append(celula, elemento('span', '', ammo.name));
+      munições.append(caixa);
+    }
+    const atalhos = elemento('div', 'inventario-atalhos');
+    for (let i = 0; i < consumiveis.atalhos; i++) {
+      const nome = `F${i + 1}`;
+      const id = this.world.consumables?.atalho(i);
+      const item = id ? getItem(id) : undefined;
+      const slot = this.celula(nome, `${nome} · ${item?.nome ?? 'Vazio'}`, () => {
+        if (typeof this.selecao === 'number' && this.world.progress.mochila[this.selecao]) this.atribuir(this.selecao, i);
+        else if (item) this.world.consumables?.atribuirAtalho(i, null);
+        this.desenhar();
+      }, item);
+      slot.addEventListener('contextmenu', evento => {
+        evento.preventDefault();
+        this.world.consumables?.atribuirAtalho(i, null);
+        this.desenhar();
+      });
+      this.soltar(slot, index => this.atribuir(index, i));
+      const caixa = elemento('div');
+      caixa.append(slot, elemento('span', '', nome));
+      atalhos.append(caixa);
+    }
+    painel.append(elemento('h3', '', 'Munição'), munições, elemento('h3', '', 'Atalhos de poção'), atalhos,
+      elemento('p', '', 'Arraste uma poção da mochila abaixo para um atalho.'));
+    return painel;
+  }
+
+  private atribuir(index: number, i: number): void {
+    const id = this.world.progress.mochila[index];
+    if (id && !this.world.consumables?.atribuirAtalho(i, id)) this.world.say('Só poções e antídotos vão para os atalhos.');
+  }
+
+  private equipamento(): HTMLElement {
+    const painel = elemento('section', 'inventario-metal inventario-equipamento');
+    painel.append(elemento('h2', '', 'Equipamento'));
+    const figura = elemento('div', 'inventario-figura');
+    const lista = equipamentos.map(([slot, nome]) => {
+      const id = this.world.progress.equipamento[slot];
+      const item = id ? getItem(id) : undefined;
+      const celula = this.celula(slot, `${nome} · ${item?.nome ?? 'Vazio'}`, () => {
+        const origem = this.selecao;
+        const origemId = typeof origem === 'number' ? this.world.progress.mochila[origem] : null;
+        if (typeof origem === 'number' && origemId && getItem(origemId)?.tipo === slot) this.world.equip(origem, slot);
+        this.selecionar(slot);
+      }, item);
+      celula.classList.toggle('equipado', Boolean(item));
+      celula.setAttribute('aria-pressed', String(this.selecao === slot));
+      this.soltar(celula, index => { if (this.world.equip(index, slot)) this.selecao = slot; });
+      const caixa = elemento('div');
+      caixa.append(celula, elemento('span', '', nome));
+      return caixa;
+    });
+    const esquerda = elemento('div', 'inventario-coluna');
+    const direita = elemento('div', 'inventario-coluna');
+    esquerda.append(...lista.slice(0, 3));
+    direita.append(...lista.slice(3));
+    figura.append(esquerda, this.imagem('interface', 'heroi-inventario', 'Retrato do aventureiro'), direita);
+
+    const p = this.world.progress;
+    const stats = resumo(p);
+    const numeros = elemento('dl', 'inventario-status');
+    for (const [nome, valor] of [['Nível', p.nivel], ['Vida', `${p.vida}/${stats.vidaMax}`],
+      ['Mana', `${p.mana}/${stats.manaMax}`], ['Dano', this.world.damage], ['Defesa', this.world.defense]]) {
+      const bloco = elemento('div');
+      bloco.append(elemento('dt', '', String(nome)), elemento('dd', '', String(valor)));
+      numeros.append(bloco);
+    }
+    painel.append(figura, numeros);
+    return painel;
+  }
+
+  private detalhe(): HTMLElement {
+    const detalhe = elemento('div', 'inventario-detalhe');
+    const selecao = this.selecao;
+    const p = this.world.progress;
+    if (typeof selecao === 'string' && Object.hasOwn(ammunition, selecao)) {
+      const id = selecao as AmmoId;
+      detalhe.append(elemento('h3', '', ammunition[id].name),
+        elemento('p', '', this.world.selectedAmmo === id ? 'Munição selecionada' : `${p.municao[id] ?? 0} em estoque`));
+      return detalhe;
+    }
+    const slot = typeof selecao === 'string' ? selecao as Slot : undefined;
+    const id = slot ? p.equipamento[slot] : p.mochila[selecao as number];
+    const item = id ? getItem(id) : undefined;
+    detalhe.append(elemento('h3', '', item?.nome ?? 'Espaço vazio'));
+    if (!item) return detalhe;
+    const poder = item.consumivel?.efeito === 'vida' ? `Recupera ${item.consumivel.valor} de vida` :
+      item.consumivel?.efeito === 'mana' ? `Recupera ${item.consumivel.valor} de mana` : item.consumivel ? 'Cura o veneno' :
+      `Dano +${item.ataque} · Defesa +${item.defesa}`;
+    detalhe.append(elemento('p', '', poder));
+    if (slot) detalhe.append(this.botao('retirar', 'Retirar', () => { this.world.unequip(slot); this.desenhar(); }));
+    return detalhe;
+  }
+}

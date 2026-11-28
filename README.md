@@ -44,10 +44,10 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Shift | Esquivar um tile na direção do movimento ou para onde o guerreiro está virado |
 | Botão direito no monstro | Marcar ou desmarcar o alvo para mirar e usar habilidades |
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
-| I ou clique no retrato | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
+| I ou clique no retrato | Abrir a mochila. Feche com I ou pelo botão Fechar. Arraste um item para equipá-lo. Selecione um equipamento e clique em Retirar para guardá-lo |
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
 | 1–4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
-| F1–F7 | Usar poções ou antídotos. Abra a aljava na mochila e arraste o consumível para um atalho |
+| F1–F3 | Usar poções ou antídotos. Abra a aljava na mochila e arraste o consumível para um atalho |
 | T | Alternar entre as munições compatíveis em estoque |
 | M ou clique no minimapa | Abrir o mapa geral e ver as regiões descobertas |
 | Esc | Pausar o jogo ou fechar o painel atual |

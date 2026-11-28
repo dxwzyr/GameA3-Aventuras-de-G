@@ -171,7 +171,7 @@ export class UIScene extends Phaser.Scene {
     const onTradeRequest = ({ shop }: { shop: Shop }) => this.inventoryPanel.openTrade(shop);
     eventBus.on('trade:request', onTradeRequest, this);
     const fecharArvoreNaMorte = () => {
-      if (this.mode === 'skills') this.closeModal();
+      if (this.mode === 'skills' || this.mode === 'bag') this.closeModal();
     };
     eventBus.on('heroi-morreu', fecharArvoreNaMorte, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -254,7 +254,7 @@ export class UIScene extends Phaser.Scene {
     this.mode = mode;
     if (mode === 'bag') this.interfaceHeroi?.mostrarMochila(true);
     if (mode === 'dev-items' && !keepPaused) this.scene.pause('Game');
-    const veil = this.add.rectangle(0, 0, 480, mode === 'bag' ? 201 : 270, 0x120c0b, mode === 'menu' ? 0.51 : 0.68)
+    const veil = this.add.rectangle(0, 0, 480, 270, 0x120c0b, mode === 'bag' ? 0 : mode === 'menu' ? 0.51 : 0.68)
       .setOrigin(0).setInteractive();
     this.modal = this.add.container(0, 0, [veil]).setDepth(20);
     return this.modal;
@@ -333,7 +333,7 @@ export class UIScene extends Phaser.Scene {
     this.message = this.label(10, 40, '', 8).setMaxWidth(226, 32);
     if (this.world.devMode) this.flightStatus = this.label(8, 3, '', 8, 0xa7ecff);
     this.bossBar = new BossBar(this);
-    this.potionBar = new PotionBar(this, () => this.world.consumables, 451, 242);
+    this.potionBar = new PotionBar(this, () => this.world.consumables, 452, 240);
     this.debuffIcons = new DebuffIcons(this, () => this.world.progress.debuffs, 8, 112);
   }
 
