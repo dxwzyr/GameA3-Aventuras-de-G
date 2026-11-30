@@ -57,7 +57,11 @@ if (modoInstalado) {
     await page.waitForLoadState('domcontentloaded');
     const versaoInst = JSON.parse(readFileSync(join(pastaApp, 'package.json'), 'utf8')).version;
     await passo('instalado: é o launcher (app://launcher)', async () => igual(new URL(page.url()).host, 'launcher', 'origem'));
-    await passo('instalado: versão = v + package.json instalado', async () => igual((await texto(page, '#versao')).trim(), `v${versaoInst}`, '#versao'));
+    const hashInst = readFileSync(join(pastaApp, '.aventuras-versao'), 'utf8').trim().slice(0, 7);
+    await passo('instalado: versão = v + package.json + commit instalado', async () => {
+      const mostrada = (await texto(page, '#versao')).trim();
+      if (!mostrada.startsWith(`v${versaoInst} · ${hashInst} · `)) throw new Error(`#versao mostrou "${mostrada}"`);
+    });
     await passo('instalado: botões ATUALIZAR e JOGAR existem', async () => {
       await page.locator('#btn-atualizar').waitFor({ timeout: 5000 });
       await page.locator('#btn-jogar').waitFor({ timeout: 5000 });
