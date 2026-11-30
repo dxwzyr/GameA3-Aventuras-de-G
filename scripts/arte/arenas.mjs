@@ -1,6 +1,6 @@
-// Gera as 3 arenas ampliadas (ruinas, cume, sonho): mapa Tiled, fundo e miniatura.
+// Gera as 3 arenas compactas (ruinas, cume, sonho): mapa Tiled, fundo e miniatura.
 // Visual PROVISÓRIO: tudo sai de código com a paleta do jogo; o fundo definitivo será pintado depois.
-// Estrutura de cada arena: área dos monstros → passagem → sala do chefe (grande).
+// Estrutura de cada arena: área dos monstros → passagem → sala do chefe.
 // Uso: npm run arte:arenas   (não rode `arte:paleta` nem `arte:mapas` depois: eles restauram o fundo antigo)
 import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
@@ -15,70 +15,45 @@ const hash = (x, y, k = 0) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
-// Retângulos em tiles: [x, y, largura, altura]. `livre` abre chão; `bloco` fecha de novo (pilar, lava, abismo).
+// Retângulos em tiles: [x, y, largura, altura]. `bloco` fecha o chão (pilar, lava, abismo).
 const arenas = {
   ruinas: {
-    tema: 'cripta', largura: 50, altura: 60,
-    sala: [12, 3, 26, 16], corredor: [24, 19, 3, 3],
-    area: [3, 22, 44, 36],
-    livre: [],
+    tema: 'cripta', largura: 31, altura: 34,
+    sala: [4, 2, 23, 14], corredor: [14, 16, 3, 3], area: [2, 19, 27, 13],
     bloco: [
-      // cantos da sala do chefe
-      [12, 3, 2, 2], [36, 3, 2, 2], [12, 17, 2, 2], [36, 17, 2, 2],
-      // paredes em serpente da área dos monstros (lacuna à direita em cima, à esquerda embaixo)
-      [3, 31, 34, 2], [13, 42, 34, 2],
-      // pilares
-      [9, 25, 2, 2], [39, 25, 2, 2], [18, 27, 2, 2], [31, 27, 2, 2],
-      [8, 37, 2, 2], [19, 37, 2, 2], [31, 37, 2, 2], [42, 37, 2, 2],
-      [9, 49, 2, 2], [20, 52, 2, 2], [30, 52, 2, 2], [40, 49, 2, 2]
+      [4, 2, 1, 1], [26, 2, 1, 1], [4, 15, 1, 1], [26, 15, 1, 1],
+      [6, 23, 18, 1], [9, 28, 15, 1], [4, 26, 2, 2], [25, 27, 2, 2]
     ],
-    entrada: [25, 56], chefe: [25, 9], saida: [25, 4],
+    entrada: [15, 30], chefe: [15, 8], saida: [15, 3],
     monstros: [
-      ['rato', 8, 29], ['rato', 41, 29], ['goblin', 14, 24], ['goblin', 35, 24], ['esqueleto', 24, 28],
-      ['lobo', 41, 35], ['orc', 26, 36], ['esqueleto', 6, 39], ['troll', 36, 40], ['rato', 14, 47],
-      ['goblin', 36, 48], ['orc', 26, 46]
+      ['rato', 4, 22], ['rato', 26, 22], ['goblin', 8, 20], ['goblin', 23, 20], ['esqueleto', 16, 21],
+      ['lobo', 26, 25], ['orc', 18, 26], ['esqueleto', 8, 25], ['troll', 22, 27], ['rato', 5, 30],
+      ['goblin', 22, 30], ['orc', 12, 30]
     ],
     chefeEspecie: 'troll-chefe'
   },
   cume: {
-    tema: 'cinzas', largura: 54, altura: 64,
-    sala: [13, 3, 28, 18], corredor: [16, 21, 3, 3],
-    area: [3, 24, 48, 37],
-    livre: [],
-    bloco: [
-      // lava nos cantos da sala do chefe
-      [13, 3, 3, 3], [38, 3, 3, 3], [13, 18, 3, 3], [38, 18, 3, 3],
-      // lagos de lava e rochas na área dos monstros
-      [10, 30, 10, 5], [30, 28, 15, 4], [22, 40, 12, 6], [6, 48, 9, 5], [38, 46, 11, 5],
-      [26, 27, 2, 2], [8, 40, 2, 2], [44, 38, 2, 2], [18, 54, 2, 2], [32, 56, 2, 2], [5, 27, 2, 2], [46, 55, 2, 2]
-    ],
-    liquido: [
-      [13, 3, 3, 3], [38, 3, 3, 3], [13, 18, 3, 3], [38, 18, 3, 3],
-      [10, 30, 10, 5], [30, 28, 15, 4], [22, 40, 12, 6], [6, 48, 9, 5], [38, 46, 11, 5]
-    ],
-    entrada: [45, 59], chefe: [27, 10], saida: [27, 5],
+    tema: 'cinzas', largura: 33, altura: 36,
+    sala: [4, 2, 25, 14], corredor: [8, 16, 3, 3], area: [2, 19, 29, 15],
+    bloco: [[4, 2, 2, 2], [27, 2, 2, 2], [4, 14, 2, 2], [27, 14, 2, 2], [14, 20, 2, 2], [25, 27, 2, 2]],
+    liquido: [[4, 2, 2, 2], [27, 2, 2, 2], [4, 14, 2, 2], [27, 14, 2, 2],
+      [5, 23, 6, 3], [19, 22, 8, 3], [13, 27, 7, 3], [5, 30, 5, 2]],
+    entrada: [27, 32], chefe: [16, 8], saida: [16, 3],
     monstros: [
-      ['orc', 9, 26], ['lobo', 24, 26], ['troll', 40, 25], ['lobo', 14, 38], ['orc', 36, 36],
-      ['esqueleto', 28, 35], ['troll', 18, 47], ['lobo', 44, 43], ['orc', 30, 52], ['esqueleto', 10, 57]
+      ['orc', 5, 21], ['lobo', 12, 21], ['troll', 23, 20], ['lobo', 9, 27], ['orc', 21, 26],
+      ['esqueleto', 16, 24], ['troll', 11, 30], ['lobo', 28, 27], ['orc', 21, 31], ['esqueleto', 4, 32]
     ],
     chefeEspecie: 'dragao'
   },
   sonho: {
-    tema: 'sonho', largura: 56, altura: 60,
-    sala: [10, 3, 36, 16], corredor: [26, 19, 3, 3],
-    area: [4, 22, 48, 35],
-    livre: [],
-    bloco: [
-      [10, 3, 2, 2], [44, 3, 2, 2], [10, 17, 2, 2], [44, 17, 2, 2],
-      [12, 28, 8, 6], [36, 28, 8, 6], [24, 38, 8, 5], [10, 46, 8, 5], [38, 46, 8, 5],
-      [6, 24, 2, 2], [48, 24, 2, 2], [26, 30, 3, 2], [4, 40, 2, 2], [50, 40, 2, 2], [22, 52, 2, 2], [33, 52, 2, 2]
-    ],
-    liquido: [
-      [12, 28, 8, 6], [36, 28, 8, 6], [24, 38, 8, 5], [10, 46, 8, 5], [38, 46, 8, 5]
-    ],
-    entrada: [27, 54], chefe: [28, 10], saida: [28, 5],
+    tema: 'sonho', largura: 34, altura: 34,
+    sala: [4, 2, 26, 14], corredor: [16, 16, 3, 3], area: [2, 19, 30, 13],
+    bloco: [[4, 2, 2, 2], [28, 2, 2, 2], [4, 14, 2, 2], [28, 14, 2, 2], [16, 21, 2, 2], [4, 28, 2, 2]],
+    liquido: [[7, 22, 5, 3], [23, 22, 5, 3], [15, 26, 5, 2], [8, 29, 4, 2], [24, 29, 4, 2]],
+    entrada: [17, 30], chefe: [17, 8], saida: [17, 3],
     monstros: [
-      ['esqueleto', 8, 27], ['lobo', 46, 27], ['esqueleto', 28, 35], ['lobo', 8, 42], ['esqueleto', 48, 44], ['orc', 28, 47]
+      ['esqueleto', 5, 22], ['lobo', 29, 22], ['esqueleto', 17, 24],
+      ['lobo', 7, 27], ['esqueleto', 28, 27], ['orc', 17, 29]
     ],
     chefeEspecie: 'velak'
   }
