@@ -10,7 +10,7 @@ export const MSG = {
   atualizando: 'Atualizando…',
   atual: 'Seu jogo está atualizado',
   offline: 'Sem internet. Confira a conexão e tente de novo.',
-  instalando: 'Instalando a atualização (1 a 3 minutos). O launcher reabre sozinho no fim.',
+  instalando: 'Instalando a atualização (até 5 minutos). O launcher reabre sozinho no fim.',
   lento: 'A internet demorou demais para responder. Tente de novo.',
   reiniciar: 'Atualizado! O launcher vai reabrir para concluir.',
   semgit: 'Esta cópia do jogo não recebe atualizações automáticas.',

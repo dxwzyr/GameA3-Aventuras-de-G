@@ -23,6 +23,9 @@ const usarPacote = process.argv.includes('--pacote');
 const peloLauncher = process.argv.includes('--pelo-launcher');
 const instalarLocal = process.argv.includes('--local');
 
+// Etapa em curso, em linguagem simples: é o que o launcher mostra quando um comando falha.
+let etapa = 'preparar a instalação';
+
 function run(command, args, accepted = [0], env = process.env) {
   appendFileSync(log, `\n> ${[command, ...args].join(' ')}\n`);
   const result = spawnSync(command, args, {
@@ -162,7 +165,7 @@ function gravarInfo(appDir, head) {
 async function avisarLauncher(error) {
   const programs = join(process.env.LOCALAPPDATA, 'Programs');
   const executable = join(programs, 'aventuras-de-g', 'Aventuras de G.exe');
-  gravarFalha(programs, { hash: gitValue(['rev-parse', 'HEAD']), mensagem: error.message, log: logPath });
+  gravarFalha(programs, { hash: gitValue(['rev-parse', 'HEAD']), mensagem: `Parou ao ${etapa}.`, log: logPath });
   if (existsSync(executable)) await launch(executable);
 }
 
@@ -218,13 +221,16 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
     Boolean(gitValue(['diff', '--name-only', installed, 'HEAD', '--',
       'package.json', 'package-lock.json', 'electron/', 'scripts/launcher-estado.mjs', 'scripts/atualizar-repo.mjs', 'scripts/instalacao-estado.mjs']));
 
+  etapa = 'baixar as dependências';
   console.log('[2/4] Dependencias');
   prepareDependencies();
 
+  etapa = 'montar o jogo';
   console.log('[3/4] Vite');
   run(execPath, [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build',
     '--config', 'scripts/vite-rapido.config.mjs']);
 
+  etapa = 'copiar os arquivos (feche o jogo, se estiver aberto)';
   if (rebuild) {
     console.log('[4/4] Instalador');
     installDesktop(executable);
