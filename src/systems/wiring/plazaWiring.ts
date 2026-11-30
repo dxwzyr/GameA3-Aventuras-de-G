@@ -18,7 +18,7 @@ export function montarPraca(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap, p
   if (progress.mapa !== 'cidade') return;
   const praca = new PortalPlaza(scene, map);
   praca.set(itensDaPraca(progress));
-  desenharVilaAdriel(scene, map);
+  desenharVilaAdriel(scene);
   const jogo = scene as unknown as { devMode?: boolean; gridEngine: Grade };
   if (!jogo.devMode) return;
   // Gancho só do modo dev (roteiro A.6): andar, ver colisão, NPCs, portais e simular save antigo.

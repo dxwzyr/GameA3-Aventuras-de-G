@@ -12,10 +12,40 @@ export function carregarVilaAdriel(scene: Phaser.Scene): void {
   }
 }
 
-export function desenharVilaAdriel(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap): void {
-  map.getLayer('chao')?.tilemapLayer.setAlpha(0.93);
+const contornos: Partial<Record<string, string>> = dados.contornos;
+
+function texturaDaPeca(scene: Phaser.Scene, nome: string): string {
+  const original = `adriel-${nome}`;
+  const chave = `${original}-recorte`;
+  if (scene.textures.exists(chave)) return chave;
+
+  const fonte = scene.textures.get(original).getSourceImage() as HTMLImageElement;
+  const largura = fonte.width;
+  const altura = fonte.height;
+  const recorte = scene.textures.createCanvas(chave, largura, altura)!;
+  const ctx = recorte.context;
+  const contorno = contornos[nome];
+  if (contorno) ctx.clip(new Path2D(contorno));
+  ctx.drawImage(fonte, 0, 0);
+
+  if (nome === 'treino') {
+    // O fundo cinza-claro entre os objetos está opaco no PNG da área de treino.
+    const pixels = ctx.getImageData(0, 0, largura, altura);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const r = pixels.data[i], g = pixels.data[i + 1], b = pixels.data[i + 2];
+      const claro = Math.max(r, g, b), escuro = Math.min(r, g, b);
+      if (escuro >= 135 && claro - escuro <= 12) pixels.data[i + 3] = 0;
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }
+  recorte.refresh();
+  return chave;
+}
+
+export function desenharVilaAdriel(scene: Phaser.Scene): void {
   for (const [nome, [x, y, base]] of Object.entries(dados.pecas)) {
-    scene.add.image(x, y, `adriel-${nome}`).setOrigin(0).setDepth(profundidadeAdriel(base));
+    scene.add.image(x, y, texturaDaPeca(scene, nome))
+      .setOrigin(0).setScale(dados.escalaPecas).setDepth(profundidadeAdriel(base));
   }
 }
 
