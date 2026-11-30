@@ -1,5 +1,5 @@
 // Gera as 3 arenas compactas (ruinas, cume, sonho): mapa Tiled, fundo e miniatura.
-// Visual PROVISÓRIO: tudo sai de código com a paleta do jogo; o fundo definitivo será pintado depois.
+// As salas recebem a arte fornecida sobre o fundo de exploração gerado neste script.
 // Estrutura de cada arena: área dos monstros → passagem → sala do chefe.
 // Uso: npm run arte:arenas   (não rode `arte:paleta` nem `arte:mapas` depois: eles restauram o fundo antigo)
 import { writeFile } from 'node:fs/promises';
@@ -18,42 +18,38 @@ const hash = (x, y, k = 0) => {
 // Retângulos em tiles: [x, y, largura, altura]. `bloco` fecha o chão (pilar, lava, abismo).
 const arenas = {
   ruinas: {
-    tema: 'cripta', largura: 31, altura: 34,
-    sala: [4, 2, 23, 14], corredor: [14, 16, 3, 3], area: [2, 19, 27, 13],
-    bloco: [
-      [4, 2, 1, 1], [26, 2, 1, 1], [4, 15, 1, 1], [26, 15, 1, 1],
-      [6, 23, 18, 1], [9, 28, 15, 1], [4, 26, 2, 2], [25, 27, 2, 2]
-    ],
-    entrada: [15, 30], chefe: [15, 8], saida: [15, 3],
+    tema: 'cripta', largura: 27, altura: 28,
+    sala: [4, 5, 19, 9], corredor: [12, 14, 3, 3], area: [2, 17, 23, 9],
+    bloco: [[6, 21, 13, 1], [5, 24, 2, 1], [19, 23, 2, 1]],
+    entrada: [13, 24], chefe: [13, 8], saida: [13, 5],
     monstros: [
-      ['rato', 4, 22], ['rato', 26, 22], ['goblin', 8, 20], ['goblin', 23, 20], ['esqueleto', 16, 21],
-      ['lobo', 26, 25], ['orc', 18, 26], ['esqueleto', 8, 25], ['troll', 22, 27], ['rato', 5, 30],
-      ['goblin', 22, 30], ['orc', 12, 30]
+      ['rato', 4, 20], ['rato', 22, 20], ['goblin', 7, 18], ['goblin', 20, 18], ['esqueleto', 14, 18],
+      ['lobo', 22, 22], ['orc', 17, 23], ['esqueleto', 8, 22], ['troll', 19, 25], ['rato', 4, 25],
+      ['goblin', 22, 25], ['orc', 10, 24]
     ],
     chefeEspecie: 'troll-chefe'
   },
   cume: {
-    tema: 'cinzas', largura: 33, altura: 36,
-    sala: [4, 2, 25, 14], corredor: [8, 16, 3, 3], area: [2, 19, 29, 15],
-    bloco: [[4, 2, 2, 2], [27, 2, 2, 2], [4, 14, 2, 2], [27, 14, 2, 2], [14, 20, 2, 2], [25, 27, 2, 2]],
-    liquido: [[4, 2, 2, 2], [27, 2, 2, 2], [4, 14, 2, 2], [27, 14, 2, 2],
-      [5, 23, 6, 3], [19, 22, 8, 3], [13, 27, 7, 3], [5, 30, 5, 2]],
-    entrada: [27, 32], chefe: [16, 8], saida: [16, 3],
+    tema: 'cinzas', largura: 29, altura: 31,
+    sala: [6, 9, 17, 9], corredor: [13, 18, 3, 3], area: [2, 21, 25, 8],
+    bloco: [[7, 9, 2, 1], [20, 9, 2, 1], [6, 16, 2, 2], [21, 16, 2, 2]],
+    liquido: [[6, 23, 5, 2], [19, 23, 5, 2], [12, 26, 5, 1]],
+    entrada: [16, 28], chefe: [14, 9], saida: [20, 12],
     monstros: [
-      ['orc', 5, 21], ['lobo', 12, 21], ['troll', 23, 20], ['lobo', 9, 27], ['orc', 21, 26],
-      ['esqueleto', 16, 24], ['troll', 11, 30], ['lobo', 28, 27], ['orc', 21, 31], ['esqueleto', 4, 32]
+      ['orc', 5, 22], ['lobo', 12, 22], ['troll', 22, 22], ['lobo', 9, 26], ['orc', 21, 26],
+      ['esqueleto', 16, 24], ['troll', 11, 27], ['lobo', 24, 26], ['orc', 21, 28], ['esqueleto', 4, 27]
     ],
     chefeEspecie: 'dragao'
   },
   sonho: {
-    tema: 'sonho', largura: 34, altura: 34,
-    sala: [4, 2, 26, 14], corredor: [16, 16, 3, 3], area: [2, 19, 30, 13],
-    bloco: [[4, 2, 2, 2], [28, 2, 2, 2], [4, 14, 2, 2], [28, 14, 2, 2], [16, 21, 2, 2], [4, 28, 2, 2]],
-    liquido: [[7, 22, 5, 3], [23, 22, 5, 3], [15, 26, 5, 2], [8, 29, 4, 2], [24, 29, 4, 2]],
-    entrada: [17, 30], chefe: [17, 8], saida: [17, 3],
+    tema: 'sonho', largura: 29, altura: 28,
+    sala: [6, 5, 17, 9], corredor: [13, 14, 3, 3], area: [2, 17, 25, 9],
+    bloco: [[6, 5, 2, 1], [21, 5, 2, 1]],
+    liquido: [[6, 20, 5, 2], [19, 20, 5, 2], [12, 22, 5, 1], [6, 24, 4, 1], [20, 24, 4, 1]],
+    entrada: [14, 24], chefe: [14, 8], saida: [14, 5],
     monstros: [
-      ['esqueleto', 5, 22], ['lobo', 29, 22], ['esqueleto', 17, 24],
-      ['lobo', 7, 27], ['esqueleto', 28, 27], ['orc', 17, 29]
+      ['esqueleto', 5, 19], ['lobo', 24, 19], ['esqueleto', 14, 20],
+      ['lobo', 6, 23], ['esqueleto', 23, 23], ['orc', 15, 25]
     ],
     chefeEspecie: 'velak'
   }
@@ -110,7 +106,7 @@ function verificar(nome, spec, grade) {
   for (const [rotulo, [x, y]] of [['chefe', spec.chefe], ['saida', spec.saida]]) {
     if (!visto.has(`${x},${y}`)) throw new Error(`${nome}: ${rotulo} em (${x},${y}) não alcançável`);
   }
-  // Sala do chefe: maior retângulo livre contínuo (mínimo 20×14).
+  // Sala do chefe: maior retângulo livre contínuo (mínimo 12×8).
   const [sx, sy, sw, sh] = spec.sala;
   let melhor = [0, 0];
   for (let w = 1; w <= sw; w++) {
@@ -125,7 +121,7 @@ function verificar(nome, spec, grade) {
       }
     }
   }
-  if (melhor[0] < 20 || melhor[1] < 14) throw new Error(`${nome}: sala do chefe com só ${melhor[0]}×${melhor[1]} livres`);
+  if (melhor[0] < 12 || melhor[1] < 8) throw new Error(`${nome}: sala do chefe com só ${melhor[0]}×${melhor[1]} livres`);
   // A passagem fecha o corredor inteiro (largura do corredor = largura da passagem).
   console.log(`${nome}: ${largura}×${altura}, alcançáveis ${visto.size}, maior retângulo livre da sala ${melhor[0]}×${melhor[1]}`);
 }
@@ -201,13 +197,14 @@ function mapa(nome, spec, grade) {
   const objetos = Array(largura * altura).fill(0);
   grade.forEach((linha, y) => linha.forEach((c, x) => { if (c !== 1) objetos[y * largura + x] = 5; }));
   const acima = base.layers.find(l => l.name === 'acima');
-  const gids = [...new Set(acima.data.filter(Boolean))].sort((a, b) => a - b);
-  const [alto, animado] = gids; // alto = pedras altas, animado = tocha/lava/cristal (quadros[0])
+  const cenarios = base.tilesets.find(t => t.name === 'cenarios');
+  const animado = acima.data.find(gid => gid >= cenarios.firstgid &&
+    cenarios.tiles?.some(tile => tile.id === gid - cenarios.firstgid && tile.animation)) ?? 0;
   const luz = Array(largura * altura).fill(0);
   // Tochas/brasas/cristais animados nas faces de parede voltadas ao chão, a cada ~9 tiles.
   for (let y = 0; y < altura - 1; y++) {
     for (let x = 0; x < largura; x++) {
-      if (grade[y][x] === 0 && grade[y + 1][x] === 1 && (x * 7 + y * 13) % 9 === 0 && hash(x, y, 21) > 0.35) luz[y * largura + x] = animado;
+      if (y >= spec.corredor[1] && grade[y][x] === 0 && grade[y + 1][x] === 1 && (x * 7 + y * 13) % 9 === 0 && hash(x, y, 21) > 0.35) luz[y * largura + x] = animado;
     }
   }
   base.width = largura;
@@ -241,14 +238,14 @@ function mapa(nome, spec, grade) {
     ponto('saida', spec.saida)
   ];
   base.nextobjectid = id;
-  return { base, luz, animado, alto };
+  return { base, luz };
 }
 
 for (const [nome, spec] of Object.entries(arenas)) {
   const grade = montar(nome, spec);
   verificar(nome, spec, grade);
   const { dados, W, H } = pintar(spec, grade);
-  const { base, luz, animado } = mapa(nome, spec, grade);
+  const { base, luz } = mapa(nome, spec, grade);
   // Acende as tochas no fundo para a miniatura também.
   luz.forEach((gid, i) => {
     if (!gid) return;
@@ -257,7 +254,6 @@ for (const [nome, spec] of Object.entries(arenas)) {
     const cor = rgb(temas[spec.tema].fogo);
     for (let py = 8; py < 20; py++) for (let px = 13; px < 19; px++) dados.set([...cor, 255], ((ty + py) * W + tx + px) * 4);
   });
-  void animado;
   await gravarIndexado(new URL(`arte/${nome}.png`, assets), dados, W, H);
   const mini = await sharp(dados, { raw: { width: W, height: H, channels: 4 } })
     .resize(spec.largura * 3, spec.altura * 3, { kernel: 'nearest', fit: 'fill' }).ensureAlpha().raw().toBuffer();

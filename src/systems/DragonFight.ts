@@ -38,6 +38,7 @@ export class DragonFight {
   private turn = 0;
   private attackPhase = 1;
   private nextStep = 0;
+  private alturaDoVoo?: number;
   phase = 1;
   active = false;
 
@@ -55,6 +56,10 @@ export class DragonFight {
       this.nextStep = now + 600;
       this.arena.awaken();
       announce('Varkhaz despertou. Saia dos tiles marcados!');
+    }
+    if (dragon.voandoForaDaArena) {
+      this.alturaDoVoo ??= dragon.sprite.y;
+      dragon.sprite.y = this.alturaDoVoo - Math.round(4 + 4 * Math.sin(now / 250));
     }
     if (this.phase === 1 && dragon.vida <= dragon.stats.health / 2) {
       this.phase = 2;
@@ -78,7 +83,7 @@ export class DragonFight {
     if (this.impactAt || this.clearAt) return;
     const boss = bossTile();
     if (now < this.nextAttack) {
-      this.chase(now, tile, boss);
+      if (!dragon.voandoForaDaArena) this.chase(now, tile, boss);
       return;
     }
     // Termina o passo atual antes de anunciar o golpe, para a área marcada não andar junto.

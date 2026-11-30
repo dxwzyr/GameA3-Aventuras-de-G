@@ -34,11 +34,15 @@ export class BootScene extends Phaser.Scene {
     this.load.multiatlas('arte-atlas', 'atlas/arte.json', `${import.meta.env.BASE_URL}assets/atlas/`);
     this.load.image('menu-portais', 'ui/menu-portais.png');
     this.load.image('alvo-marcado', 'ui/alvo-marcado.png');
+    this.load.spritesheet('parede-fogo', 'arte/salas/parede-fogo.png', { frameWidth: 192, frameHeight: 192 });
     for (const map of mapIds) {
       this.load.image(`entrada-${map}`, `ui/entrada-${map}.png`);
       this.load.tilemapTiledJSON(map, `maps/${map}.json`);
       this.load.audio(`tema-${map}`, `audio/tema-${map}.ogg`);
-      if (map !== 'cidade') this.load.image(`fundo-${map}`, `arte/${map}.png`);
+      if (map !== 'cidade') {
+        this.load.image(`fundo-${map}`, `arte/${map}.png`);
+        this.load.image(`sala-${map}`, `arte/salas/${map}.jpg`);
+      }
       this.load.image(`radar-${map}`, `ui/radar-${map}.png`);
       this.load.image(`mini-${map}`, `arte/${map}-mini.png`);
     }

@@ -169,7 +169,7 @@ export class PlayerCombat {
       this.host.say('Marque um alvo dentro do alcance.');
       return;
     }
-    if (!weapon && !clearShot(this.host.playerTile(), this.aimTile(target), tile => !this.host.isWalkable(tile))) {
+    if (!weapon && !this.caminhoDoGolpe(target, this.host.playerTile(), this.aimTile(target))) {
       this.host.say('O caminho até o alvo está bloqueado.');
       return;
     }
@@ -290,8 +290,8 @@ export class PlayerCombat {
         weapon === 'lanca' || weapon === 'brasa' || weapon === 'alabarda' ? 'estocada' : 'corte');
       const targetTile = monster && this.host.hasMonster(monster) ? this.aimTile(monster) : undefined;
       const from = this.host.playerTile();
-      const hit = targetTile && distance(from, targetTile) <= reach &&
-        clearShot(from, targetTile, tile => !this.host.isWalkable(tile));
+      const hit = monster && targetTile && distance(from, targetTile) <= reach &&
+        this.caminhoDoGolpe(monster, from, targetTile);
       const tileCenter = hit ? targetTile : this.freeShotTile(undefined, direction, reach) ?? from;
       const angle = slashAngles[direction] ?? 0;
       const slash = this.host.scene.add.sprite(tileCenter.x * tileSize + 16, tileCenter.y * tileSize + 4, 'efeito-golpe')
@@ -361,7 +361,8 @@ export class PlayerCombat {
       if (!this.host.hasMonster(monster)) return false;
       const tile = this.aimTile(monster);
       return distance(from, tile) <= (range ?? 1) &&
-        clearShot(from, tile, cell => !this.host.isWalkable(cell));
+        (range === undefined ? this.caminhoDoGolpe(monster, from, tile)
+          : clearShot(from, tile, cell => !this.host.isWalkable(cell)));
     };
     if (input.clicked) return reachable(input.clicked) ? input.clicked : undefined;
     const directionMatches = (monster: Monster) => !input.aim ||
@@ -376,6 +377,12 @@ export class PlayerCombat {
         };
         return score(a) - score(b);
       })[0];
+  }
+
+  private caminhoDoGolpe(monster: Monster, origem: Tile, alvo: Tile): boolean {
+    // Na borda do Pico, um golpe de perto alcança o dragão sobre o abismo.
+    if (monster.voandoForaDaArena && distance(origem, alvo) === 1) return true;
+    return clearShot(origem, alvo, tile => !this.host.isWalkable(tile));
   }
 
   private areaDe(monster: Monster): AreaChefe { return this.host.areaOf?.(monster) ?? areaUnitaria; }

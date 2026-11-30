@@ -105,6 +105,11 @@ export class WorldSceneSetup {
     const atmosphere = new WorldAtmosphere(scene, aspecto, map.widthInPixels, map.heightInPixels, acima, cenarios);
 
     const arenaLayout = arenaPorMapa(mapa) ? lerArena(map.getObjectLayer('arena')?.objects ?? [], tileSize) : undefined;
+    if (arenaLayout) {
+      const sala = arenaLayout.salaChefe;
+      scene.add.image(0, 0, `sala-${mapa}`).setOrigin(0).setDepth(-99)
+        .setDisplaySize(map.widthInPixels, (sala.y1 + 1) * tileSize);
+    }
     const spawn = arenaLayout?.entrada ?? this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
     const saved = host.progress.posicao;
     const occupied = (layer: string, position: Tile) => map.getObjectLayer(layer)?.objects
@@ -146,8 +151,11 @@ export class WorldSceneSetup {
       const species = object.name;
       if (!isEnemy(species)) continue;
       const chefeCfg = chefePorEspecie(species);
+      const voando = species === 'dragao' && !!arenaLayout;
       const tile = chefeCfg && arenaLayout
         ? origemDoChefe(arenaLayout.chefe, chefeCfg.area, arenaLayout.salaChefe) : object.tile();
+      // A última fileira da área do dragão encosta na borda norte caminhável.
+      if (voando && chefeCfg && arenaLayout) tile.y = arenaLayout.salaChefe.y0 - chefeCfg.area.altura;
       // Com a camada `arena` o chefe renasce a cada entrada (arena repetível); sem ela, vale o comportamento antigo.
       if (species === 'dragao' && host.progress.dragaoDerrotado && !arenaLayout) continue;
       if (species === 'velak' && host.progress.velakDerrotado && !arenaLayout) continue;
@@ -156,11 +164,11 @@ export class WorldSceneSetup {
       const area = cfg?.area ?? areaUnitaria;
       const sprite = host.actor(id, cfg?.textura ?? species);
       if (cfg) sprite.setScale(cfg.escala);
-      const monster = new Monster(id, species, sprite, tile);
+      const monster = new Monster(id, species, sprite, tile, voando);
       monsters.set(id, monster);
       gridEngine.addCharacter({
         id, sprite, startPosition: tile, speed: monster.stats.speed, // O grid-engine alinha o sprite ao tile de origem: o chefe grande é centrado e apoiado na área toda.
-        offsetX: species === 'boneco-treino' ? ancoraAdriel(species).offsetX : (area.largura - 1) * tileSize / 2, offsetY: species === 'boneco-treino' ? ancoraAdriel(species).offsetY : (cfg?.offsetY ?? 1) + (area.altura - 1) * tileSize,
+        offsetX: species === 'boneco-treino' ? ancoraAdriel(species).offsetX : (area.largura - 1) * tileSize / 2, offsetY: species === 'boneco-treino' ? ancoraAdriel(species).offsetY : (voando ? 10 : cfg?.offsetY ?? 1) + (area.altura - 1) * tileSize,
         tileWidth: area.largura, tileHeight: area.altura
       });
       gridEngine.turnTowards(id, Direction.DOWN);

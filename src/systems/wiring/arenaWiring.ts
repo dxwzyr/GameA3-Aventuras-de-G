@@ -23,6 +23,7 @@ const hero = 'player';
 /** Liga a `ArenaRun` à cena: passagem bloqueada, chefe, recompensa e portal de volta. Fora de arena não faz nada. */
 export class ArenaWiring {
   run?: ArenaRun;
+  private paredeFogo?: Phaser.GameObjects.Sprite;
   private readonly bloqueios: { id: string; sprite: Phaser.GameObjects.Sprite }[] = [];
   private tileDoChefe?: Tile;
   private chefe?: Monster;
@@ -194,6 +195,16 @@ export class ArenaWiring {
   private bloquearPassagem(): void {
     const { scene } = this;
     const layout = scene.world.arenaLayout!;
+    const { x0, x1, y1 } = layout.passagem;
+    if (!scene.anims.exists('parede-fogo-acesa')) {
+      scene.anims.create({
+        key: 'parede-fogo-acesa', frames: scene.anims.generateFrameNumbers('parede-fogo'),
+        frameRate: 10, repeat: -1
+      });
+    }
+    this.paredeFogo = scene.add.sprite((x0 + x1 + 1) * tileSize / 2, (y1 + 1) * tileSize, 'parede-fogo')
+      .setOrigin(0.5, 1).setDisplaySize((x1 - x0 + 1) * tileSize + 12, 78)
+      .setDepth((y1 + 1) * tileSize).play('parede-fogo-acesa');
     for (const tile of tilesDe(layout.passagem)) {
       if (scene.gridEngine.isTileBlocked(tile)) continue;
       const id = `passagem-${tile.x}-${tile.y}`;
@@ -224,6 +235,7 @@ export class ArenaWiring {
       monstrosVivos: () => this.comuns().length,
       matarMonstros: () => this.matarMonstros(),
       passagemAberta: () => this.bloqueios.length === 0,
+      paredeFogoVisivel: () => !!this.paredeFogo?.active,
       fase: () => this.run?.fase,
       matarHeroi: () => this.matarHeroi(),
       moverHeroiPara: (x: number, y: number) => { this.scene.gridEngine.setPosition(hero, { x, y }); },
@@ -269,6 +281,8 @@ export class ArenaWiring {
   }
 
   private abrirPassagem(): void {
+    this.paredeFogo?.destroy();
+    this.paredeFogo = undefined;
     for (const { id, sprite } of this.bloqueios.splice(0)) {
       this.scene.gridEngine.removeCharacter(id);
       sprite.destroy();

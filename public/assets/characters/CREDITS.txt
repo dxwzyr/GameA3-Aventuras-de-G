@@ -21,3 +21,5 @@ Vila de Adriel nos penhascos e arcos dos portais: arte gerada para Aventuras de 
 
 Vila de Adriel: terreno e calçamento adaptados do SpriteCook Tileset Base Generator (MIT), com edificações e portais desenhados para o jogo.
 https://github.com/SpriteCook/spritecook-tileset-gen · licença em tiles/LICENCA-SpriteCook.txt
+Fundos das salas de Grakkar, Varkhaz e Velak: imagens de Boss arena.zip fornecidas pelo usuário.
+Parede de fogo: quadros de Criar_sprites_barreira_de_fogo_c9176a1c.jpg fornecidos pelo usuário, com recorte e transparência.

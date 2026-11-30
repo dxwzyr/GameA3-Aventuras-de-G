@@ -48,10 +48,10 @@ try {
   await ate(page, () => window.__devArena?.mapa === 'ruinas');
   const espera = (rotulo, fn, arg, ms) => ate(page, fn, arg, ms).then(() => true, () => { erros.push(`Cripta ${rotulo}: tempo esgotado`); return false; });
   // (b) passagem bloqueada com monstros vivos; abre ao matar o último.
-  const ini = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fase: window.__devArena.fase() }));
-  if (ini.vivos <= 0 || ini.aberta || ini.fase !== 'monstros') erros.push(`Cripta (b): esperava monstros vivos e passagem fechada, veio ${JSON.stringify(ini)}`);
+  const ini = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fogo: window.__devArena.paredeFogoVisivel(), fase: window.__devArena.fase() }));
+  if (ini.vivos <= 0 || ini.aberta || !ini.fogo || ini.fase !== 'monstros') erros.push(`Cripta (b): esperava monstros vivos e passagem fechada, veio ${JSON.stringify(ini)}`);
   await page.evaluate(() => window.__devArena.matarMonstros());
-  await espera('(b) passagem abre', () => window.__devArena.passagemAberta() && window.__devArena.fase() === 'passagem-aberta');
+  await espera('(b) passagem abre', () => window.__devArena.passagemAberta() && !window.__devArena.paredeFogoVisivel() && window.__devArena.fase() === 'passagem-aberta');
   const vivosDepois = await page.evaluate(() => window.__devArena.monstrosVivos());
   if (vivosDepois !== 0) erros.push(`Cripta (b): sobraram ${vivosDepois} monstros`);
   // (a) pelo portal real: o herói caminha da entrada, atravessa a passagem e entra na sala; câmera vai ao chefe e volta.
@@ -69,8 +69,8 @@ try {
   await page.waitForTimeout(1200);
   await page.evaluate(() => window.__devJogo.portalDaPraca(1));
   await espera('(c) reentra na Cripta', () => window.__devMapa === 'ruinas' && window.__devArena?.mapa === 'ruinas');
-  const re = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fase: window.__devArena.fase(), chefe: window.__devArena.estado().chefeVivo }));
-  if (re.vivos <= 0 || re.aberta || re.fase !== 'monstros' || !re.chefe) erros.push(`Cripta (c): arena não reiniciou, veio ${JSON.stringify(re)}`);
+  const re = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fogo: window.__devArena.paredeFogoVisivel(), fase: window.__devArena.fase(), chefe: window.__devArena.estado().chefeVivo }));
+  if (re.vivos <= 0 || re.aberta || !re.fogo || re.fase !== 'monstros' || !re.chefe) erros.push(`Cripta (c): arena não reiniciou, veio ${JSON.stringify(re)}`);
   await page.waitForTimeout(1500);
   await salaDoChefe(page);
   await ate(page, () => { const e = window.__devArena?.estado(); return e?.fase === 'luta' && e.chefeVivo && !e.invulneravel && e.sprite; }).catch(() => {});

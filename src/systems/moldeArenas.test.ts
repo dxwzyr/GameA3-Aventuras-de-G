@@ -87,9 +87,9 @@ describe('molde das arenas (rede de segurança para as arenas 4–12)', () => {
       expect(vizinhos(x, y).some(([nx, ny]) => visitados.has(chave(nx, ny)))).toBe(true);
     }
     expect(visitados.size + npcs.length).toBe(solo.filter(gid => gid === 0).length);
-    expect(width * height).toBeLessThan(2100);
-    expect(livre(33, 21), 'fonte').toBe(false);
-    expect(livre(42, 15), 'loja').toBe(false);
-    expect(livre(32, 31), 'precipício').toBe(false);
+    expect(width * height).toBeLessThan(1600);
+    expect(livre(30, 19), 'fonte').toBe(false);
+    expect(livre(37, 13), 'loja').toBe(false);
+    expect(livre(32, 28), 'precipício').toBe(false);
   });
 });
