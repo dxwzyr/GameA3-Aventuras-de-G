@@ -173,7 +173,10 @@ export class ArenaWiring {
     this.run?.chefeMorreu();
   }
 
-  heroiEntrou(tile: Tile): void { this.run?.heroiEntrou(tile); }
+  heroiEntrou(tile: Tile): void {
+    this.run?.heroiEntrou(tile);
+    this.scene.sceneAudio.heroiMudouDeLugar();
+  }
 
   /** Atalho F8: abre a passagem e põe o herói na sala do chefe. */
   irParaSalaDoChefe(): string {
