@@ -45,6 +45,7 @@ O histórico completo fica no `MECANICAS-FALTANTES.md` (caixas `[x]` com hash) e
 - Jogo de arenas: Vila de Adriel com praça de 12 portais (3 ativos), arenas instanciadas com chefe (Grakkar, Varkhaz, Velak). Marco A e Marco 1 fechados.
 - Marco 2 em andamento: 2.1 (poções F1–F5, habilidades 1–4), 2.2 (status na tecla C), 2.4/2.4b (morte: −10% XP/ouro, Marca da Queda, tela com letreiro e música) feitas.
 - Etapa 2.4c: Vila e luta do Varkhaz com música em loop sem emenda, rugido/morte do Varkhaz, Velak com música da fase 4 nas fases 2–4 e som de morte do dragão, dragão sem encolher.
+- Música das arenas (30/11/2026): Cripta toca Floresta Esquecida e Pico das Cinzas toca a própria, em loop; param na sala do chefe e não voltam lá dentro com a vitória.
 - Andar do herói: o jogo lê `public/assets/atlas`; depois de mexer em folha, `npm run arte:atlas` (o `andar:visual` reprova atlas velho).
 - L.1/L.1b: launcher Electron (ATUALIZAR/JOGAR, versão em `src/config/versao.ts`); o exe instalado abre o launcher (`--jogo` abre o jogo direto).
 - Time de bots: instruções novas em 26/11/2026 (noite); Orquestrador em Haiku em teste. Custos em `docs/custos-bots.md`.

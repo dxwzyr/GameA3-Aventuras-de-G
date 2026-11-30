@@ -25,6 +25,7 @@ import { GuestMotion } from '../systems/GuestMotion';
 import { getGameEventBus } from '../systems/GameEventBus';
 import { WorldSceneSetup } from '../systems/WorldSceneSetup';
 import { SceneAudio } from '../systems/SceneAudio';
+import { dentroDe } from '../systems/arenaLayout';
 import { SceneDev } from '../systems/SceneDev';
 import { ArenaGate } from '../systems/ArenaGate';
 import { montarPraca, plazaItems } from '../systems/wiring/plazaWiring';
@@ -123,7 +124,11 @@ export class GameScene extends Phaser.Scene {
       setMusic: music => { scene.music = music; },
       get sound() { return scene.sound; },
       saveSoundMuted: muted => saveSoundMuted(muted),
-      get progress() { return scene.state.progress; }
+      get progress() { return scene.state.progress; },
+      naSalaDoChefe: () => {
+        const sala = scene.world.arenaLayout?.salaChefe;
+        return !!sala && dentroDe(sala, scene.position);
+      }
     });
     this.sceneDrops?.clear();
     this.sceneDrops = new SceneDrops({

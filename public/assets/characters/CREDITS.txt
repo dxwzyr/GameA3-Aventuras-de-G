@@ -6,6 +6,8 @@ Recortes, transparência e integração dos sprites: projeto Aventuras de G.
 Fonte bitmap gerada a partir de DejaVu Sans Mono.
 Áudio sintetizado para este projeto.
 Velak, Covil do Sonho, efeitos e Adaga do Sonho: pacote Velak boss final esboco.zip fornecido pelo usuário.
+Música da arena da Cripta (Floresta Esquecida): "Eco dos Árboles Antigos", de GleamingTechnologist47 (arquivo fornecido pelo usuário).
+Música da arena do Pico das Cinzas: "Fúria do Vulcão Esquecido", de GleamingTechnologist47 (arquivo fornecido pelo usuário).
 Trilha do Velak: Velak boss battlew.mp3 fornecido pelo usuário.
 Trilha do Varkhaz: "Epic Dark Battle Music • Where Is Your God Now", de RokNardin, a partir de 0:31 (arquivo fornecido pelo usuário).
 O projeto produziu a paleta de 58 cores, o retoque das texturas, os tiles animados, as luzes e a moldura em pixel art.

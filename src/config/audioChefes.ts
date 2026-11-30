@@ -19,13 +19,17 @@ export interface MusicaLoop {
 export const musicasLoop = {
   /** Vila de Adriel: "Cântico das Ruínas", período de exatamente 152,000 s (compasso inteiro), volta perto de 2:34. */
   cidade: { chave: 'tema-cidade', arquivo: 'audio/tema-cidade.ogg', inicio: 1.943, fim: 153.943, volume: 0.24 },
-  /** Arena do Varkhaz: "Luta contra o Varkhaz", loop de 119,17 s (2,09 s a 2:01), melhor par do arquivo inteiro. */
+  /** Arena da Cripta (antes da sala do chefe): "Floresta Esquecida", loop de 95,96 s (1:05 a 2:41) com emenda de 1 s. */
+  ruinas: { chave: 'tema-ruinas', arquivo: 'audio/tema-ruinas.ogg', inicio: 64.5521, fim: 160.5119, volume: 0.2 },
+  /** Arena do Pico das Cinzas (antes da sala do chefe): "Pico das Cinzas", loop de 162,46 s (0:04 a 2:47). */
+  cume: { chave: 'tema-cume', arquivo: 'audio/tema-cume.ogg', inicio: 4.2131, fim: 166.6746, volume: 0.18 },
+  /** Sala do Varkhaz: "Luta contra o Varkhaz", loop de 119,17 s (2,09 s a 2:01), melhor par do arquivo inteiro. */
   varkhaz: { chave: 'varkhaz-musica', arquivo: 'audio/batalha-varkhaz.ogg', inicio: 2.0918, fim: 121.2644, volume: 0.16 }
 } as const satisfies Record<string, MusicaLoop>;
 
 /** Mapas cuja música é um loop com pontos (os outros repetem o arquivo inteiro). */
 export const musicaDoMapa = (mapa: string): MusicaLoop | undefined =>
-  mapa === 'cidade' ? musicasLoop.cidade : undefined;
+  mapa === 'cidade' || mapa === 'ruinas' || mapa === 'cume' ? musicasLoop[mapa] : undefined;
 
 /** Sons curtos de chefes: tocam como um cue de combate (`playCombat`), então respeitam Som/Mudo. */
 export const sonsChefes = {
