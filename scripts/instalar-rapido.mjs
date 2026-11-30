@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { atualizarRepo } from './atualizar-repo.mjs';
+import { gravarFalha, limparFalha, travarInstalacao } from './instalacao-estado.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const logDir = mkdtempSync(join(tmpdir(), 'aventuras-atualizacao-'));
@@ -18,7 +19,12 @@ const execPath = process.execPath;
 const semAbrir = process.argv.includes('--sem-abrir');
 // --local (Instalar-Rapido.cmd /local): instala o commit desta pasta mesmo que ainda não esteja no GitHub.
 const usarPacote = process.argv.includes('--pacote');
+// --pelo-launcher: o launcher já trouxe a versão do GitHub; se a instalação falhar, registra o motivo e o reabre.
+const peloLauncher = process.argv.includes('--pelo-launcher');
 const instalarLocal = process.argv.includes('--local');
+
+// Etapa em curso, em linguagem simples: é o que o launcher mostra quando um comando falha.
+let etapa = 'preparar a instalação';
 
 function run(command, args, accepted = [0], env = process.env) {
   appendFileSync(log, `\n> ${[command, ...args].join(' ')}\n`);
@@ -105,9 +111,11 @@ function closeGame(executable) {
     "Get-Process -Name 'Aventuras de G' -ErrorAction SilentlyContinue |",
     'Where-Object { $_.Path -eq $env:AVENTURAS_EXE -and $_.MainWindowHandle -ne 0 } |',
     'ForEach-Object {',
-    '  if (-not $_.CloseMainWindow() -or -not $_.WaitForExit(15000)) {',
-    "    throw 'Feche Aventuras de G antes de atualizar.'",
-    '  }',
+    // Jogo e launcher são janelas do mesmo processo: fecha uma de cada vez até ele sair.
+    '  for ($i = 0; $i -lt 15 -and -not $_.HasExited; $i++) {',
+    '    $_.Refresh(); $null = $_.CloseMainWindow(); $null = $_.WaitForExit(1000)',
+    '  };',
+    "  if (-not $_.HasExited) { throw 'Feche Aventuras de G antes de atualizar.' }",
     '};',
     // Sem o jogo aberto, o Get-Process vazio deixa $? falso e o PowerShell 5.1 sairia com código 1.
     'exit 0'
@@ -116,7 +124,7 @@ function closeGame(executable) {
     { ...process.env, AVENTURAS_EXE: executable });
 }
 
-function installDesktop() {
+function installDesktop(executable) {
   const release = join(root, 'release');
   mkdirSync(release, { recursive: true });
   const output = mkdtempSync(join(release, 'atualizacao-'));
@@ -125,7 +133,8 @@ function installDesktop() {
     run(execPath, [join(root, 'node_modules', 'electron-builder', 'cli.js'), '--win', 'nsis', '--publish', 'never',
       `-c.directories.output=${output}`, `-c.artifactName=${filename}`,
       '-c.compression=store', '-c.nsis.differentialPackage=false']);
-    // O NSIS fecha a instância instalada e aguarda antes de substituir os arquivos.
+    closeGame(executable);
+    // O NSIS também fecha a instância instalada e aguarda antes de substituir os arquivos.
     run(join(output, filename), ['/S']);
   } finally {
     rmSync(output, { recursive: true, force: true });
@@ -146,10 +155,24 @@ async function launch(executable) {
   child.unref();
 }
 
+/** Commit e data mostrados no canto do launcher (lidos por lerVersao). */
+function gravarInfo(appDir, head) {
+  const data = gitValue(['log', '-1', '--format=%cI', head]);
+  writeFileSync(join(appDir, '.aventuras-info.json'), JSON.stringify({ hash: head, data }));
+}
+
+/** Instalação pedida pelo launcher falhou: guarda o motivo e reabre a versão que estava instalada. */
+async function avisarLauncher(error) {
+  const programs = join(process.env.LOCALAPPDATA, 'Programs');
+  const executable = join(programs, 'aventuras-de-g', 'Aventuras de G.exe');
+  gravarFalha(programs, { hash: gitValue(['rev-parse', 'HEAD']), mensagem: `Parou ao ${etapa}.`, log: logPath });
+  if (existsSync(executable)) await launch(executable);
+}
+
 async function update(installDir) {
   console.log('[1/4] GitHub');
-  let atualizacao = usarPacote
-    ? { estado: 'atual', mensagem: 'Instalando a versão verificada do pacote.' }
+  let atualizacao = usarPacote || peloLauncher
+    ? { estado: 'atual', mensagem: 'Instalando a versão já verificada.' }
     : atualizarRepo(root);
   // --local: commit desta pasta ainda fora do GitHub (ou main divergente) = instala o código daqui como está.
   if (instalarLocal && atualizacao.estado === 'adiado' && atualizacao.hash) {
@@ -179,12 +202,14 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
   // Cópia sem o launcher (instalação antiga) precisa de instalação completa.
   const temLauncher = existsSync(join(appDir, 'electron', 'launcher', 'index.html')) &&
     existsSync(join(appDir, 'electron', 'preload-launcher.cjs')) && existsSync(join(appDir, 'electron', 'atualizador.mjs')) &&
-    existsSync(join(appDir, 'scripts', 'launcher-estado.mjs')) && existsSync(join(appDir, 'scripts', 'atualizar-repo.mjs'));
+    existsSync(join(appDir, 'scripts', 'launcher-estado.mjs')) && existsSync(join(appDir, 'scripts', 'atualizar-repo.mjs')) &&
+    existsSync(join(appDir, 'scripts', 'instalacao-estado.mjs'));
   const desktopExists = temLauncher && existsSync(executable) && existsSync(join(appDir, 'electron', 'main.cjs')) &&
     !existsSync(join(installDir, 'resources', 'app.asar'));
   const webExists = existsSync(join(appDir, 'dist', 'index.html'));
   if (desktopExists && webExists && installed === head) {
     writeFileSync(join(appDir, '.aventuras-repo'), resolve(root));
+    gravarInfo(appDir, head);
     await launch(executable);
     console.log(`[OK] versao ${head.slice(0, 8)}`);
     return;
@@ -194,18 +219,21 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
     gitValue(['rev-parse', '--verify', '--quiet', `${installed}^{commit}`], [0, 1]);
   const rebuild = !desktopExists || !knownBase ||
     Boolean(gitValue(['diff', '--name-only', installed, 'HEAD', '--',
-      'package.json', 'package-lock.json', 'electron/', 'scripts/launcher-estado.mjs', 'scripts/atualizar-repo.mjs']));
+      'package.json', 'package-lock.json', 'electron/', 'scripts/launcher-estado.mjs', 'scripts/atualizar-repo.mjs', 'scripts/instalacao-estado.mjs']));
 
+  etapa = 'baixar as dependências';
   console.log('[2/4] Dependencias');
   prepareDependencies();
 
+  etapa = 'montar o jogo';
   console.log('[3/4] Vite');
   run(execPath, [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build',
     '--config', 'scripts/vite-rapido.config.mjs']);
 
+  etapa = 'copiar os arquivos (feche o jogo, se estiver aberto)';
   if (rebuild) {
     console.log('[4/4] Instalador');
-    installDesktop();
+    installDesktop(executable);
   } else {
     console.log('[4/4] Copiando jogo');
     replaceDist(appDir, executable);
@@ -217,6 +245,7 @@ ${atualizacao.estado}: ${atualizacao.mensagem}
   }
   // O atualizador da cópia instalada (sem Git) atualiza por este repositório.
   writeFileSync(join(appDir, '.aventuras-repo'), resolve(root));
+  gravarInfo(appDir, head);
   const newStamp = `${stamp}.novo`;
   writeFileSync(newStamp, head);
   renameSync(newStamp, stamp);
@@ -231,19 +260,17 @@ try {
   if (!process.env.LOCALAPPDATA) throw new Error('Execute o atualizador no Windows.');
   const programs = join(process.env.LOCALAPPDATA, 'Programs');
   mkdirSync(programs, { recursive: true });
-  const lockPath = join(programs, '.aventuras-atualizando');
-  let lock;
-  try {
-    lock = openSync(lockPath, 'wx');
-  } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
-    throw new Error(`Outra atualização está em andamento. Se foi interrompida, remova ${lockPath} após fechar o atualizador.`);
-  }
+  const liberar = travarInstalacao(programs);
+  if (!liberar) throw new Error('Outra atualização está em andamento. Espere ela terminar e tente de novo.');
   try {
     await update(join(programs, 'aventuras-de-g'));
+    limparFalha(programs);
+  } catch (error) {
+    // Antes de liberar a trava: o launcher lê o motivo assim que ela some.
+    if (peloLauncher) await avisarLauncher(error).catch((e) => appendFileSync(log, `\n${e.stack}\n`));
+    throw error;
   } finally {
-    closeSync(lock);
-    rmSync(lockPath);
+    liberar();
   }
 } catch (error) {
   failed = true;

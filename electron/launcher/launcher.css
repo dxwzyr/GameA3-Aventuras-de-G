@@ -9,7 +9,7 @@ body {
 }
 main { position: relative; width: 100%; height: 100%; background: rgba(18, 12, 11, 0.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
 h1 { font-size: 64px; letter-spacing: 4px; color: #ffe28a; text-shadow: 4px 4px 0 #251b18; }
-#versao { position: absolute; right: 18px; bottom: 14px; font-size: 18px; color: #a0ad97; }
+#versao { position: absolute; right: 18px; bottom: 14px; padding: 2px 8px; font-size: 18px; color: #d5dccd; background: #120c0b; }
 #mensagem { min-height: 28px; font-size: 22px; color: #e9c78a; text-align: center; padding: 0 40px; }
 body[data-fase="offline"] #mensagem, body[data-fase="aviso"] #mensagem { color: #e8a070; }
 .botoes { display: flex; gap: 24px; }

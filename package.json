@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "smoke": "node scripts/smoke-jogo.mjs",
     "testar": "node scripts/testar-jogo.mjs",
-    "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && node --check scripts/preparar-jogo.mjs && node --check scripts/abrir-launcher.mjs && node --check scripts/launcher-estado.mjs && node --check scripts/testar-launcher.mjs && node --check electron/atualizador.mjs && node --check electron/main.cjs && vite build",
+    "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && node --check scripts/preparar-jogo.mjs && node --check scripts/abrir-launcher.mjs && node --check scripts/launcher-estado.mjs && node --check scripts/instalacao-estado.mjs && node --check scripts/instalar-rapido.mjs && node --check scripts/testar-launcher.mjs && node --check electron/atualizador.mjs && node --check electron/main.cjs && vite build",
     "test": "vitest run",
     "preview": "vite preview --host 0.0.0.0",
     "online": "node server/index.mjs",
@@ -90,6 +90,7 @@
       "electron/**",
       "scripts/launcher-estado.mjs",
       "scripts/atualizar-repo.mjs",
+      "scripts/instalacao-estado.mjs",
       "icone.ico",
       "package.json",
       "!**/node_modules/**"

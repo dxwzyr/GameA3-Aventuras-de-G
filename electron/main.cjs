@@ -92,10 +92,10 @@ function mudarEstado(parte) {
 
 const mudarFase = (fase, opcoes = {}) => mudarEstado(estadoMod.montarEstado(fase, { jogoAberto: janela !== null, ...opcoes }));
 
-function rodarAtualizador() {
+function rodarAtualizador(automatico) {
   return new Promise((resolve) => {
     const filho = utilityProcess.fork(path.join(__dirname, 'atualizador.mjs'), [], {
-      env: { ...process.env, AVENTURAS_ROOT: raiz, AVENTURAS_INSTALADO: app.isPackaged ? '1' : '' },
+      env: { ...process.env, AVENTURAS_ROOT: raiz, AVENTURAS_INSTALADO: app.isPackaged ? '1' : '', AVENTURAS_AUTOMATICO: automatico ? '1' : '' },
       serviceName: 'Atualizador do Aventuras de G'
     });
     let fim = false;
@@ -122,13 +122,16 @@ async function simular(modo) {
   return { estado: modo };
 }
 
-function atualizarJogo() {
+/** `automatico`: conferência feita ao abrir o launcher (não repete sozinha uma instalação que acabou de falhar). */
+function atualizarJogo(automatico = false) {
   if (!estadoMod) return Promise.resolve(estado);
   if (janela || atualizando) return atualizando ?? Promise.resolve(estado);
   atualizando = (async () => {
     mudarFase('verificando');
     const simulado = process.env.AVENTURAS_SIMULAR;
-    const resultado = ['atual', 'offline', 'atualizado'].includes(simulado) ? await simular(simulado) : await rodarAtualizador();
+    const resultado = ['atual', 'offline', 'atualizado'].includes(simulado) ? await simular(simulado) : await rodarAtualizador(automatico);
+    // A instalação terminou com o launcher ainda aberto: reabre para usar os arquivos novos.
+    if (resultado.reabrir) { app.relaunch(); app.exit(0); return estado; }
     const novo = estadoMod.estadoDoResultado(resultado, estadoMod.lerVersao(raiz), janela !== null);
     mudarEstado(novo);
     if (novo.fase === 'reiniciar') setTimeout(() => app.exit(75), 1800);
@@ -163,7 +166,7 @@ function criarLauncher() {
     return { action: 'deny' };
   });
   // Ao abrir, já confere se há atualização.
-  janelaLauncher.webContents.once('did-finish-load', () => { atualizarJogo(); });
+  janelaLauncher.webContents.once('did-finish-load', () => { atualizarJogo(true); });
   janelaLauncher.loadURL('app://launcher/index.html');
 }
 
