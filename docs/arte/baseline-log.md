@@ -20,3 +20,4 @@ Referência visual local da Praça dos Portais (27/11/2026): quatro vistas parea
 
 Em `antes-depois/praca-portais/`, cada montagem `comparar-*.png` traz o JPG limpo à esquerda e uma captura WebGL à direita. O pixelmatch com tolerância zero e inclusão de bordas suavizadas contou 11.205 de 38.532 pixels diferentes em Grakkar, 13.384 de 77.315 em Varkhaz e 18.250 de 100.284 em Velak. As capturas incluem molduras do tileset, sinais de abertura e efeitos ativos. Os quadros de animação podem mudar a contagem em uma nova execução.
 | 2026-11-30 | 1b5cbe5 | 2f8d3f09c076bde9 | Arenas compactas com entradas, colisões e salas de chefe revisadas |
+| 2026-11-30 | 354223e | cdab2e6754b5acac | Vila de Adriel compactada para 58 por 34 tiles |
