@@ -246,31 +246,39 @@ export class UIScene extends Phaser.Scene {
   private menu(): void {
     const layer = this.open('menu');
     const save = loadProgress();
-    const frame = this.add.image(240, 134, 'arte-menu').setDisplaySize(450, 250);
-    const shade = pixelFrame(this, 90, 58, 300, 166).setAlpha(0.94);
-    const heading = this.label(240, 110, 'Aventuras de G', 24, 0xffe28a).setOrigin(0.5);
-    const subtitle = this.label(240, 140, 'O DRAGÃO DAS CINZAS', 10, 0xe9c78a).setOrigin(0.5);
-    const newGame = () => {
+    layer.add(this.add.image(0, 0, 'menu-portais').setOrigin(0).setDisplaySize(480, 270));
+
+    // As áreas clicáveis seguem os botões impressos na arte.
+    const portal = (y: number, acao?: () => void) => {
+      const area = this.add.rectangle(240, y, 126, 22, acao ? 0xffd185 : 0x08060b, acao ? 0 : 0.6);
+      if (acao) {
+        area.setInteractive({ useHandCursor: true });
+        area.on('pointerover', () => area.setFillStyle(0xffd185, 0.16));
+        area.on('pointerout', () => area.setFillStyle(0xffd185, 0));
+        area.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.leftButtonDown()) acao(); });
+      }
+      layer.add(area);
+    };
+
+    portal(188, () => {
       if (save && this.footerConfirm(layer)) return;
       clearProgress();
       this.world.start(newProgress());
-    };
-    layer.add([frame, shade, heading, subtitle]);
-    if (save) {
-      layer.add(this.button(135, 168, 102, 'Continuar', () => this.world.start(save), true));
-      layer.add(this.button(243, 168, 102, 'Novo jogo', newGame));
-    } else {
-      layer.add(this.button(178, 168, 124, 'Novo jogo', newGame, true));
-    }
-    layer.add(this.button(135, 197, 102, 'Modo dev', () => this.world.startDev()));
-    layer.add(this.button(243, 197, 102, 'Créditos', () => this.credits()));
-    layer.add(this.label(240, 247, 'WASD / SETAS    E  CONVERSAR    I  MOCHILA', 8, muted).setOrigin(0.5));
+    });
+    portal(214, save ? () => this.world.start(save) : undefined);
+    portal(240, () => this.world.startDev());
+
+    const creditos = this.label(6, 264, 'Créditos', 8, ivory).setOrigin(0, 1)
+      .setInteractive({ useHandCursor: true });
+    creditos.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.leftButtonDown()) this.credits(); });
+    layer.add(creditos);
     layer.add(this.label(474, 264, ROTULO_VERSAO, 8, muted).setOrigin(1, 1));
   }
 
   private footerConfirm(layer: Phaser.GameObjects.Container): boolean {
     if (layer.getByName('confirm')) return true;
     const confirm = this.add.container(0, 0, [
+      this.add.rectangle(0, 0, 480, 270, 0x120c0b, 0.51).setOrigin(0).setInteractive(),
       this.box(123, 149, 234, 76, 0x192722, gold),
       this.label(240, 159, 'Apagar o progresso e recomeçar?', 10).setOrigin(0.5, 0),
       this.button(144, 188, 90, 'Cancelar', () => this.menu()),
@@ -279,7 +287,6 @@ export class UIScene extends Phaser.Scene {
         this.world.start(newProgress());
       }, true)
     ]).setName('confirm');
-    confirm.first?.setInteractive();
     layer.add(confirm);
     return true;
   }

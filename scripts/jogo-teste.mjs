@@ -113,8 +113,8 @@ export async function abrirJogo({ modoDev = true, prefixo = 'teste-aventuras-', 
     await ate(page, () => window.__jogoPronto === true, undefined, 30000);
     if (modoDev) {
       await page.waitForTimeout(800);
-      // Menu (canvas): botão "Modo dev" fica em (555, 505) no viewport 1280x720
-      await clicar(page, 555, 505);
+      // Centro do botão Modo Dev na arte do menu.
+      await clicar(page, 640, 570);
       await ate(page, () => window.__devMapa !== undefined, undefined, 30000);
       await page.waitForTimeout(1500);
     }
