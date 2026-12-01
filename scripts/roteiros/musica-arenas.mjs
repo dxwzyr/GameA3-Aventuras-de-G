@@ -28,10 +28,12 @@ export default async (j) => {
       await j.ate((m) => window.__devAudio().musica?.chave === 'tema-' + m, mapa, 5000);
     });
   }
-  await j.passo('Templo dos Sonhos: a luta do Velak segue com a música dele', async () => {
+  await j.passo('Templo dos Sonhos: a faixa da fase 1 começa na arena e continua na luta', async () => {
     await j.irPara('sonho', 871);
+    await j.ate(() => window.__devAudio().velakFaixa === 'corpo' && window.__devArena.fase() === 'monstros');
+    j.checar(!(await audio(j)).musica, 'o tema genérico tocou junto com a faixa do Velak');
     await j.salaDoChefe();
-    await j.ate(() => window.__devAudio().velakFaixa === 'corpo', undefined, 20000);
+    await j.ate(() => window.__devArena.fase() === 'luta' && window.__devAudio().velakFaixa === 'corpo', undefined, 20000);
   });
   await j.passo('Vila: volta a música da Vila', async () => {
     await j.irPara('cidade', 397);

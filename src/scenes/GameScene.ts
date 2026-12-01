@@ -393,7 +393,8 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch('UI', { world: this, retornoPortal: data.retornoPortal });
     if (this.state.playing) {
       this.cameras.main.fadeIn(240, 12, 13, 19);
-      this.sceneAudio.startMusic();
+      if (this.world.velakMusic) this.world.velakMusic.setPhase(1);
+      else this.sceneAudio.startMusic();
       const endpoint = import.meta.env.VITE_ONLINE_URL;
       if (endpoint && !this.state.devMode) {
         this.online = new OnlineSession(players => this.showGuests(players), status => { this.state.onlineStatus = status; });

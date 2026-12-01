@@ -32,6 +32,8 @@ export class SceneAudio {
 
   startMusic(): void {
     const { host } = this;
+    // No Templo, a mesma instância cuida da trilha da arena e das fases do Velak.
+    if (host.progress.mapa === 'sonho' && host.velakMusic) return;
     if (host.muted || host.getMusic() || host.velakFight?.active || host.varkhazMusic?.active
       || host.naSalaDoChefe()) return;
     const loop = musicaDoMapa(host.progress.mapa);

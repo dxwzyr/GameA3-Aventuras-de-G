@@ -136,6 +136,20 @@ describe('música da arena e sala do chefe', () => {
     expect(getMusic()).toBe(antes);
   });
 
+  it('não sobrepõe o tema genérico à trilha do Velak antes da luta ou ao religar o som', () => {
+    const setMutedDoVelak = vi.fn();
+    const { audio, setPlaying, getMusic } = makeHost({
+      progress: { mapa: 'sonho' }, velakMusic: { setMuted: setMutedDoVelak }
+    });
+    setPlaying(true);
+    audio.startMusic();
+    audio.heroiMudouDeLugar();
+    audio.toggleAudio();
+    audio.toggleAudio();
+    expect(setMutedDoVelak.mock.calls).toEqual([[true], [false]]);
+    expect(getMusic()).toBeUndefined();
+  });
+
   it('as duas arenas usam a música enviada, em loop com pontos de volta', () => {
     expect(musicaDoMapa('ruinas')).toMatchObject({ chave: 'tema-ruinas' });
     expect(musicaDoMapa('cume')).toMatchObject({ chave: 'tema-cume' });
