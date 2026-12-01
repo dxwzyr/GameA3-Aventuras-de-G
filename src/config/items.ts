@@ -1,4 +1,5 @@
 import type { RangedWeapon } from './ranged';
+import { espadaForjavel } from './forja';
 
 export const slots = ['elmo', 'armadura', 'arma', 'escudo', 'calças', 'botas'] as const;
 export type Slot = typeof slots[number];
@@ -46,6 +47,7 @@ const catalog: Item[] = [
   { id: 'espada-enferrujada', nome: 'Espada enferrujada', tipo: 'arma', ataque: 2, defesa: 0, icone: 13, cor: 0xa66c48, preco: 6 },
   { id: 'espada-madeira', nome: 'Espada de madeira', tipo: 'arma', ataque: 3, defesa: 0, icone: 14, cor: 0xb68c56, preco: 10 },
   { id: 'espada', nome: 'Espada de ferro', tipo: 'arma', ataque: 4, defesa: 0, icone: 0, cor: 0x9fbfc9, preco: 18 },
+  { id: espadaForjavel, nome: 'Espada da Cripta', tipo: 'arma', ataque: 5, defesa: 0, icone: 0, cor: 0xffd391, preco: 0 },
   { id: 'gladio-bronze', nome: 'Gládio de bronze', tipo: 'arma', ataque: 5, defesa: 0, icone: 15, cor: 0xeb6940, preco: 26 },
   { id: 'espada-longa', nome: 'Espada longa de aço', tipo: 'arma', ataque: 7, defesa: 0, icone: 16, cor: 0xdce6e9, preco: 38 },
   { id: 'espada-cavaleiro', nome: 'Espada larga do cavaleiro', tipo: 'arma', ataque: 10, defesa: 1, icone: 17, cor: 0xebc779, preco: 52 },
@@ -80,7 +82,7 @@ export function getItem(id: string): Item | undefined {
 }
 
 /** Armas que a forja não vende: relíquias de chefes e achados raros. */
-const rare = new Set(['brasa', 'adaga-sonho', 'espada-enferrujada', 'lamina-runica', 'espada-sombras', 'espada-fogo-dourado']);
+const rare = new Set([espadaForjavel, 'brasa', 'adaga-sonho', 'espada-enferrujada', 'lamina-runica', 'espada-sombras', 'espada-fogo-dourado']);
 
 /** Espadas que monstros comuns podem deixar cair, com peso de sorteio. */
 export const swordLoot: [string, number][] = [['espada-enferrujada', 6], ['lamina-runica', 2], ['espada-sombras', 1]];

@@ -28,6 +28,11 @@ export class SceneDrops {
 
   get size(): number { return this.drops.size; }
 
+  has(id: string): boolean {
+    for (const drop of this.drops) if (drop.id === id) return true;
+    return false;
+  }
+
   clear(): void {
     for (const drop of this.drops) drop.dispose();
     this.drops.clear();

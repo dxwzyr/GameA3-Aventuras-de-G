@@ -2,7 +2,7 @@ import { profundidadeAdriel } from './VilaAdriel';
 import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import { idleFrame } from '../entities/warrior';
-import { localHeroSkin } from '../config/weaponArt';
+import { attackBodyFrame, localHeroSkin } from '../config/weaponArt';
 import { tileSize } from '../config/movimento';
 import type { Tile } from '../systems/progress';
 import type { BossStatus } from './SceneGetters';
@@ -209,9 +209,11 @@ export class SceneVisuals {
     const { host } = this;
     const attack = host.playerCombat.attack;
     if (!attack) return;
-    // O material do Gareth tem corrida e repouso. O golpe mantém o efeito e o tempo existentes.
-    const frame = idleFrame(attack.direction, localHeroSkin);
-    if (host.player.texture.key !== localHeroSkin) host.player.setTexture(localHeroSkin, frame).setOrigin(0);
+    // Só a espada com a arte nova usa a pose disponível; as outras armas mantêm seus golpes.
+    const usaGolpeLegado = attack.weapon && attack.weapon !== 'espada';
+    const textura = usaGolpeLegado ? 'cavaleiro-ataques' : localHeroSkin;
+    const frame = usaGolpeLegado ? attackBodyFrame(attack.art, attack.direction, attack.phase) : idleFrame(attack.direction, textura);
+    if (host.player.texture.key !== textura) host.player.setTexture(textura, frame).setOrigin(0);
     else if (Number(host.player.frame.name) !== frame) host.player.setFrame(frame);
   }
 }

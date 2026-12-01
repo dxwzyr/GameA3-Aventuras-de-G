@@ -18,6 +18,8 @@ import { heroiAtingido } from './consumablesWiring';
 import { ClassCombat } from '../ClassCombat';
 import { mostrarImpacto } from '../SkillEffects';
 import { rolarDano } from '../stats';
+import { espadaForjavel } from '../../config/forja';
+import { possuiEspadaForjavel } from '../ArmaForjavel';
 
 // Os hosts abaixo leem o estado da cena na hora do uso (getters/funções), nunca cópias de valores.
 const hero = 'player';
@@ -68,6 +70,12 @@ export function createSceneCombat(scene: GameScene): SceneCombat {
       items,
       visual,
       swordLoot,
+      soltarEspadaForjavel: tile => {
+        if (scene.progress.mapa !== 'ruinas' || possuiEspadaForjavel(scene.progress) ||
+            scene.sceneDrops.has(espadaForjavel)) return false;
+        scene.sceneDrops.drop(items[espadaForjavel], tile);
+        return true;
+      },
       stock: (shopId: string) => stock(shopId as Shop),
       get arena() { return scene.arena; }
     });

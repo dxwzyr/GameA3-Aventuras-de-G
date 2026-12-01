@@ -1,6 +1,7 @@
 import { Direction } from 'grid-engine';
 import dados from './armas-visuais.json';
 import { garethSkin } from './gareth';
+import { espadaForjavel } from './forja';
 
 export type WeaponArtId = keyof typeof dados.armas;
 export const weaponArt = dados.armas;
@@ -15,6 +16,7 @@ export function directionRow(direction: Direction): number {
 }
 
 export function visualWeapon(id?: string): WeaponArtId | undefined {
+  if (id === espadaForjavel) return 'espada';
   return id && Object.hasOwn(weaponArt, id) ? id as WeaponArtId : undefined;
 }
 

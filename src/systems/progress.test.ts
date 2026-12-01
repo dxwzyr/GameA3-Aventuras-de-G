@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { novaArvore, pontosDeSkill } from './SkillTree';
 import { loadProgress, newProgress, saveKey, storeProgress } from './progress';
+import { espadaForjavel } from '../config/forja';
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 
@@ -15,6 +16,21 @@ vi.stubGlobal('localStorage', local);
 afterEach(() => storage.clear());
 
 describe('compatibilidade do save v1', () => {
+  it('mantém o nível de forja com a espada na mochila ou equipada', () => {
+    const p = newProgress();
+    p.mochila[0] = espadaForjavel;
+    p.forjaNivel = 8;
+    expect(storeProgress(p)).toBe(true);
+    expect(loadProgress()).toMatchObject({ forjaNivel: 8, mochila: expect.arrayContaining([espadaForjavel]) });
+    p.mochila[0] = null;
+    p.equipamento.arma = espadaForjavel;
+    p.forjaNivel = 300;
+    storeProgress(p);
+    expect(loadProgress()).toMatchObject({ forjaNivel: 10, equipamento: { arma: espadaForjavel } });
+    storage.set(saveKey, JSON.stringify({ version: 1, ...p, forjaNivel: undefined }));
+    expect(loadProgress()).toMatchObject({ forjaNivel: 1 });
+  });
+
   it('carrega save antigo e infere mapas visitados pelas vitórias', () => {
     storage.set(saveKey, JSON.stringify(fixture('save-v1-legado.json')));
     const p = loadProgress();

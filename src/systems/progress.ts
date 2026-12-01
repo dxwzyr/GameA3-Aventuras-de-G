@@ -9,6 +9,8 @@ import { manaMax, novosAtributos, vidaMax, xpProximo } from './stats';
 import { layoutVilaAtual, migrarArenas, resgatarPendentes } from './arenaProgress';
 
 import { carregarArvore, novaArvore, type Arvore } from './SkillTree';
+import { nivelForjado } from '../config/forja';
+import { possuiEspadaForjavel } from './ArmaForjavel';
 
 export const saveKey = 'aventuras-de-g:1';
 export const bagSize = 20;
@@ -46,6 +48,8 @@ export interface Progress {
   municao: Partial<Record<AmmoId, number>>;
   municaoAtiva: AmmoId | null;
   equipamento: Partial<Record<Slot, string>>;
+  /** Nível da única Espada da Cripta da partida, na mochila ou equipada. */
+  forjaNivel?: number;
   /** Debuffs ativos (ids de `config/death`), ex.: `marca-da-queda`. Save antigo = lista vazia. */
   debuffs: string[];
 }
@@ -127,6 +131,7 @@ export function loadProgress(): Progress | null {
         if (id && getItem(id)?.tipo === slot) progress.equipamento[slot] = id;
       }
     }
+    if (possuiEspadaForjavel(progress)) progress.forjaNivel = nivelForjado(saved.forjaNivel);
     const hasLance = progress.equipamento.arma === 'brasa' || progress.mochila.includes('brasa');
     // Saves antigos não tinham como registrar a lança deixada no chão.
     progress.brasaPendente = progress.dragaoDerrotado && !hasLance && saved.brasaPendente !== false;

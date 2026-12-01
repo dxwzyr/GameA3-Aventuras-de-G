@@ -73,6 +73,7 @@ export interface SceneCombatHost {
   items: Record<string, Item>;
   visual: Record<string, { shake: number }>;
   swordLoot: [string, number][];
+  soltarEspadaForjavel?(tile: Tile): boolean;
   stock: (shopId: string) => Item[];
   /** Arena da cena: recebe a morte de monstros comuns e do chefe (recompensa e vitória). */
   arena?: {
@@ -165,6 +166,7 @@ export class SceneCombat {
     host.progress.ouro += monster.stats.gold;
     host.say(`Você ganhou ${monster.stats.xp} de XP e ${monster.stats.gold} moedas.`);
     for (const nivel of ganharXp(host.progress, monster.stats.xp)) host.say(`Você chegou ao nível ${nivel}!`);
+    if (host.soltarEspadaForjavel?.(tile)) return;
     if (Math.random() < 0.06) {
       host.drop(this.rareSword(), tile);
     } else if (Math.random() < consumiveis.chanceDrop) {

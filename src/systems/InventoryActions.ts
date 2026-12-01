@@ -2,6 +2,8 @@ import { getItem, stock, type Shop, type Slot } from '../config/items';
 import { ammoIds, ammunition, ammoLimit, type AmmoFamily, type AmmoId } from '../config/ranged';
 import type { Progress, Tile } from './progress';
 import { cabeNaMochila, guardarNaMochila, gastarDoEspaco } from './Consumables';
+import { espadaForjavel } from '../config/forja';
+import { possuiEspadaForjavel } from './ArmaForjavel';
 
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
@@ -29,9 +31,11 @@ export class InventoryActions {
 
   pickup(id: string, tile: Tile, consume: () => void): boolean {
     if (!this.host.playing() || this.host.flying()) return false;
+    if (id === espadaForjavel && possuiEspadaForjavel(this.host.progress)) return false;
     if (distance(this.host.playerTile(), tile) > 1) { this.host.say('Aproxime-se para recolher o item.'); return false; }
     if (!cabeNaMochila(this.host.progress, id)) { this.host.say('A mochila está cheia.'); return false; }
     guardarNaMochila(this.host.progress, id);
+    if (id === espadaForjavel) this.host.progress.forjaNivel = 1;
     if (id === 'brasa') this.host.progress.brasaPendente = false;
     if (id === 'espada-fogo-dourado') this.host.progress.fogoPendente = false;
     if (id === 'adaga-sonho') this.host.progress.sonhoPendente = false;

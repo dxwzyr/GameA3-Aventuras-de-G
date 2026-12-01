@@ -3,8 +3,9 @@ import { Direction } from 'grid-engine';
 import { directionRow, shieldPose, visualWeapon, weaponPose, type WeaponArtId } from '../config/weaponArt';
 import type { Progress } from '../systems/progress';
 import { getItem } from '../config/items';
-import { auraFrame, auraFrameCount } from '../systems/SwordAura';
+import { auraDaForja, auraFrame, auraFrameCount } from '../systems/SwordAura';
 import { garethEspada, garethParado, garethSkin, maoGareth } from '../config/gareth';
+import { espadaForjavel } from '../config/forja';
 
 export class HeroEquipment {
   private readonly armor: Phaser.GameObjects.Graphics;
@@ -30,7 +31,7 @@ export class HeroEquipment {
   }
 
   update(player: Phaser.GameObjects.Sprite, equipment: Progress['equipamento'], direction: Direction,
-    attack?: { weapon?: WeaponArtId; direction: Direction; phase: number }, espadaEmChamas = false): void {
+    attack?: { weapon?: WeaponArtId; direction: Direction; phase: number }, espadaEmChamas = false, nivel?: number): void {
     const x = Math.floor(player.x) - player.displayOriginX;
     const y = Math.floor(player.y) - player.displayOriginY;
     const facing = attack?.direction ?? direction;
@@ -49,7 +50,8 @@ export class HeroEquipment {
     const showWeapon = Boolean(id && !(id === 'azagaia' && attack?.phase === 2));
     this.weapon.setVisible(showWeapon);
     const aura = id ? getItem(id)?.aura : undefined;
-    this.aura.setVisible(Boolean(showWeapon && aura));
+    const forjada = equipment.arma === espadaForjavel && id === 'espada' && mao;
+    this.aura.setVisible(Boolean(showWeapon && (aura || forjada)));
     if (id && showWeapon) {
       const pose = weaponPose(id, facing, frame);
       const poseFrame = directionRow(facing) * 10 + frame;
@@ -63,7 +65,11 @@ export class HeroEquipment {
         const chama = Math.sin(this.scene.time.now / 75);
         this.weapon.setTint(chama > 0 ? 0xffa35b : 0xff7745);
       } else this.weapon.clearTint();
-      if (aura) {
+      if (forjada) {
+        const efeito = auraDaForja(this.scene, nivel, forjada.direcao, attack?.phase === 2);
+        this.aura.setTexture(efeito.key, efeito.frame)
+          .setPosition(x + deslocX, y + deslocY).setDepth(weaponDepth - 0.005).setAlpha(player.alpha);
+      } else if (aura) {
         // A aura fica logo atrás da lâmina e acompanha a pose e o tempo da cena.
         this.aura.setTexture(`aura-${id}`, poseFrame * auraFrameCount + auraFrame(aura, this.scene.time.now))
           .setPosition(x + deslocX, y + deslocY).setDepth(weaponDepth - 0.005).setAlpha(player.alpha);

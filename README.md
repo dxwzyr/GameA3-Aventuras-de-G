@@ -1,6 +1,6 @@
 # GameA3 – Aventuras de G
 
-RPG 2D em pixel art com combate em grade. Você começa na Vila do Carvalho. Compre equipamentos com Alda, prepare sua arma na forja de Bram e siga ao norte para a Cripta do Vigia. A saída superior da cripta leva ao Pico das Cinzas, onde Varkhaz guarda a arena.
+RPG 2D em pixel art com combate em grade. Você começa na Vila de Adriel. Use o portal da Cripta para enfrentar os primeiros inimigos e encontrar a Espada da Cripta. Ao voltar à vila, leve a arma à forja de Bram.
 
 ## Instalar como aplicativo do Windows
 
@@ -46,6 +46,7 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
 | I ou clique no retrato | Abrir a mochila. Feche com I ou pelo botão Fechar. Arraste um item para equipá-lo. Selecione um equipamento e clique em Retirar para guardá-lo. Veja os status abaixo do retrato e distribua pontos de atributo abaixo da descrição do item na aba Mochila |
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
+| F | Abrir a forja quando estiver ao lado de Bram |
 | 1–4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
 | F1–F3 | Usar poções ou antídotos. Abra a aljava na mochila e arraste o consumível para um atalho |
 | T | Alternar entre as munições compatíveis em estoque |
@@ -64,9 +65,13 @@ Com o jogo aberto, **Esc** pausa o combate. No menu de pausa, você pode alterna
 
 ## Movimento e combate
 
-O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Golpes, disparos e habilidades do jogador compartilham uma recarga de 0,5 segundo. Durante a recarga, a sombra sobre os quatro atalhos de ataque recua. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
+O guerreiro anda em quatro direções. Segurar duas direções perpendiculares alterna os passos e mostra a pose diagonal. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Golpes, disparos e habilidades do jogador compartilham uma recarga de 0,5 segundo. Durante a recarga, a sombra sobre os quatro atalhos de ataque recua. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
 
 O visual do guerreiro acompanha a arma e os equipamentos que você veste. O cenário preenche a janela, e a interface compacta se ajusta sem esticar. Use **L** para expandir as mensagens.
+
+## Forja de Bram
+
+O primeiro inimigo comum derrotado na Cripta derruba a **Espada da Cripta** no nível 1 se você ainda não a tiver. Recolha a espada e pressione **F** ao lado de Bram para ver o custo e o ganho da próxima melhoria. A espada sobe do nível 1 ao 10, custa 1.250 moedas no total e vai de 5 a 20 de ataque. A aura acompanha a arma equipada, e o nível é salvo tanto na mochila quanto no equipamento.
 
 ## Combate à distância
 

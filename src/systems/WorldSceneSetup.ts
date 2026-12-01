@@ -223,7 +223,7 @@ export class WorldSceneSetup {
       const id = object.name;
       const shop = id === 'ferreiro' || id === 'mercador' ? id : undefined;
       if (shop) merchants.set(shop, tile);
-      const name = id === 'ferreiro' ? 'BRAM - ARMAS' : id === 'mercador' ? 'ALDA - ITENS' : 'GUARDA';
+      const name = id === 'ferreiro' ? 'BRAM - F: FORJA' : id === 'mercador' ? 'ALDA - ITENS' : 'GUARDA';
       const texturaVila = mapa === 'cidade' ? texturaNpcAdriel(id) : undefined;
       const sprite = host.actor(id, texturaVila ?? (id === 'ferreiro' ? 'ferreiro' : 'guarda'));
       gridEngine.addCharacter({ id, sprite, startPosition: tile, ...ancoraAdriel(id) });

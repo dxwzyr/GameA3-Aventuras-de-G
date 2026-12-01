@@ -17,6 +17,7 @@ import { getGameEventBus } from '../systems/GameEventBus';
 import { InventoryPanel } from '../ui/InventoryPanel';
 import { DevToolsPanel } from '../ui/DevToolsPanel';
 import { SkillTreePanel } from '../ui/SkillTreePanel';
+import { ForjaPanel } from '../ui/ForjaPanel';
 import { novaArvore } from '../systems/SkillTree';
 import { DeathBanner } from '../ui/DeathBanner';
 import { DebuffIcons, alternarMarca } from '../ui/DebuffIcons';
@@ -34,7 +35,7 @@ export class UIScene extends Phaser.Scene {
   private skillTreePanel!: SkillTreePanel;
   private entrada?: Phaser.GameObjects.Image;
   private modal?: Phaser.GameObjects.Container;
-  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'skills' | null = null;
+  private mode: 'menu' | 'credits' | 'bag' | 'trade' | 'dev' | 'dev-items' | 'map' | 'pause' | 'skills' | 'forja' | null = null;
   private interfaceHeroi?: InterfaceHeroi;
   private avisoAte = 0;
   private message?: Label;
@@ -138,6 +139,7 @@ export class UIScene extends Phaser.Scene {
       if (!this.editingText()) this.useClassAbility('hibrida');
     });
     this.input.keyboard!.addKey('M').on('down', () => this.toggleWorldMap());
+    this.ligarForja(world);
     this.input.keyboard!.addKey('ESC').on('down', () => {
       if (this.mode === 'credits') this.menu();
       else if (this.mode && this.mode !== 'menu') this.closeModal();
@@ -154,7 +156,7 @@ export class UIScene extends Phaser.Scene {
     const onTradeRequest = ({ shop }: { shop: Shop }) => this.inventoryPanel.openTrade(shop);
     eventBus.on('trade:request', onTradeRequest, this);
     const fecharArvoreNaMorte = () => {
-      if (this.mode === 'skills' || this.mode === 'bag') this.closeModal();
+      if (this.mode === 'skills' || this.mode === 'bag' || this.mode === 'forja') this.closeModal();
     };
     eventBus.on('heroi-morreu', fecharArvoreNaMorte, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -166,6 +168,25 @@ export class UIScene extends Phaser.Scene {
       this.hud();
       this.mostrarEntrada(retornoPortal);
     } else this.menu();
+  }
+
+  private ligarForja(world: GameScene): void {
+    const forja = new ForjaPanel({
+      open: () => this.open('forja'), close: () => this.closeModal(),
+      label: (...args) => this.label(...args), box: (...args) => this.box(...args),
+      button: (...args) => this.button(...args)
+    }, {
+      progress: () => world.progress, save: () => world.save(),
+      podeUsar: () => world.playing && !this.deathBanner?.aberto && world.canTrade('ferreiro')
+    });
+    this.input.keyboard!.addKey('F').on('down', (_key: unknown, event: KeyboardEvent) => {
+      if (event?.repeat || this.editingText()) return;
+      if (this.mode === 'forja') this.closeModal();
+      else if (!this.mode && world.playing && !this.deathBanner?.aberto) {
+        if (world.canTrade('ferreiro')) forja.show();
+        else world.say('Aproxime-se de Bram para usar a forja.');
+      }
+    });
   }
 
   private mostrarEntrada(retornoPortal = false): void {
