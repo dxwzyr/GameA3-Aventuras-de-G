@@ -390,7 +390,7 @@ export class GameScene extends Phaser.Scene {
       this.online = undefined;
     });
 
-    this.scene.launch('UI', { world: this });
+    this.scene.launch('UI', { world: this, retornoPortal: data.retornoPortal });
     if (this.state.playing) {
       this.cameras.main.fadeIn(240, 12, 13, 19);
       this.sceneAudio.startMusic();

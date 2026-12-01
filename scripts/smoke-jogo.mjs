@@ -88,7 +88,10 @@ try {
   }
   await page.screenshot({ path: join(shotDir, '08-cripta-vitoria.png') });
   await page.evaluate(() => window.__devArena?.irAoPortal());
-  await page.waitForTimeout(3500);
+  await espera('portal de volta exibe Vila de Adriel', () => {
+    const entrada = window.__phaserGame.scene.getScene('UI').entrada;
+    return window.__devMapa === 'cidade' && entrada?.texture.key === 'entrada-cidade' && entrada.alpha >= 0.85;
+  });
   await page.screenshot({ path: join(shotDir, '09-volta-vila.png') });
   await page.keyboard.press('F8');
   await page.waitForTimeout(400);

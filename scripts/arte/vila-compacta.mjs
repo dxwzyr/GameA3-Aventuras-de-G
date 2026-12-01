@@ -40,11 +40,6 @@ for (const [nome, [peca, x, y]] of Object.entries(atores)) {
 const chao = new Array(W * H), objetos = new Array(W * H), vila = new Array(W * H).fill(0);
 const indice = (x, y) => y * W + x;
 const escolha = (x, y) => ((x * 73 + y * 37) ^ (x * y * 11)) & 3;
-const dentro = (x, y, [l, t, r, b]) => x >= l && x <= r && y >= t && y <= b;
-const caminhos = [
-  [11, 5, 41, 9], [14, 9, 40, 10], [24, 10, 31, 25],
-  [10, 17, 43, 19], [10, 19, 13, 26], [5, 26, 24, 27], [36, 19, 42, 22]
-];
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const esquerda = y < 7 ? 7 - Math.floor(y / 2) : y < 20 ? 2 : 1;
   const direita = y < 8 ? 42 + Math.floor(y / 3) : 47 - Math.floor(Math.max(0, y - 23) / 2);
@@ -53,7 +48,6 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const variacao = escolha(x, y);
   chao[indice(x, y)] = ilha ? 80 + variacao : penhasco ? 84 + variacao : 88 + variacao;
   objetos[indice(x, y)] = ilha ? 0 : 5;
-  if (ilha && caminhos.some(r => dentro(x, y, r))) chao[indice(x, y)] = 74 + variacao % 2;
 }
 
 function bloquear(esquerda, topo, direita, base) {

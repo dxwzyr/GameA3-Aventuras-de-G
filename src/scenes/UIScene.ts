@@ -52,7 +52,7 @@ export class UIScene extends Phaser.Scene {
 
   get blocksMovement(): boolean { return this.mode !== null || Boolean(this.deathBanner?.aberto); }
 
-  create({ world }: { world: GameScene }): void {
+  create({ world, retornoPortal = false }: { world: GameScene; retornoPortal?: boolean }): void {
     this.world = world;
     this.mode = null;
     this.modal = undefined;
@@ -164,24 +164,24 @@ export class UIScene extends Phaser.Scene {
     this.entrada = undefined;
     if (world.playing) {
       this.hud();
-      this.mostrarEntrada();
+      this.mostrarEntrada(retornoPortal);
     } else this.menu();
   }
 
-  private mostrarEntrada(): void {
+  private mostrarEntrada(retornoPortal = false): void {
     if (this.entrada) {
       this.tweens.killTweensOf(this.entrada);
       this.entrada.destroy();
     }
     const { width, height } = this.scale;
     const entrada = this.add.image(width / 2, 8, `entrada-${this.world.progress.mapa}`)
-      .setOrigin(0.5, 0).setScale(Math.min(width / 960, height / 540)).setDepth(10).setAlpha(0);
+      .setOrigin(0.5, 0).setScale(Math.min(width / 960, height / 540)).setDepth(10).setAlpha(retornoPortal ? 0.85 : 0);
     this.entrada = entrada;
     this.tweens.chain({
       targets: entrada,
       tweens: [
-        { alpha: 1, delay: 200, duration: 800 },
-        { alpha: 0, delay: 1800, duration: 900 }
+        { alpha: 1, delay: retornoPortal ? 0 : 200, duration: retornoPortal ? 250 : 800 },
+        { alpha: 0, delay: retornoPortal ? 2600 : 1800, duration: 900 }
       ],
       onComplete: () => {
         entrada.destroy();
