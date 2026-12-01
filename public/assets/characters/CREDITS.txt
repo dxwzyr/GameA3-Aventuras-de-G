@@ -25,3 +25,5 @@ Fundos das salas de Grakkar, Varkhaz e Velak: imagens de Boss arena.zip fornecid
 Parede de fogo: quadros de Criar_sprites_barreira_de_fogo_c9176a1c.jpg fornecidos pelo usuário, com recorte e transparência.
 
 Terreno da Vila de Adriel: folha de grama, estrada, rocha, pedra e água enviada pelo usuário para o projeto. Fonte arquivada em docs/arte/recebidos/adriel-terreno/folha-terreno.webp.
+
+Gareth e espada inicial: artes fornecidas pelo usuário nos arquivos Personagem principal.zip e Espada inicial.zip.

@@ -4,6 +4,7 @@ import { movimento, tileSize } from '../config/movimento';
 import { heroiCicloMinimoTiles, heroiTilesPorQuadro } from '../config/heroiQuadros';
 import { idleFrame, walkFrames } from '../entities/warrior';
 import { folhaDaVila } from './VilaAdriel';
+import { garethSkin } from '../config/gareth';
 
 export class WalkAnimator {
   private traveled = 0;
@@ -50,7 +51,8 @@ export class WalkAnimator {
     if (posing || skin === 'dragao' || skin.startsWith('velak-') || skin === 'guarda' || skin === 'ferreiro' || folhaDaVila(skin)) return contact;
 
     const idle = idleFrame(direction, skin);
-    const frame = idle + frames[Math.floor(this.traveled * frames.length / cycle)];
+    const frame = skin === garethSkin && !moving && distance === 0
+      ? idle : idle + frames[Math.floor(this.traveled * frames.length / cycle)];
     if (sprite.anims.isPlaying) sprite.stop();
     if (sprite.texture.key !== skin) sprite.setTexture(skin, frame).setOrigin(0);
     else if (Number(sprite.frame.name) !== frame) sprite.setFrame(frame);

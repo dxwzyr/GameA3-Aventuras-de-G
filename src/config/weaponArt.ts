@@ -1,9 +1,10 @@
 import { Direction } from 'grid-engine';
 import dados from './armas-visuais.json';
+import { garethSkin } from './gareth';
 
 export type WeaponArtId = keyof typeof dados.armas;
 export const weaponArt = dados.armas;
-export const localHeroSkin = 'cavaleiro-sem-arma';
+export const localHeroSkin = garethSkin;
 
 const rows: Partial<Record<Direction, number>> = {
   [Direction.DOWN]: 0, [Direction.LEFT]: 1, [Direction.RIGHT]: 2, [Direction.UP]: 3

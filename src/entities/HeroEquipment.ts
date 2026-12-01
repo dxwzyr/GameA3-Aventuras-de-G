@@ -4,6 +4,7 @@ import { directionRow, shieldPose, visualWeapon, weaponPose, type WeaponArtId } 
 import type { Progress } from '../systems/progress';
 import { getItem } from '../config/items';
 import { auraFrame, auraFrameCount } from '../systems/SwordAura';
+import { garethEspada, garethParado, garethSkin, maoGareth } from '../config/gareth';
 
 export class HeroEquipment {
   private readonly armor: Phaser.GameObjects.Graphics;
@@ -19,7 +20,9 @@ export class HeroEquipment {
   }
 
   hand(player: Phaser.GameObjects.Sprite, id: WeaponArtId, direction: Direction, frame: number) {
-    const pose = weaponPose(id, direction, frame);
+    const pose = player.texture.key === garethSkin
+      ? maoGareth(frame >= 6 ? garethParado(direction) : Number(player.frame.name))
+      : weaponPose(id, direction, frame);
     return {
       x: Math.floor(player.x) - player.displayOriginX + pose.x,
       y: Math.floor(player.y) - player.displayOriginY + pose.y
@@ -34,10 +37,11 @@ export class HeroEquipment {
     const back = facing === Direction.UP;
     const left = facing === Direction.LEFT;
     const front = facing === Direction.DOWN;
-    const step = attack ? 0 : Number(player.frame.name) % 6;
+    const mao = player.texture.key === garethSkin ? maoGareth(Number(player.frame.name)) : undefined;
+    const step = attack ? 0 : mao?.quadro ?? Number(player.frame.name) % 6;
     const depth = player.depth;
     const id = attack ? attack.weapon : visualWeapon(equipment.arma ?? undefined);
-    const frame = attack ? 6 + attack.phase : step;
+    const frame = attack ? 6 + attack.phase : step % 6;
 
     this.armor.setPosition(x, y).setDepth(depth + 0.01).setAlpha(player.alpha).clear();
     this.drawArmor(equipment, front, left, back, step);
@@ -49,9 +53,12 @@ export class HeroEquipment {
     if (id && showWeapon) {
       const pose = weaponPose(id, facing, frame);
       const poseFrame = directionRow(facing) * 10 + frame;
-      const weaponDepth = depth + (pose.atras ? -0.04 : 0.03);
-      this.weapon.setTexture(`mao-${id}`, poseFrame)
-        .setPosition(x, y).setDepth(weaponDepth).setAlpha(player.alpha);
+      const portrait = id === 'espada' && mao;
+      const deslocX = mao ? mao.x - (portrait ? mao.punhoX : pose.x) : 0;
+      const deslocY = mao ? mao.y - (portrait ? mao.punhoY : pose.y) : 0;
+      const weaponDepth = depth + ((mao?.atras ?? pose.atras) ? -0.04 : 0.03);
+      this.weapon.setTexture(portrait ? garethEspada : `mao-${id}`, portrait ? portrait.direcao : poseFrame)
+        .setPosition(x + deslocX, y + deslocY).setDepth(weaponDepth).setAlpha(player.alpha);
       if (espadaEmChamas) {
         const chama = Math.sin(this.scene.time.now / 75);
         this.weapon.setTint(chama > 0 ? 0xffa35b : 0xff7745);
@@ -59,7 +66,7 @@ export class HeroEquipment {
       if (aura) {
         // A aura fica logo atrás da lâmina e acompanha a pose e o tempo da cena.
         this.aura.setTexture(`aura-${id}`, poseFrame * auraFrameCount + auraFrame(aura, this.scene.time.now))
-          .setPosition(x, y).setDepth(weaponDepth - 0.005).setAlpha(player.alpha);
+          .setPosition(x + deslocX, y + deslocY).setDepth(weaponDepth - 0.005).setAlpha(player.alpha);
       }
     }
 

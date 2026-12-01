@@ -12,6 +12,8 @@
   "velak-adaga-drop": ["velak/adaga-drop.png", 48, 48],
   "cavaleiro": ["pacotes/cavaleiro.png", 64, 64],
   "cavaleiro-sem-arma": ["pacotes/cavaleiro-sem-arma.png", 64, 64],
+  "cavaleiro-gareth": ["pacotes/cavaleiro-gareth.png", 64, 64],
+  "mao-espada-gareth": ["equipamento/espada-gareth.png", 64, 64],
   "mao-espada": ["equipamento/espada.png", 64, 64],
   "mao-lanca": ["equipamento/lanca.png", 64, 64],
   "mao-alabarda": ["equipamento/alabarda.png", 64, 64],

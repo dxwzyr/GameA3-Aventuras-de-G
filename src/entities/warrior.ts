@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import { enemies } from '../config/world';
 import { heroiQuadrosAndar } from '../config/heroiQuadros';
+import { garethCorrida, garethParado, garethSkin } from '../config/gareth';
 
 export const directions = [Direction.DOWN, Direction.LEFT, Direction.RIGHT, Direction.UP];
 const row = (direction: Direction) => Math.max(0, directions.indexOf(direction));
@@ -11,11 +12,13 @@ const nomeDirecao = (direction: Direction) => (['baixo', 'esquerda', 'direita', 
 
 /** Quadros (0 a 5, índice na folha) usados ao andar, em ordem. O herói usa só os que combinam; os outros, todos. */
 export function walkFrames(direction: Direction, skin: string): number[] {
+  if (skin === garethSkin) return garethCorrida;
   if (!skin.startsWith('cavaleiro')) return Array.from({ length: framesPerDirection(skin) }, (_, i) => i);
   return heroiQuadrosAndar[nomeDirecao(direction)].map(q => q - 1);
 }
 
 export function idleFrame(direction: Direction, skin = 'cavaleiro'): number {
+  if (skin === garethSkin) return garethParado(direction);
   return skin === 'dragao' || skin.startsWith('velak-') ? 0 : framesPerDirection(skin) * row(direction);
 }
 

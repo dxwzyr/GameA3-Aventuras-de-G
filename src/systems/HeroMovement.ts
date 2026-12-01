@@ -49,6 +49,9 @@ export class HeroMovement {
   private readonly keys: Record<string, Phaser.Input.Keyboard.Key>;
   private readonly keyListeners: Array<{ key: Phaser.Input.Keyboard.Key; down?: () => void; up?: () => void }> = [];
   private heldMovement: string[] = [];
+  private ultimaPose?: Direction;
+  private ultimoCardinal?: Direction;
+  private estavaAndando = false;
   private pendingMove?: { direction: Direction; expires: number };
   private pendingDodge = 0;
   private nextDodge = 0;
@@ -110,10 +113,44 @@ export class HeroMovement {
   }
 
   private movementDirection(): Direction | undefined {
+    const eixos = this.eixosSegurados();
+    if (eixos) {
+      const [vertical, horizontal] = eixos;
+      return this.host.facing() === horizontal ? vertical : horizontal;
+    }
     const now = this.host.now();
     if (this.pendingMove && this.pendingMove.expires >= now) return this.pendingMove.direction;
     const keyName = this.heldMovement.at(-1);
     return keyName && this.keys[keyName].isDown ? movementKeys[keyName] : undefined;
+  }
+
+  private eixosSegurados(): [Direction, Direction] | undefined {
+    let vertical: Direction | undefined;
+    let horizontal: Direction | undefined;
+    for (const key of this.heldMovement) {
+      if (!this.keys[key].isDown) continue;
+      const direction = movementKeys[key];
+      if (direction === Direction.UP || direction === Direction.DOWN) vertical = direction;
+      else horizontal = direction;
+    }
+    return vertical && horizontal ? [vertical, horizontal] : undefined;
+  }
+
+  direcaoVisual(cardinal: Direction, andando: boolean): Direction {
+    const eixos = andando && !this.dashing && this.canControl() ? this.eixosSegurados() : undefined;
+    if (eixos) {
+      const [vertical, horizontal] = eixos;
+      this.ultimaPose = vertical === Direction.UP
+        ? horizontal === Direction.LEFT ? Direction.UP_LEFT : Direction.UP_RIGHT
+        : horizontal === Direction.LEFT ? Direction.DOWN_LEFT : Direction.DOWN_RIGHT;
+    } else if (this.dashing || (andando && this.heldMovement.length) ||
+        (!andando && !this.estavaAndando && cardinal !== this.ultimoCardinal)) {
+      this.ultimaPose = cardinal;
+    }
+    // Soltar as duas teclas mantém a pose diagonal de repouso ao terminar o passo em grade.
+    this.ultimoCardinal = cardinal;
+    this.estavaAndando = andando;
+    return this.ultimaPose ?? cardinal;
   }
 
   private continueStep(): void {
