@@ -3,6 +3,7 @@ import { consumiveis } from '../config/consumiveis';
 import { getItem } from '../config/items';
 import type { GameScene } from '../scenes/GameScene';
 import { obterSkill } from '../config/skillTree';
+import { tecnica } from '../systems/SkillTree';
 import { resumo } from '../systems/stats';
 
 const largura = 480;
@@ -11,7 +12,7 @@ const topoBarra = 221;
 export const porcentagemInferiorHud = (altura - topoBarra) * 100 / altura;
 const escalaMapa = 0.72;
 const centros = [234, 262, 290, 318, 346, 374];
-const teclas = ['1', '2', '3', '4', 'U', 'K'];
+const teclas = ['1', '2', '3', '4', 'R', 'K'];
 const mapaX = largura - 43 * escalaMapa;
 const mapaY = 40 * escalaMapa;
 const raio = 32 * escalaMapa;
@@ -143,6 +144,33 @@ export class InterfaceHeroi {
     ctx.fillText(texto, x, y, maximo);
   }
 
+  private desenharRecarga(x: number, y: number, restante: number, fracao: number): void {
+    const ctx = this.ctx;
+    const inicio = -Math.PI / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, 20, 21);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.moveTo(x + 10, y + 10.5);
+    ctx.arc(x + 10, y + 10.5, 16, inicio, inicio + Math.PI * 2 * fracao);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(12, 9, 15, 0.8)';
+    ctx.fill();
+
+    const texto = `${Math.ceil(restante / 1000)}s`;
+    ctx.font = '10px Grenze, Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#100a0d';
+    ctx.strokeText(texto, x + 19, y + 21, 19);
+    ctx.fillStyle = '#ffe3a1';
+    ctx.fillText(texto, x + 19, y + 21, 19);
+    ctx.restore();
+  }
+
   atualizar(): void {
     const canvas = this.canvas;
     canvas.hidden = this.bloqueada() && !this.mochilaAberta;
@@ -178,7 +206,7 @@ export class InterfaceHeroi {
       this.texto(valor + '/' + maximos[i], 162.5, y, 9, 80);
     }
 
-    const ataque = this.mundo.attackCooldown;
+    const { ativas, ultimate } = progresso.arvore;
     for (const [i, centro] of centros.entries()) {
       const icone = this.icones[i];
       const x = centro - 12;
@@ -186,9 +214,10 @@ export class InterfaceHeroi {
       this.imagem(this.encaixe, x, y, 24, 25);
       if (!icone) continue;
       this.imagem(icone, x + 2, y + 2, 20, 21);
-      if (i < 4 && ataque.remaining > 0) {
-        ctx.fillStyle = 'rgba(16, 14, 19, 0.65)';
-        ctx.fillRect(x + 2, y + 2, 20, 21 * (1 - ataque.progress));
+      const skill = tecnica(i === 4 ? ultimate : ativas[i]);
+      if (skill) {
+        const { restante, fracao } = this.mundo.classCombat.recarga(skill);
+        if (restante > 0) this.desenharRecarga(x + 2, y + 2, restante, fracao);
       }
       this.losango(x + 22, y + 2, 1.5, '#f8dc97');
       if (i < 5) this.texto(teclas[i], centro, 258, 7, 10);

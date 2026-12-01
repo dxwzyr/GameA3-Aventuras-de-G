@@ -131,7 +131,7 @@ export class UIScene extends Phaser.Scene {
     this.input.keyboard!.addKey('K').on('down', () => {
       if (!this.editingText()) this.toggleSkills();
     });
-    this.input.keyboard!.addKey('U').on('down', () => {
+    this.input.keyboard!.addKey('R').on('down', () => {
       if (!this.editingText()) this.useClassAbility('ultimate');
     });
     this.input.keyboard!.addKey('H').on('down', () => {

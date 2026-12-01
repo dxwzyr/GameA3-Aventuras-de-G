@@ -16,7 +16,7 @@ const escudoMs = 7000;
 const recargaDevMs = 1000;
 
 interface EstadoCombate {
-  cooldowns: Map<string, number>;
+  cooldowns: Map<string, { terminaEm: number; duracao: number }>;
   ultimoCombate: number;
   ocultoAte: number;
   forjaAte: number;
@@ -96,12 +96,20 @@ export class ClassCombat {
     return reduzido - absorvido;
   }
 
+  recarga(skill: Tecnica): { restante: number; fracao: number } {
+    const chave = skill.grupo === 'ultimate' ? 'ultimate' : skill.id;
+    const recarga = this.estado.cooldowns.get(chave);
+    if (!recarga) return { restante: 0, fracao: 0 };
+    const restante = Math.max(0, recarga.terminaEm - this.host.now());
+    return { restante, fracao: Math.min(1, restante / recarga.duracao) };
+  }
+
   usar(skill: Tecnica): void {
     const { host } = this;
     if (!host.canStart()) return;
     const agora = host.now();
     const chave = skill.grupo === 'ultimate' ? 'ultimate' : skill.id;
-    const restante = (this.estado.cooldowns.get(chave) ?? 0) - agora;
+    const { restante } = this.recarga(skill);
     if (restante > 0) return host.say(`Recarga de ${Math.ceil(restante / 1000)} s.`);
     const efeito = efeitoDaTecnica(skill, hibridaDaArvore(host.progress.arvore)?.id);
     if (efeito.forja && !this.empunhaEspada()) return host.say('Equipe uma espada para usar a Forja Ígnea.');
@@ -122,7 +130,7 @@ export class ClassCombat {
     if (host.progress.mana < custo) return host.say('Mana insuficiente.');
     host.progress.mana -= custo;
     const recargaMs = host.devMode?.() ? recargaDevMs : 1000 * efeito.recarga * (1 - this.bonus('recarga'));
-    this.estado.cooldowns.set(chave, agora + recargaMs);
+    this.estado.cooldowns.set(chave, { terminaEm: agora + recargaMs, duracao: recargaMs });
     if (poder > 0) this.registrarCombate();
     host.start(mira, (tile, usado) => this.impacto(skill, efeito, posicao, tile, alvo, usado), alvo, ammo ?? undefined);
     host.say(skill.nome);

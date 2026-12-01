@@ -16,7 +16,7 @@ git pull --ff-only origin main
 ```
 
 3. Confirme se o jogo abriu e se o hash em `[OK] versao` bate com `git rev-parse --short=8 HEAD`. O carimbo completo fica em `%LOCALAPPDATA%\Programs\aventuras-de-g\resources\app\.aventuras-versao`.
-4. Abra **Continuar** e confira o save e a caminhada do herói. Faça testes de combate em uma sessão de teste, como o Modo dev. Abra **K**, equipe uma habilidade e confirme o efeito pelo atalho **1–4**. Se houver uma ultimate e uma híbrida de ação disponíveis, teste também **U** e **H**.
+4. Abra **Continuar** e confira o save e a caminhada do herói. Faça testes de combate em uma sessão de teste, como o Modo dev. Abra **K**, equipe uma habilidade e confirme o efeito pelo atalho **1–4**. Se houver uma ultimate e uma híbrida de ação disponíveis, teste também **R** e **H**.
 5. Me diga o hash instalado, os efeitos que conseguiu testar e qualquer erro. Se falhar, envie a etapa e o caminho do log indicado pelo instalador. Preserve o meu save.
 
 As animações já vêm no pacote. Basta usar o atualizador do jogo.

@@ -76,11 +76,16 @@ it('modo dev: toda técnica recarrega em 1 s; fora dele a recarga é a normal', 
   host.devMode = () => dev;
   const combate = new ClassCombat(host);
   combate.usar(manto);
+  const outra = tecnica('mago/base/1')!;
+  expect(combate.recarga(manto)).toEqual({ restante: 1000, fracao: 1 });
+  expect(combate.recarga(outra)).toEqual({ restante: 0, fracao: 0 });
   passar(999);
+  expect(combate.recarga(manto)).toEqual({ restante: 1, fracao: 0.001 });
   const mana = host.progress.mana;
   combate.usar(manto);
   expect(host.progress.mana).toBe(mana);
   passar(1);
+  expect(combate.recarga(manto)).toEqual({ restante: 0, fracao: 0 });
   combate.usar(manto);
   expect(host.progress.mana).toBeLessThan(mana);
   dev = false;

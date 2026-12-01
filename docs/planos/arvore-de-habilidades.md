@@ -27,6 +27,6 @@ Cada nível concede 1 ponto de habilidade, separado dos pontos de atributo. As u
 - **Mago + Guerreiro** aprende **Mago de Batalha**. As magias ofensivas do Mago passam a atingir a até uma casa e ganham 35% de dano. A transformação vale enquanto essa for a híbrida escolhida.
 - **Ladino + Mago** aprende **Manto das Sombras de Fogo**. Causa dano de fogo ao redor do Ladino e concede 3,8 segundos de invisibilidade diante de inimigos comuns.
 
-Use **1–4** para as ativas, **U** para a ultimate equipada e **H** para a híbrida quando ela for uma ação. Dá para equipar até 3 passivas e 1 ultimate por vez. Habilidades clássicas ocupam os atalhos 1–4 que estiverem livres na árvore. As poções continuam em **F1–F5**.
+Use **1–4** para as ativas, **R** para a ultimate equipada e **H** para a híbrida quando ela for uma ação. Dá para equipar até 3 passivas e 1 ultimate por vez. Habilidades clássicas ocupam os atalhos 1–4 que estiverem livres na árvore. As poções continuam em **F1–F5**.
 
 O catálogo fica em `src/config/skillTree.ts`. As regras de compra, equipagem e leitura do save ficam em `src/systems/SkillTree.ts`. `ClassCombat.ts` aplica os efeitos pelo mesmo combate que resolve dano, chefes e recompensas. O save antigo continua compatível com a versão 1 e ganha a árvore ao ser salvo novamente.

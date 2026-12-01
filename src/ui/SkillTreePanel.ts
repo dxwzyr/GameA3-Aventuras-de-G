@@ -313,7 +313,7 @@ export class SkillTreePanel {
         break;
       }
       case 'ultimate':
-        acoes.append(this.botao('suprema', arvore.ultimate === skill.id ? 'Retirar de U' : 'Equipar em U',
+        acoes.append(this.botao('suprema', arvore.ultimate === skill.id ? 'Retirar de R' : 'Equipar em R',
           () => this.mudar(() => { equiparUltimate(arvore, arvore.ultimate === skill.id ? null : skill.id); }), arvore.ultimate === skill.id));
         break;
       case 'hibrida':
