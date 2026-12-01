@@ -6,3 +6,13 @@ canvas { display: block; position: fixed !important; left: 0 !important; top: 0 
 .hud-heroi { position: absolute; inset: 0; pointer-events: none; }
 .hud-heroi canvas { image-rendering: auto; }
 .hud-heroi canvas[hidden] { display: none; }
+
+#game {
+  --cursor-espada: url('/assets/ui/cursor-espada.png') 3 2, auto;
+  cursor: var(--cursor-espada);
+}
+
+/* O Phaser troca o cursor inline sobre áreas interativas. A espada continua ativa nesses pontos. */
+#game canvas, #game button {
+  cursor: var(--cursor-espada) !important;
+}
