@@ -9,6 +9,7 @@ import { items } from '../config/items';
 import { chefes } from '../config/chefes';
 import { createSwordAuras } from '../systems/SwordAura';
 import { carregarVilaAdriel } from '../systems/VilaAdriel';
+import { carregarChaoAdriel } from '../systems/ChaoAdriel';
 import { carregarEfeitos, registrarEfeitos } from '../systems/SkillEffects';
 
 export class BootScene extends Phaser.Scene {
@@ -21,6 +22,7 @@ export class BootScene extends Phaser.Scene {
     carregarEfeitos(this);
     this.load.atlas('habilidades', 'ui/habilidades.png', 'ui/habilidades.json');
     carregarVilaAdriel(this);
+    carregarChaoAdriel(this.load);
     this.load.image('vale', 'tiles/vale.png');
     this.load.image('luz-pixel', 'arte/luz.png');
     this.load.image('sombra-pixel', 'arte/sombra.png');

@@ -23,3 +23,5 @@ Em `antes-depois/praca-portais/`, cada montagem `comparar-*.png` traz o JPG limp
 | 2026-11-30 | 354223e | cdab2e6754b5acac | Vila de Adriel compactada para 58 por 34 tiles |
 | 2026-11-30 | 6987bcb | e01e1886a546a74a | Salas dos chefes e Vila de Adriel reduzidas |
 | 2026-11-30 | 0eaf56d | cac3c3947ed438be | Entrada da Vila com passagem livre nos quatro sentidos |
+| 2026-12-01 | 3b612f5 | 9af9013350b11aad | Lago, estrada e montanha de Adriel |
+| 2026-12-01 | 3b612f5 | 9af9013350b11aad | Lago, estrada e montanha de Adriel |

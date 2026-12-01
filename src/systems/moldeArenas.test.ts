@@ -92,4 +92,34 @@ describe('molde das arenas (rede de segurança para as arenas 4–12)', () => {
     expect(livre(37, 13), 'loja').toBe(false);
     expect(livre(32, 28), 'precipício').toBe(false);
   });
+
+  it('Adriel preserva o acesso às construções e à prainha, com o lago bloqueado', () => {
+    const cidade = mapa('cidade');
+    const camada = (nome: string) => cidade.layers.find((l: { name: string }) => l.name === nome);
+    const { width, height } = cidade;
+    const [spawn] = camada('spawns').objects;
+    const solo: number[] = camada('objetos').data;
+    const chave = (x: number, y: number) => y * width + x;
+    const ocupados = new Set<number>([...camada('npcs').objects, ...camada('monstros').objects]
+      .map((o: { x: number; y: number }) => chave(Math.floor(o.x / 32), Math.floor(o.y / 32))));
+    const fila = [[Math.floor(spawn.x / 32), Math.floor(spawn.y / 32)]];
+    const vistos = new Set([chave(fila[0][0], fila[0][1])]);
+    for (const [x, y] of fila) {
+      for (const [nx, ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]) {
+        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+        const id = chave(nx, ny);
+        if (solo[id] !== 0 || ocupados.has(id) || vistos.has(id)) continue;
+        vistos.add(id);
+        fila.push([nx, ny]);
+      }
+    }
+    const destinos = { Bram: [21,15], Alda: [37,15], templo: [7,15], treino: [39,23],
+      acampamento: [18,24], fonte: [26,17], prainha: [17,15] };
+    for (const [nome, [x, y]] of Object.entries(destinos)) {
+      expect(vistos.has(chave(x, y)), nome).toBe(true);
+    }
+    for (const [x,y] of [[13,11],[14,12],[16,13],[14,14]]) {
+      expect(solo[chave(x, y)], `água (${x}, ${y})`).not.toBe(0);
+    }
+  });
 });

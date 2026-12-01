@@ -23,3 +23,5 @@ Vila de Adriel: terreno e calçamento adaptados do SpriteCook Tileset Base Gener
 https://github.com/SpriteCook/spritecook-tileset-gen · licença em tiles/LICENCA-SpriteCook.txt
 Fundos das salas de Grakkar, Varkhaz e Velak: imagens de Boss arena.zip fornecidas pelo usuário.
 Parede de fogo: quadros de Criar_sprites_barreira_de_fogo_c9176a1c.jpg fornecidos pelo usuário, com recorte e transparência.
+
+Terreno da Vila de Adriel: folha de grama, estrada, rocha, pedra e água enviada pelo usuário para o projeto. Fonte arquivada em docs/arte/recebidos/adriel-terreno/folha-terreno.webp.
