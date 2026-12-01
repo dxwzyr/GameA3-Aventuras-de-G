@@ -7,6 +7,7 @@ import { tileSize } from '../config/movimento';
 import type { Tile } from '../systems/progress';
 import type { BossStatus } from './SceneGetters';
 import type { CombatCue } from './CombatAudio';
+import { poseGolpe } from './SwordSwing';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -209,10 +210,10 @@ export class SceneVisuals {
     const { host } = this;
     const attack = host.playerCombat.attack;
     if (!attack) return;
-    // Só a espada com a arte nova usa a pose disponível; as outras armas mantêm seus golpes.
     const usaGolpeLegado = attack.weapon && attack.weapon !== 'espada';
     const textura = usaGolpeLegado ? 'cavaleiro-ataques' : localHeroSkin;
-    const frame = usaGolpeLegado ? attackBodyFrame(attack.art, attack.direction, attack.phase) : idleFrame(attack.direction, textura);
+    const frame = usaGolpeLegado ? attackBodyFrame(attack.art, attack.direction, attack.phase) :
+      poseGolpe(attack.direction, attack.phase, host.playTime - attack.start).frame;
     if (host.player.texture.key !== textura) host.player.setTexture(textura, frame).setOrigin(0);
     else if (Number(host.player.frame.name) !== frame) host.player.setFrame(frame);
   }

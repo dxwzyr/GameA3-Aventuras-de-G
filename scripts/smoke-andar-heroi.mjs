@@ -42,25 +42,39 @@ export async function testarAndarHeroi(page, erros) {
     }, linha);
     const validos = passo.every(q => {
       const i = q.quadro % quadrosPorDirecao;
-      const espada = q.maos.find(m => m.textura === 'mao-espada-gareth');
+      const espada = q.maos.find(m => m.textura.startsWith('mao-espada-gareth'));
       const [x, y] = maos[linha][i];
       const [px, py] = punhos[linha];
-      return q.textura === 'cavaleiro-gareth' && !q.flipX && espada?.quadro === linha &&
+      const girada = i !== 4 && i !== 8;
+      const camadaCerta = girada ? espada?.textura.startsWith(`mao-espada-gareth-pose-${linha}-`) :
+        espada?.textura === 'mao-espada-gareth' && espada.quadro === linha;
+      return q.textura === 'cavaleiro-gareth' && !q.flipX && espada && camadaCerta &&
         espada.camada === (linha >= 3 && linha <= 5 ? 'atras' : 'frente') &&
-        espada.x === x - px && espada.y === y - py;
+        espada.x === x - (girada ? 48 : px) && espada.y === y - (girada ? 48 : py);
     });
     if (!passo.length || !validos) erros.push(`andar ${nome}: desalinhamento do corpo ou da espada`);
     if (parado.quadro !== linha * quadrosPorDirecao) erros.push(`andar ${nome}: não manteve a direção na pose parada`);
     console.log(`andar ${nome}: ${new Set(passo.map(q => q.quadro)).size}/8 quadros`);
   }
-  await page.evaluate(() => window.__devVila.teleportar(12, 20));
+  await page.evaluate(() => {
+    window.__devVila.teleportar(12, 20);
+    window.__devJogo.heroi.gravar(true);
+  });
   await page.keyboard.press('Space');
   const estadoGolpe = await page.waitForFunction(() => {
     const jogo = window.__phaserGame.scene.getScene('Game');
     const pose = window.__devJogo.heroi.estado();
-    return jogo.playerCombat.attack && pose.quadro % 9 === 0 && pose.textura === 'cavaleiro-gareth' &&
-      pose.maos.some(m => m.textura === 'mao-espada-gareth');
+    return jogo.playerCombat.attack && pose.textura === 'cavaleiro-gareth' &&
+      pose.maos.some(m => m.textura.startsWith('mao-espada-gareth-pose-'));
   });
   await estadoGolpe.dispose();
   await page.waitForFunction(() => !window.__phaserGame.scene.getScene('Game').playerCombat.attack);
+  const golpe = await page.evaluate(() => {
+    const { heroi } = window.__devJogo;
+    heroi.gravar(false);
+    return heroi.quadros();
+  });
+  const corpo = new Set(golpe.map(q => q.quadro));
+  const espada = new Set(golpe.flatMap(q => q.maos.filter(m => m.textura.startsWith('mao-espada-gareth')).map(m => m.textura)));
+  if (corpo.size < 3 || espada.size < 3) erros.push('golpe: o corpo ou a espada ficou preso à mesma pose');
 }

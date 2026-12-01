@@ -204,7 +204,8 @@ export class GameScene extends Phaser.Scene {
       setWalkingOnDirt: value => { scene.state.walkingOnDirt = value; },
       heroEquipment: {
         update: (player, equipamento, direction, attack) =>
-          scene.world.heroEquipment.update(player, equipamento, direction, attack, scene.classCombat?.espadaEmChamas, scene.progress.forjaNivel)
+          scene.world.heroEquipment.update(player, equipamento, direction, attack, scene.classCombat?.espadaEmChamas,
+            scene.progress.forjaNivel, scene.state.playTime)
       },
       sceneAudio: {
         playCombat: (cue, detune, pan) => scene.sceneAudio.playCombat(cue, detune, pan)
