@@ -95,6 +95,7 @@
   .inventario-detalhe { margin-top: 9px; padding-top: 8px; border-top: 1px solid #6a5340; }
   .inventario-detalhe p, .inventario-aljava p { margin-top: 4px; color: #c9bcb0; font-size: 13px; }
   .inventario-detalhe button { margin-top: 6px; }
+  .inventario-escolher-atalho { display: flex; gap: 6px; }
   .inventario-equipamento h2 { text-align: center; }
   .inventario-figura { display: grid; grid-template-columns: minmax(48px, 1fr) minmax(72px, 1.75fr) minmax(48px, 1fr); align-items: center; gap: 7px; }
   .inventario-figura > img {

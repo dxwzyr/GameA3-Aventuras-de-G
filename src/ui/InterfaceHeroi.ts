@@ -3,7 +3,8 @@ import { consumiveis } from '../config/consumiveis';
 import { getItem } from '../config/items';
 import type { GameScene } from '../scenes/GameScene';
 import { obterSkill } from '../config/skillTree';
-import { tecnica } from '../systems/SkillTree';
+import { hibridaDaArvore, tecnica } from '../systems/SkillTree';
+import { descricaoSkill } from './descricaoSkill';
 import { resumo } from '../systems/stats';
 
 const largura = 480;
@@ -34,7 +35,6 @@ export class InterfaceHeroi {
   private readonly aro: Phaser.Textures.Frame;
   private readonly recursos: Phaser.Textures.Frame[];
   private readonly icones: (Phaser.Textures.Frame | null)[] = [];
-  private readonly nomes: string[] = [];
   private emFoco?: number;
   private mochilaAberta = false;
 
@@ -91,7 +91,6 @@ export class InterfaceHeroi {
     const { ativas, ultimate, passivas } = this.mundo.progress.arvore;
     for (const [i, id] of [...ativas, ultimate, passivas[0]].entries()) {
       this.icones[i] = id ? this.mundo.textures.getFrame('habilidades', id) : null;
-      this.nomes[i] = obterSkill(id)?.nome ?? '';
     }
   }
 
@@ -237,18 +236,46 @@ export class InterfaceHeroi {
 
       const foco = this.emFoco;
       if (foco !== undefined && !this.bloqueada()) {
-        const nome = this.nomes[foco] || (foco === 5 ? 'Árvore de habilidades · K' : '');
-        if (nome) {
-          const w = Math.min(96, nome.length * 4 + 8);
-          ctx.fillStyle = '#1b1518';
-          ctx.fillRect(centros[foco] - w / 2, 207, w, 12);
-          ctx.strokeRect(centros[foco] - w / 2, 207, w, 12);
-          this.texto(nome, centros[foco], 213, 8, w - 5);
-        }
+        const { arvore } = progresso;
+        const skill = obterSkill([...arvore.ativas, arvore.ultimate, arvore.passivas[0]][foco]);
+        if (skill) this.desenharDescricao(centros[foco], skill.nome, descricaoSkill(skill, hibridaDaArvore(arvore)?.id));
+        else if (foco === 5) this.desenharDescricao(centros[foco], 'Árvore de habilidades · K', '');
       }
     }
     this.desenharPocoes();
     this.desenharMapa();
+  }
+
+  private desenharDescricao(centro: number, nome: string, descricao: string): void {
+    const ctx = this.ctx;
+    ctx.font = '9px Grenze, Georgia, serif';
+    const larguraMaxima = 172;
+    const linhas = descricao ? descricao.split('\n').flatMap(texto => {
+      const linhasDoParagrafo: string[] = [];
+      let linha = '';
+      for (const palavra of texto.split(' ')) {
+        const seguinte = linha ? linha + ' ' + palavra : palavra;
+        if (linha && ctx.measureText(seguinte).width > larguraMaxima - 14) {
+          linhasDoParagrafo.push(linha);
+          linha = palavra;
+        } else linha = seguinte;
+      }
+      linhasDoParagrafo.push(linha);
+      return linhasDoParagrafo;
+    }) : [];
+    const w = Math.min(larguraMaxima, Math.ceil(Math.max(...[nome, ...linhas].map(texto => ctx.measureText(texto).width))) + 18);
+    const h = 18 + linhas.length * 11;
+    const x = Phaser.Math.Clamp(centro - w / 2, 4, largura - w - 4);
+    const y = 218 - h;
+    ctx.fillStyle = '#1b1518';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#a48655';
+    ctx.lineWidth = 0.7;
+    ctx.strokeRect(x, y, w, h);
+    this.texto(nome, x + w / 2, y + 9, 10, w - 12, '#ffe3a1');
+    for (const [i, linha] of linhas.entries()) {
+      this.texto(linha, x + w / 2, y + 20 + i * 11, 9, w - 12);
+    }
   }
 
   private desenharPocoes(): void {

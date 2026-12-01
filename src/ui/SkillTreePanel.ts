@@ -1,10 +1,10 @@
 import type Phaser from 'phaser';
-import { bonusPassivos, caminhos, idsCaminhos, skills, type Caminho, type Skill } from '../config/skillTree';
-import { efeitoDaTecnica } from '../systems/ClassCombat';
+import { caminhos, idsCaminhos, skills, type Caminho, type Skill } from '../config/skillTree';
+import { descricaoSkill } from './descricaoSkill';
 import type { Progress } from '../systems/progress';
 import {
   alternarPassiva, aprenderSkill, bloqueioSkill, custoSkill, equiparAtiva, equiparUltimate, hibridaDaArvore,
-  marcos, novaArvore, pontosDeSkill, progressoArvore, slotsPassivas, tecnica
+  marcos, novaArvore, pontosDeSkill, progressoArvore, slotsPassivas
 } from '../systems/SkillTree';
 import './SkillTreePanel.css';
 
@@ -27,28 +27,6 @@ interface HostArvore {
   canEdit(): boolean;
   reset(): void;
   save(): void;
-}
-
-const numero = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
-const pct = (n: number) => `${Math.round(100 * n)}%`;
-
-function descricao(skill: Skill, hibrida?: string): string {
-  if (skill.grupo === 'passiva') return `${bonusPassivos[skill.bonus]} em ${pct(skill.valor)}.`;
-  if (skill.efeito === null) return 'Magias ofensivas do Mago passam a atingir no corpo a corpo e causam +35% de dano.';
-  const ativa = tecnica(skill.id);
-  if (!ativa) return '';
-  const e = efeitoDaTecnica(ativa, hibrida);
-  const partes = [`${e.mana} mana · ${numero(e.recarga)} s`];
-  if (e.poder) partes.push(`Dano ${numero(e.poder)}× · ${e.alcance ? `até ${e.alcance} casas` : 'ao redor do herói'}`);
-  if (e.raio) partes.push(`Área de ${e.raio} ${e.raio === 1 ? 'casa' : 'casas'}`);
-  if (e.tipo === 'arco' && e.poder > 0) partes.push('Requer arco ou besta e 1 munição');
-  if (e.cura) partes.push(`Cura ${pct(e.cura)} da vida máxima`);
-  if (e.escudo) partes.push(`Escudo de ${pct(e.escudo)} da vida por 7 s`);
-  if (e.dreno) partes.push(`Recupera ${pct(e.dreno)} do dano causado`);
-  if (e.lentidao) partes.push(`Desacelera por ${numero(e.lentidao)} s`);
-  if (e.furtividade) partes.push(`Invisível por ${numero(e.furtividade)} s`);
-  if (e.forja) partes.push(`Espada em chamas por ${numero(e.forja)} s. +40% ao dano com ela`);
-  return partes.join('\n');
 }
 
 function elemento<K extends keyof HTMLElementTagNameMap>(tag: K, classe = '', texto = ''): HTMLElementTagNameMap[K] {
@@ -277,7 +255,7 @@ export class SkillTreePanel {
     const estado = this.estado(skill, progresso);
     const classif = skill.grupo === 'hibrida' ? `${tipos.hibrida} de ${caminhos[skill.origem].nome}` : tipos[skill.grupo];
     painel.append(this.icone(skill), elemento('p', 'arvore-classif', `${classif} · ${estados[estado]}`),
-      elemento('h2', '', skill.nome), elemento('p', 'arvore-descricao', descricao(skill, hibridaDaArvore(arvore)?.id)));
+      elemento('h2', '', skill.nome), elemento('p', 'arvore-descricao', descricaoSkill(skill, hibridaDaArvore(arvore)?.id)));
     const acoes = elemento('div', 'arvore-acoes');
     painel.append(acoes);
     if (!arvore.aprendidas.includes(skill.id)) {

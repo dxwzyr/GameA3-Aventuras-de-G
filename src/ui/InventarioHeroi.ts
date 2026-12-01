@@ -29,6 +29,7 @@ export class InventarioHeroi {
   private aba: 'mochila' | 'aljava' = 'mochila';
   private selecao: Selecao = 0;
   private arrastado?: number;
+  private escolhendoAtalho = false;
   private estado = '';
   private readonly recortes = new Map<string, string>();
 
@@ -48,6 +49,7 @@ export class InventarioHeroi {
     this.painel = painel;
     this.aba = 'mochila';
     this.selecao = 0;
+    this.escolhendoAtalho = false;
     layer.once('destroy', () => {
       fundo.remove();
       this.painel = undefined;
@@ -124,6 +126,7 @@ export class InventarioHeroi {
 
   private selecionar(selecao: Selecao): void {
     this.selecao = selecao;
+    this.escolhendoAtalho = false;
     this.desenhar();
   }
 
@@ -170,6 +173,13 @@ export class InventarioHeroi {
         item, item?.consumivel ? quantidadeNoEspaco(p, i) : undefined);
       slot.setAttribute('aria-pressed', String(this.selecao === i));
       slot.draggable = Boolean(item);
+      if (item?.consumivel) slot.addEventListener('contextmenu', evento => {
+        evento.preventDefault();
+        this.selecao = i;
+        this.escolhendoAtalho = true;
+        this.desenhar();
+        this.painel?.querySelector<HTMLElement>('[data-chave="atribuir-F1"]')?.focus();
+      });
       slot.addEventListener('dragstart', evento => {
         this.arrastado = i;
         evento.dataTransfer?.setData('text/plain', String(i));
@@ -218,7 +228,7 @@ export class InventarioHeroi {
       atalhos.append(caixa);
     }
     painel.append(elemento('h3', '', 'Munição'), munições, elemento('h3', '', 'Atalhos de poção'), atalhos,
-      elemento('p', '', 'Arraste uma poção da mochila abaixo para um atalho.'));
+      elemento('p', '', 'Arraste uma poção ou clique nela com o botão direito para escolher o atalho.'));
     return painel;
   }
 
@@ -324,6 +334,24 @@ export class InventarioHeroi {
       item.consumivel?.efeito === 'mana' ? `Recupera ${item.consumivel.valor} de mana` : item.consumivel ? 'Cura o veneno' :
       `Dano +${item.ataque} · Defesa +${item.defesa}`;
     detalhe.append(elemento('p', '', poder));
+    if (this.escolhendoAtalho && typeof selecao === 'number' && item.consumivel) {
+      const atalhos = elemento('div', 'inventario-escolher-atalho');
+      atalhos.setAttribute('role', 'group');
+      atalhos.setAttribute('aria-label', 'Atribuir poção a um atalho');
+      for (let i = 0; i < consumiveis.atalhos; i++) {
+        const nome = `F${i + 1}`;
+        const atual = getItem(this.world.consumables?.atalho(i) ?? '');
+        const botao = this.botao('atribuir-' + nome, nome, () => {
+          this.atribuir(selecao, i);
+          this.escolhendoAtalho = false;
+          this.desenhar();
+          this.painel?.querySelector<HTMLElement>(`[data-chave="mochila-${selecao}"]`)?.focus();
+        });
+        botao.setAttribute('aria-label', `Atribuir a ${nome} · ${atual?.nome ?? 'Vazio'}`);
+        atalhos.append(botao);
+      }
+      detalhe.append(elemento('p', '', 'Colocar no atalho'), atalhos);
+    }
     if (slot) detalhe.append(this.botao('retirar', 'Retirar', () => { this.world.unequip(slot); this.desenhar(); }));
     return detalhe;
   }
